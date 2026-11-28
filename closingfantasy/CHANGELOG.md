@@ -8,6 +8,12 @@ Numbered copies of each build live in `D:\claudegames\0ClosingFantasy` as `Closi
   - The user couldn't find a slider for it: nothing is labelled as the light slash. The controls are under **✨ New juice (v0.6)**: *Smear frame length / strength / duration / on light swings*.
   - Fix to discuss with the user: make the heavy read bigger than the light (for example a bigger, longer heavy trail, or a separate smear size for light and heavy), and give these sliders labels the user will recognise, such as "Light slash size".
 
+## v0.42 · Committed attack recovery
+- The Crimson Duelist now has individually adjustable post-attack recovery windows: quick/counter strike 0.6 s, directional sweep 0.8 s, lunge 1.0 s, delayed slash 1.2 s, completed combo 1.5 s, power 2.0 s, retreat 0.8 s. Applies after hit, parry, dodge or whiff, only after the final combo strike. Phase-two completed double attacks also use the combo cooldown. Genuine poise breaks use a separate 2.5 s recovery; existing rally and heavy-interrupt recovery remain 1.8 s.
+- Stronger recovery and break poses visibly lower the blade and bow the body, with a short return to the neutral stance before the next attack. Adjustable strength (0–2, baked 1, factory 0), separate FX isolation. No new artificial indicators.
+- New recovery keys avoid stale saved default overrides while keeping all other saved tuning intact. Old recovery and break keys remain for volley/fallback and power interrupt. Boss 1, attack windups, combo gaps, tracking, damage, player controls, counter window and ball mechanics unchanged.
+- Syntax and isolated tests passed for all attack-specific durations, completed phase-two combo, poise break on both bosses, pose fade/isolation and preservation of original tuning. Browser/mobile visuals and deployment not yet verified.
+
 ## v0.41 · Accurate stagger cues
 - Remove overhead stagger stars from ordinary successful parries against both bosses. Boss stars now render only during actual poise-break recovery or the Warden's final stagger, not ordinary swing recovery or a combo continuation. Stale visual flags cannot show false boss stars.
 - Regular enemies retain their actual parry-opening cue. The existing stars slider label clarifies that it concerns regular enemy parries. Clash flash, sound, slow motion, counters, recovery durations, damage and all tuning values are unchanged.
