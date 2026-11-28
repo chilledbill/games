@@ -8,6 +8,12 @@ Numbered copies of each build live in `D:\claudegames\0ClosingFantasy` as `Closi
   - The user couldn't find a slider for it: nothing is labelled as the light slash. The controls are under **✨ New juice (v0.6)**: *Smear frame length / strength / duration / on light swings*.
   - Fix to discuss with the user: make the heavy read bigger than the light (for example a bigger, longer heavy trail, or a separate smear size for light and heavy), and give these sliders labels the user will recognise, such as "Light slash size".
 
+## v0.38 · Volley staging
+- Boss 2 has a 3.0-combat-second preparation before the first projectile launches. The Duelist moves smoothly to arena center in the first quarter; wind repels the player toward the lower left/right outer corner according to their starting side in the next fifth. The remaining charge is stationary, non-damaging, and uses the existing orb and wind effects. The arena camera remains steady during this setup and rally.
+- Replaced the former 1-second charge slider/key with independent volley preparation duration (0–8 seconds, default 3). Previous saved charge duration does not override this new default. All other tuning is preserved.
+- Initial projectile flight distance is approximately 262 px, consistently from center to edge. Speed 400 px/s, acceleration 25%, 5 returns, 8 damage, active reflection window and indicator unchanged; no change to Boss 1. Three seconds applies to the initial setup, not every exchange.
+- Syntax and isolated tests passed for centered positioning, both outer corners, no early projectile, launch speed, single launch and zero-duration fallback. Full browser/mobile feel and Pages deployment remain unverified.
+
 ## v0.37 · Ball timing cue
 - Boss 2 now has a default-on ball-attached timing indicator. Amber ring shrinks during the 0.25 s anticipation period; green ring and HIT! appear when an incoming ball can be reflected by a new Light input, using the live reflection reach/window and existing input locks. White ring indicates an active swing; outgoing balls have no cue. If a swing is unavailable, the cue never shows HIT!.
 - New Boss 2 sliders: ball timing indicator (0/1, default on) and size (0.5–3×, default 1×); separate isolation layer. Works with game juice disabled; previous optional projectile prompt still available when new cue disabled.
