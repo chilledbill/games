@@ -8,6 +8,12 @@ Numbered copies of each build live in `D:\claudegames\0ClosingFantasy` as `Closi
   - The user couldn't find a slider for it: nothing is labelled as the light slash. The controls are under **✨ New juice (v0.6)**: *Smear frame length / strength / duration / on light swings*.
   - Fix to discuss with the user: make the heavy read bigger than the light (for example a bigger, longer heavy trail, or a separate smear size for light and heavy), and give these sliders labels the user will recognise, such as "Light slash size".
 
+## v0.37 · Ball timing cue
+- Boss 2 now has a default-on ball-attached timing indicator. Amber ring shrinks during the 0.25 s anticipation period; green ring and HIT! appear when an incoming ball can be reflected by a new Light input, using the live reflection reach/window and existing input locks. White ring indicates an active swing; outgoing balls have no cue. If a swing is unavailable, the cue never shows HIT!.
+- New Boss 2 sliders: ball timing indicator (0/1, default on) and size (0.5–3×, default 1×); separate isolation layer. Works with game juice disabled; previous optional projectile prompt still available when new cue disabled.
+- Visual only: speed 400 px/s, 25% acceleration, five returns, 8 damage, 160 ms active reflection window and all existing mechanics remain unchanged. Boss 1 indicators unchanged.
+- JavaScript syntax and isolated timing-state/render smoke tests passed at normal and accelerated speeds, including input locks, active swing, outgoing ball, toggle and Boss 1 isolation. Actual browser/mobile readability and deployment remain unverified.
+
 ## v0.36 · Active reflection
 - Boss 2 Light now remains active for 0.16 combat seconds. A swing can be started just before the ball reaches the existing sword reach; an in-range press still reflects immediately. Continuous crossing-time collision checks catch high-speed balls that would otherwise pass through the sword between frames.
 - Added independent active reflection window slider (0–0.5 s, default 0.16). Only one return per manual swing; a missed or cancelled swing is logged once and retains the existing 0.18 s missed-reflection recovery. Successful swings retain brief visual follow-through. Reflection prompt, when enabled, matches the active window; no new automatic indicator.
