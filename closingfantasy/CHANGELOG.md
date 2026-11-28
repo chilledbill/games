@@ -8,6 +8,11 @@ Numbered copies of each build live in `D:\claudegames\0ClosingFantasy` as `Closi
   - The user couldn't find a slider for it: nothing is labelled as the light slash. The controls are under **✨ New juice (v0.6)**: *Smear frame length / strength / duration / on light swings*.
   - Fix to discuss with the user: make the heavy read bigger than the light (for example a bigger, longer heavy trail, or a separate smear size for light and heavy), and give these sliders labels the user will recognise, such as "Light slash size".
 
+## v0.35 · Volley anticipation
+- Boss 2's rebound no longer begins abruptly. A 1.0-combat-second non-damaging transition raises the sword, forms a visible orb, gathers swirling wind and smoothly pushes the player back before launching. Combat inputs are held only during setup, with prior unfinished swings logged as cancelled. No projectile exists until launch.
+- New Boss 2 sliders: volley charge scene 0–3 seconds (default 1), wind strength 0–3× (default 1). Wind and charge audio have a separate isolation layer; the core orb tell remains with effects off. Logs record charge, repulsion and launch.
+- Actual volley speed, acceleration, return count, damage, reflection timing, regular attacks and Boss 1 are unchanged. JavaScript syntax, isolated charge timeline, smooth displacement, single launch, zero-duration fallback, cancellation and render-call smoke checks passed. Browser rendering and phone readability remain untested.
+
 ## v0.34 · Crimson Duelist
 - Separate Boss 2 button, named health bar, crimson armor, same-boss retry, and boss ID/name in JSON exports. Warden tuning and mechanics unchanged.
 - Boss 2 defaults: 36 HP, 12 poise, 4 sword / 8 power / 8 projectile damage, 0.35 s sword windup, 0.9 s power windup, 0.4 s recovery, 1.8 s poise/rally opening. Shuffled attack bag, quick/slash/triple/delayed/power/retreat/lunge/reactive counter stance; at half HP triple becomes four strikes and some singles double. Follow-up windups retain enough time for defensive recovery (0.55 s minimum, alternating delay). No Final Fury on Boss 2.
