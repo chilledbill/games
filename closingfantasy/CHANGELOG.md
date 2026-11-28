@@ -8,6 +8,12 @@ Numbered copies of each build live in `D:\claudegames\0ClosingFantasy` as `Closi
   - The user couldn't find a slider for it: nothing is labelled as the light slash. The controls are under **✨ New juice (v0.6)**: *Smear frame length / strength / duration / on light swings*.
   - Fix to discuss with the user: make the heavy read bigger than the light (for example a bigger, longer heavy trail, or a separate smear size for light and heavy), and give these sliders labels the user will recognise, such as "Light slash size".
 
+## v0.36 · Active reflection
+- Boss 2 Light now remains active for 0.16 combat seconds. A swing can be started just before the ball reaches the existing sword reach; an in-range press still reflects immediately. Continuous crossing-time collision checks catch high-speed balls that would otherwise pass through the sword between frames.
+- Added independent active reflection window slider (0–0.5 s, default 0.16). Only one return per manual swing; a missed or cancelled swing is logged once and retains the existing 0.18 s missed-reflection recovery. Successful swings retain brief visual follow-through. Reflection prompt, when enabled, matches the active window; no new automatic indicator.
+- No changes to 400 px/s initial speed, 1.25× acceleration, five returns, 8 damage, 5 rally reward, range, charge scene, Warden or regular attacks. Existing saved settings preserved.
+- JavaScript syntax and isolated tests passed for immediate and early contact, 50 ms high-speed crossing, expiration, cancellation, zero-window fallback and a full five-return simulated rally at 400 to 976.5625 px/s. Full browser/mobile feel and deployment remain unverified.
+
 ## v0.35 · Volley anticipation
 - Boss 2's rebound no longer begins abruptly. A 1.0-combat-second non-damaging transition raises the sword, forms a visible orb, gathers swirling wind and smoothly pushes the player back before launching. Combat inputs are held only during setup, with prior unfinished swings logged as cancelled. No projectile exists until launch.
 - New Boss 2 sliders: volley charge scene 0–3 seconds (default 1), wind strength 0–3× (default 1). Wind and charge audio have a separate isolation layer; the core orb tell remains with effects off. Logs record charge, repulsion and launch.
