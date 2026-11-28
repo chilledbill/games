@@ -8,6 +8,12 @@ Numbered copies of each build live in `D:\claudegames\0ClosingFantasy` as `Closi
   - The user couldn't find a slider for it: nothing is labelled as the light slash. The controls are under **✨ New juice (v0.6)**: *Smear frame length / strength / duration / on light swings*.
   - Fix to discuss with the user: make the heavy read bigger than the light (for example a bigger, longer heavy trail, or a separate smear size for light and heavy), and give these sliders labels the user will recognise, such as "Light slash size".
 
+## v0.32 · Enemy attack tells
+- Prioritize attack pose over lingering recoil, tilt, squash, shiver and white flash on Grunt, Archer, Defender, Berserker and Iron Warden. Fade recoil during windup and retire it before contact. Player recoil is unchanged.
+- Show progressive windup, visible forward weapon release before the existing contact time, and a regular-enemy follow-through. Archer visibly draws/releases the bowstring; Warden sweeps move toward their committed direction before contact, and overhead strikes lower the blade. Optional release audio cue uses the existing swing-audio gate and a new isolation layer.
+- New tuning: forward swing lead 220 ms (0–600, capped to 40% of windup); recoil transition 80 ms (0–300, capped to 15% of windup); release cue volume 1× (0–3). No changes to prior tuning, timers, parry/dodge logic, damage, stagger, poise or finale cadence.
+- Validated unique patch anchors, JavaScript syntax, unchanged prior tuning and isolated pose calculations for all enemy types, standard and final boss windups. Full browser combat regression and phone readability remain untested.
+
 ## v0.31 · Portrait UI polish
 - Restored the compact framed player health panel, with encounter heading and remaining enemy count. HP remains outside the arena.
 - Regular enemies display names and numerical HP above their health bars; the existing windup countdown sits beside the bar. Boss health/poise and corner buttons are unchanged.
