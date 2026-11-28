@@ -8,6 +8,11 @@ Numbered copies of each build live in `D:\claudegames\0ClosingFantasy` as `Closi
   - The user couldn't find a slider for it: nothing is labelled as the light slash. The controls are under **✨ New juice (v0.6)**: *Smear frame length / strength / duration / on light swings*.
   - Fix to discuss with the user: make the heavy read bigger than the light (for example a bigger, longer heavy trail, or a separate smear size for light and heavy), and give these sliders labels the user will recognise, such as "Light slash size".
 
+## v0.39 · Post-volley grace
+- Boss 2 no longer launches an attacking lunge immediately after the ball phase. Both a missed and a completed rally enter a non-attacking approach, preserving the original recovery/rally opening first. The first arrival within normal melee distance (62 px, capped by actual reach) starts a full 2.0-combat-second grace period. Normal melee attack selection resumes only after that time and any existing recovery/poise break have expired.
+- Player retains ordinary controls, attacks and damage during the transition. Moving away after the first arrival does not restart the clock. Added independent grace (0–8 s, default 2) and approach speed (50–1000 px/s, default 220) sliders and approach/grace/ready events in boss JSON.
+- Ball phase, damage, speed, ordinary attack timing, Boss 1, saved tuning and indicators unchanged. Syntax and isolated tests passed for win/miss, initial arrival, player movement, poise-break overlap and already-in-range timing. Browser/mobile playtesting and Pages deployment remain unverified.
+
 ## v0.38 · Volley staging
 - Boss 2 has a 3.0-combat-second preparation before the first projectile launches. The Duelist moves smoothly to arena center in the first quarter; wind repels the player toward the lower left/right outer corner according to their starting side in the next fifth. The remaining charge is stationary, non-damaging, and uses the existing orb and wind effects. The arena camera remains steady during this setup and rally.
 - Replaced the former 1-second charge slider/key with independent volley preparation duration (0–8 seconds, default 3). Previous saved charge duration does not override this new default. All other tuning is preserved.
