@@ -8,6 +8,12 @@ Numbered copies of each build live in `D:\claudegames\0ClosingFantasy` as `Closi
   - The user couldn't find a slider for it: nothing is labelled as the light slash. The controls are under **✨ New juice (v0.6)**: *Smear frame length / strength / duration / on light swings*.
   - Fix to discuss with the user: make the heavy read bigger than the light (for example a bigger, longer heavy trail, or a separate smear size for light and heavy), and give these sliders labels the user will recognise, such as "Light slash size".
 
+## v0.33 · Defensive counters
+- Iron Warden sword damage is angle-independent: normal Light 1 / Heavy 2; successful-dodge counter 1.5 / 3; successful-parry counter 2 / 4 (at existing base attack tuning). Removed the Warden's weak-side armor art, weak-spot marker and obsolete positional multiplier controls. Regular enemies are unchanged.
+- A confirmed defense earns one counter token for 1.25 combat seconds. Latest successful defense replaces the previous token; misses do not spend it. Landing a sword hit spends it; damage taken, timeout, projectile phase or Final Fury clears it. No bonus can be earned during Fury. Existing poise values, attack timers, projectile rally and manual finishing blow are retained.
+- Heavy contact during a power windup now interrupts from any angle. New sliders: counter duration (0–4 s), parry multiplier (1–6×), dodge multiplier (1–6×). Removed obsolete armor/weak-spot sliders. Added counter damage labels and JSON counter statistics/events.
+- Unique anchors, JS syntax and isolated real counter/damage/contact functions tested for normal, dodge and parry Light/Heavy, one-use, replacement, expiration, misses, damage clearing, power interrupt and Fury immunity/finish. Existing active tuning preserved. Full browser regressions and mobile balance testing remain outstanding.
+
 ## v0.32 · Enemy attack tells
 - Prioritize attack pose over lingering recoil, tilt, squash, shiver and white flash on Grunt, Archer, Defender, Berserker and Iron Warden. Fade recoil during windup and retire it before contact. Player recoil is unchanged.
 - Show progressive windup, visible forward weapon release before the existing contact time, and a regular-enemy follow-through. Archer visibly draws/releases the bowstring; Warden sweeps move toward their committed direction before contact, and overhead strikes lower the blade. Optional release audio cue uses the existing swing-audio gate and a new isolation layer.
