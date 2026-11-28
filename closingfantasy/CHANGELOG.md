@@ -8,6 +8,12 @@ Numbered copies of each build live in `D:\claudegames\0ClosingFantasy` as `Closi
   - The user couldn't find a slider for it: nothing is labelled as the light slash. The controls are under **✨ New juice (v0.6)**: *Smear frame length / strength / duration / on light swings*.
   - Fix to discuss with the user: make the heavy read bigger than the light (for example a bigger, longer heavy trail, or a separate smear size for light and heavy), and give these sliders labels the user will recognise, such as "Light slash size".
 
+## v0.34 · Crimson Duelist
+- Separate Boss 2 button, named health bar, crimson armor, same-boss retry, and boss ID/name in JSON exports. Warden tuning and mechanics unchanged.
+- Boss 2 defaults: 36 HP, 12 poise, 4 sword / 8 power / 8 projectile damage, 0.35 s sword windup, 0.9 s power windup, 0.4 s recovery, 1.8 s poise/rally opening. Shuffled attack bag, quick/slash/triple/delayed/power/retreat/lunge/reactive counter stance; at half HP triple becomes four strikes and some singles double. Follow-up windups retain enough time for defensive recovery (0.55 s minimum, alternating delay). No Final Fury on Boss 2.
+- Volley starts at 400 px/s and accelerates 25% per completed exchange; five manual returns, 5 reward damage, 8 damage on failure. Boss 2 uses immediate in-range Light reflection with 0.18 s missed-input recovery instead of the regular sword windup, so fast rallies are mechanically possible. Warden volley unchanged. Charged area blast deferred.
+- Independent wide-range Boss 2 sliders. Existing defaults and overrides preserved. JavaScript syntax and isolated boss profile, combo, phase, stance, retreat, volley and Warden isolation tests passed. Full browser/phone combat, actual rally feasibility for human reactions and balance remain untested.
+
 ## v0.33 · Defensive counters
 - Iron Warden sword damage is angle-independent: normal Light 1 / Heavy 2; successful-dodge counter 1.5 / 3; successful-parry counter 2 / 4 (at existing base attack tuning). Removed the Warden's weak-side armor art, weak-spot marker and obsolete positional multiplier controls. Regular enemies are unchanged.
 - A confirmed defense earns one counter token for 1.25 combat seconds. Latest successful defense replaces the previous token; misses do not spend it. Landing a sword hit spends it; damage taken, timeout, projectile phase or Final Fury clears it. No bonus can be earned during Fury. Existing poise values, attack timers, projectile rally and manual finishing blow are retained.
