@@ -8,6 +8,11 @@ Numbered copies of each build live in `D:\claudegames\0ClosingFantasy` as `Closi
   - The user couldn't find a slider for it: nothing is labelled as the light slash. The controls are under **✨ New juice (v0.6)**: *Smear frame length / strength / duration / on light swings*.
   - Fix to discuss with the user: make the heavy read bigger than the light (for example a bigger, longer heavy trail, or a separate smear size for light and heavy), and give these sliders labels the user will recognise, such as "Light slash size".
 
+## v0.41 · Accurate stagger cues
+- Remove overhead stagger stars from ordinary successful parries against both bosses. Boss stars now render only during actual poise-break recovery or the Warden's final stagger, not ordinary swing recovery or a combo continuation. Stale visual flags cannot show false boss stars.
+- Regular enemies retain their actual parry-opening cue. The existing stars slider label clarifies that it concerns regular enemy parries. Clash flash, sound, slow motion, counters, recovery durations, damage and all tuning values are unchanged.
+- Syntax and isolated tests passed for both boss profiles, normal parry, poise break, ended break, final stagger, regular enemies and preserved clash flash. Browser/mobile visual testing and Pages deployment remain unverified.
+
 ## v0.40 · Parry punish telemetry
 - Diagnostic-only change. The same boss JSON export now includes a parryPunish array, one observation per successful parry through the next sword strike, projectile transition, or attempt end. Records actual time to next windup/strike, initial opening and duration, first attack input delay, accepted/approach/rejected inputs, counter events, damage dealt/taken and defenses rejected during attack windup.
 - State snapshots capture boss pattern, timer, combo remaining, poise, distance, player action phase/remaining time, cooldowns and counter status. Added explicit boss strike events and exact reasons from existing melee input restrictions (windup lock, attack recovery, missed parry recovery, dodge recovery/movement, active parry, heavy cooldown, etc.). Damage events expose attack phase; existing counters and export fields retained. The report measures combat-clock timing, not real-world reaction time including hitstop.
