@@ -197,7 +197,7 @@ const thugs = [
 })();
 const MONK=4, isMonk=f=>f.kind===MONK;
 // on guard unless he is recovering from his own attack, or already knocked about
-const guarded=f=>isMonk(f)&&['idle','windup','punch','dazed','dive'].includes(f.state);
+const guarded=f=>isMonk(f)&&['idle','windup','punch','dazed','dive','getup'].includes(f.state);
 const BRUTE=3, isBrute=f=>f.kind===BRUTE, maxHp=f=>isBrute(f)?10:f.kind===4?8:5;
 
 /* ---------- background (drawn once) ---------- */
@@ -249,7 +249,7 @@ function audio(){ try{ ac = ac || new AudioContext(); ac.resume(); }catch(e){} }
 
 /* ---------- game state ---------- */
 let player, foes, parts, texts, shake, stop, t, chain, chainTime, best=0, kos, showZone=false;
-function spawn(x,y,kind,z=0){ return {x,y,z,vx:0,vy:0,vz:0,hp:kind===3?10:kind===4?8:5,kind,state:z?'drop':'idle',timer:0,flash:0,rot:0,face:-1,hits:new Set(), walking:false}; }
+function spawn(x,y,kind,z=0){ return {x,y,z,vx:0,vy:0,vz:0,hp:kind===3?10:kind===4?8:5,kind,state:z?'drop':'idle',timer:0,flash:0,rot:0,face:-1,hits:new Set(), cool:1.5, walking:false}; }
 const MAXHP = 8;
 let attacker=null, attackWait=0;
 function reset(){
@@ -480,7 +480,7 @@ function pickAttacker(dt){
   if(attacker && !STANDING.includes(attacker.state)){ attacker=null; attackWait=.7; }
   attackWait-=dt;
   if(attacker||attackWait>0||player.hp<=0) return;
-  const ready=foes.filter(f=>f.state==='idle');
+  const ready=foes.filter(f=>f.state==='idle'&&!isMonk(f));
   ready.sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y));
   attacker=ready[0]||null;
 }
@@ -495,7 +495,7 @@ function monkThink(f,dt){
     f.x=Math.min(RIGHT,Math.max(LEFT,f.x+f.face*210*dt));
     const ahead=(p.x-f.x)*f.face;
     if(ahead>-8&&ahead<26&&Math.abs(p.y-f.y)<9) hitPlayer(f.face);
-    if(f.timer<=0){ f.state='recover'; f.timer=1; }
+    if(f.timer<=0){ f.state='recover'; f.timer=1; f.cool=1.7; }
     return true;
   }
   if(f.state==='dive'){
@@ -504,12 +504,13 @@ function monkThink(f,dt){
     f.z=k<.45 ? 55*Math.sin(k/.45*Math.PI/2) : 55*(1-go*go);
     f.face=f.tx<f.fromX?-1:1;
     if(f.timer<=0){
-      f.z=0; f.state='recover'; f.timer=1; dust(f.x,f.y); shake=3; noise(.12,400,.6);
+      f.z=0; f.state='recover'; f.timer=1; f.cool=1.7; dust(f.x,f.y); shake=3; noise(.12,400,.6);
       if(Math.abs(p.x-f.x)<20&&Math.abs(p.y-f.y)<12) hitPlayer(f.face,2);
     }
     return true;
   }
-  if(f.state==='idle'&&f===attacker){ // starts his thrust from further out than a thug
+  f.cool-=dt;
+  if(f.state==='idle'&&f.cool<=0){ // starts his thrust from further out than a thug
     f.face=p.x<f.x?-1:1;
     if(p.hp<=0) return true;
     if(Math.abs(f.x-p.x)<46&&Math.abs(f.y-p.y)<6){ f.state='windup'; f.timer=.5; }
@@ -653,6 +654,10 @@ function update(dt){
         if(o===f||o.state==='ko'||o.state==='down'||o.state==='drop'||o.state==='dive'||f.hits.has(o)) continue;
         if(Math.abs(o.x-f.x)<(isBrute(o)||isBrute(f)?18:14)&&Math.abs(o.y-f.y)<11&&Math.abs(o.z-f.z)<40){
           const v=f.vx;
+          if(guarded(o)){
+            f.hits.add(o); f.vx=-v*.5; blockGust(o); hurt(f,1,'CRASH!');
+            continue;
+          }
           if(isBrute(o)){ // thugs bounce off a planted brute
             f.hits.add(o); f.vx=-v*.4;
             hurt(o,1,'CRASH!'); hurt(f,1);
