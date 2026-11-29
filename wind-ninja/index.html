@@ -175,6 +175,7 @@ function spawn(x,y,kind,z=0){ return {x,y,z,vx:0,vy:0,vz:0,hp:5,kind,state:z?'dr
 const MAXHP = 8;
 let attacker=null, attackWait=0;
 function reset(){
+  resetLeaves();
   player = {x:60,y:145,face:1,walk:0,moving:false,cast:0,cool:0,upCool:0,up:0,upX:0,upY:0,lift:false,hp:MAXHP,hurt:0,safe:0};
   attacker=null; attackWait=1.5;
   foes = [spawn(160,140,0), spawn(215,156,1), spawn(240,128,2)];
@@ -390,6 +391,57 @@ function hitPlayer(dir){
   for(let i=0;i<10;i++) parts.push({x:p.x,y:p.y-12,vx:rand(-90,90),vy:rand(-70,50),life:rand(.1,.3),len:2,c:i%2?'#ff5d6c':'#fff'});
 }
 
+/* ---------- leaves, petals and breeze (scenery only) ---------- */
+let leaves=[], breezes=[];
+const LEAF_COLORS=['#d9773f','#b5523b','#e0a84e','#8f6a45','#f2b6c8','#f7d7df'];
+function newLeaf(onGround){
+  return {x:rand(LEFT,RIGHT), y:rand(111,H-3), z:onGround?0:rand(20,150), vx:0, vy:0, vz:0,
+    c:LEAF_COLORS[Math.floor(rand(0,LEAF_COLORS.length))], phase:rand(0,6.3), light:rand(.6,1.3), rest:rand(5,22)};
+}
+function resetLeaves(){ leaves=Array.from({length:120},(_,i)=>newLeaf(i<85)); breezes=[]; }
+function updateLeaves(dt){
+  const movers=foes.filter(f=>f.state==='fly'&&f.z<14&&Math.abs(f.vx)>50);
+  for(let i=0;i<leaves.length;i++){
+    const q=leaves[i];
+    for(const w of winds){
+      const sy=q.y-q.z;
+      if(q.x<w.x0||q.x>w.x1||sy<w.y0||sy>w.y1) continue;
+      q.vx+=w.ax*.14*q.light*dt;
+      q.vz+=(Math.abs(w.ax)*.05+Math.max(0,-w.ay)*.16)*q.light*dt*(q.z<45?1:0);
+      q.vy+=rand(-120,120)*dt;
+    }
+    // bodies skidding past stir things up
+    for(const f of movers) if(q.z<4&&Math.abs(q.x-f.x)<9&&Math.abs(q.y-f.y)<7){ q.vx=f.vx*rand(.2,.5); q.vz=rand(25,60); }
+    if(q.z>0||q.vz>0){
+      q.vz-=70*dt;
+      q.z+=q.vz*dt;
+      q.vz=Math.max(q.vz,-16-6*q.light);       // light things float down slowly
+      q.vx+=(-9-q.vx)*Math.min(1,dt*1.6);      // ease back to the night breeze
+      q.x+=(q.vx+Math.sin(t*3+q.phase)*10)*dt;
+      if(q.z<=0){ q.z=0; q.vz=0; }
+    } else {
+      q.x+=q.vx*dt; q.vx*=Math.pow(.04,dt);
+      q.rest-=dt;
+    }
+    q.y=Math.min(H-3,Math.max(111,q.y+q.vy*dt)); q.vy*=Math.pow(.05,dt);
+    if(q.x<LEFT-3||q.x>RIGHT+3){
+      if(q.z>8&&q.x<LEFT){ q.x=RIGHT; } else { q.x=Math.min(RIGHT,Math.max(LEFT,q.x)); q.vx*=-.2; }
+    }
+    if(q.rest<=0){ leaves[i]=newLeaf(false); leaves[i].z=rand(130,175); }
+  }
+  if(breezes.length<3&&Math.random()<dt*.8) breezes.push({x:W+10,y:rand(30,150),len:rand(14,34),speed:rand(70,130)});
+  for(const b of breezes) b.x-=b.speed*dt;
+  breezes=breezes.filter(b=>b.x+b.len>0);
+}
+function drawLeaf(q){
+  const flat=q.z<=0, turn=Math.sin((flat?q.phase*7:t*9+q.phase))>0;
+  rect(q.c, q.x, q.y-q.z, turn?2:1, turn?1:(flat?1:2));
+}
+function drawBreezes(){
+  for(const b of breezes) for(let i=0;i<b.len;i+=2)
+    rect('rgba(210,235,255,.16)', b.x+i, b.y+Math.sin((b.x+i)*.07)*2, 2,1);
+}
+
 /* ---------- update ---------- */
 function update(dt){
   t+=dt;
@@ -452,6 +504,7 @@ function update(dt){
     }
   }
   updateCloth(dt);
+  updateLeaves(dt);
   if(chainTime>0){ chainTime-=dt; if(chainTime<=0) chain=0; }
   for(const q of parts){ q.x+=q.vx*dt; q.y+=q.vy*dt; q.life-=dt; }
   parts=parts.filter(q=>q.life>0);
@@ -485,6 +538,7 @@ function draw(){
     rect('rgba(255,210,122,.3)', p.face>0?p.x:p.x-LIFT, p.y-DEPTH, LIFT, DEPTH*2);
   }
 
+  for(const q of leaves) if(q.z<=0) drawLeaf(q);
   const list=[{y:p.y,me:true},...foes].sort((a,b)=>a.y-b.y);
   for(const e of list){
     if(e.me){
@@ -545,6 +599,8 @@ function draw(){
       for(let a=-1;a<=1;a+=.12) rect(i?'#7fe9d4':'#ffffff', p.x+p.face*(d-a*a*9), p.y-11+a*(8+d*.12), 2,1);
     }
   }
+  for(const q of leaves) if(q.z>0) drawLeaf(q);
+  drawBreezes();
   for(const q of texts) text(q.s,q.x,q.y,'#ffd27a','center');
   g.restore();
   text('KO '+kos,8,11,'#ffffff');
