@@ -637,10 +637,10 @@ function drawBreezes(){
 
 /* ---------- scenery lab: lanterns, banners, puddles ---------- */
 const GROUPS = [
-  ['Wind',     [['power','Strength',0,2.5,1], ['breeze','Idle breeze',0,3,1]]],
-  ['Lanterns', [['lanSwing','Swing amount',0,3,1], ['lanWeight','Weight',.4,3,1], ['lanSettle','Settle speed',.1,4,1]]],
-  ['Banners',  [['banPush','Billow',0,3,1], ['banFlutter','Flutter',0,3,1], ['banWeight','Weight',.3,3,1]]],
-  ['Puddles',  [['rippleSize','Ripple size',0,3,1], ['spray','Spray',0,3,1], ['calm','Settle speed',.2,3,1]]]
+  ['Wind',     [['power','Strength',0,2.5,1.2], ['breeze','Idle breeze',0,3,0.2]]],
+  ['Lanterns', [['lanSwing','Swing amount',0,3,0.6], ['lanWeight','Weight',.4,3,1.6], ['lanSettle','Settle speed',.1,4,0.2]]],
+  ['Banners',  [['banPush','Billow',0,3,0.3], ['banFlutter','Flutter',0,3,0.1], ['banWeight','Weight',.3,3,1.4]]],
+  ['Puddles',  [['rippleSize','Ripple size',0,3,0.1], ['spray','Spray',0,3,0.2], ['calm','Settle speed',.2,3,1]]]
 ];
 const S = {};
 for(const [,list] of GROUPS) for(const [k,,,,def] of list) S[k]=def;
@@ -657,7 +657,7 @@ let lanterns, banners, puddles, drops;
 function resetScenery(){
   lanterns=[104,137,170,203,236].map((x,i)=>({x,a:0,v:0,lift:0,lv:0,phase:i*1.7}));
   banners=[48,128,268].map((x,i)=>({x,top:72,c:['#a5384a','#2f6f7a','#6a4a99'][i],phase:i*2.1,
-    n:Array.from({length:10},(_,j)=>({x,y:72+j*4,px:x,py:72+j*4}))}));
+    n:Array.from({length:10},(_,j)=>({x,y:72+j*2,px:x,py:72+j*2}))}));
   puddles=[[84,153,46],[196,133,36],[246,165,42]].map(([x,y,w])=>({x,y,w,h:new Array(w>>1).fill(0),v:new Array(w>>1).fill(0)}));
   drops=[];
 }
@@ -682,7 +682,7 @@ function updateScenery(dt){
     }
     for(let pass=0;pass<2;pass++) for(let i=1;i<c.length;i++){
       const a=c[i-1], q=c[i], dx=q.x-a.x, dy=q.y-a.y, d=Math.hypot(dx,dy)||1;
-      q.x=a.x+dx/d*4; q.y=a.y+dy/d*4;
+      q.x=a.x+dx/d*2; q.y=a.y+dy/d*2;
     }
   }
   for(const u of puddles){
@@ -723,12 +723,12 @@ function drawBackScenery(){
     g.restore();
   }
   for(const b of banners){
-    rect('#14121f',b.x-9,b.top-3,18,3); rect('#8a5a3b',b.x-8,b.top-2,16,1);
+    rect('#14121f',b.x-5,b.top-3,10,3); rect('#8a5a3b',b.x-4,b.top-2,8,1);
     const c=b.n;
     for(let i=1;i<c.length;i++) for(let k=0;k<1;k+=.2){
       const x=c[i-1].x+(c[i].x-c[i-1].x)*k, y=c[i-1].y+(c[i].y-c[i-1].y)*k;
-      rect('#14121f',x-7,y,14,2); rect(i===3||i===7?'#f6e7c1':b.c,x-6,y,12,2);
-      if(i===5) rect('#f6e7c1',x-2,y,4,2);
+      rect('#14121f',x-4,y,8,1); rect(i===3||i===7?'#f6e7c1':b.c,x-3,y,6,1);
+      if(i===5) rect('#f6e7c1',x-1,y,2,1);
     }
   }
 }
