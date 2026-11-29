@@ -7,10 +7,11 @@ Playtest feedback: always-up spikes made an already strong player stronger.
 - SPIKES test: a thug mans a button and slams it when you stand on the patch. If he falls, another takes the post.
   The last enemy standing leaves the button and fights.
 - BRUTE test: spikes rise and fall on a timer.
-- Both: a warning with blinking edge and peeking tips, then spikes up. Free-moving thugs jump clear during the warning.
+- Both: a warning with blinking edge and peeking tips, then spikes up. Thugs do not jump clear, so they can be lured on.
+  They only refuse to step on from outside once the warning has started.
 - New sliders: warning time 0.6 s, time up 1.2 s, rest time 2.5 s (button recharge or timer gap).
 - Tested by script: button hits a player who stays, misses one who steps off, lowered spikes are harmless,
-  post gets refilled, timer cycles, a thug beside the player jumps clear. Not yet played by hand.
+  post gets refilled, timer cycles, a thug lured onto the patch is caught when the player dodges off. Not yet played by hand.
 
 ## 2026-11-29: Stage hazards (first pass)
 

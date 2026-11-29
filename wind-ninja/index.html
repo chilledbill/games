@@ -574,7 +574,6 @@ function think(f,dt){
   f.spin-=dt;
   if(isMonk(f)&&monkThink(f,dt)) return;
   if(isArcher(f)&&archerThink(f,dt)) return;
-  if(clearOff(f,dt)) return;
   const post=spikes.find(k=>k.op===f);
   if(post&&operatorThink(f,post,dt)) return;
   f.walking=false;
@@ -990,16 +989,6 @@ function updateSpikes(dt){
     if(foes.length<2) k.op=null; // the last one standing gives up the button and fights
     else if(!k.op||!able(k.op)) k.op=foes.find(f=>f.hp>0&&f.kind<3&&f!==attacker&&f.state!=='drop')||null;
   }
-}
-// anyone free to move jumps clear when the spikes are about to rise
-function clearOff(f,dt){
-  if(f.state!=='idle'&&f.state!=='recover') return false;
-  const k=inSpikes(f.x,f.y,3,q=>q.phase==='warn'||!!(q.op&&q.op.press));
-  if(!k) return false;
-  f.walking=false;
-  stepTo(f,f.x,f.y<(k.y0+k.y1)/2?k.y0-6:k.y1+6,60,isBrute(f)?30:70,dt);
-  if(f.state==='recover'&&f.timer<=0) f.state='idle';
-  return true;
 }
 // the thug at the button: waits for you to stand on the patch, then slams it
 function operatorThink(f,k,dt){
