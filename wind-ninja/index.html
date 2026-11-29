@@ -1018,7 +1018,7 @@ function loop(now){
   const dt=Math.min(.033,(now-last)/1000||0); last=now;
   update(dt); draw(); requestAnimationFrame(loop);
 }
-if(location.hash==='#lab') setLab(true); else reset();
+setLab(location.hash!=='#fight'); // environment focus: enemies hidden until FIGHT is pressed
 requestAnimationFrame(loop);
 </script>
 </body>
