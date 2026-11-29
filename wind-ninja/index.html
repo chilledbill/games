@@ -732,7 +732,7 @@ const bg2=document.createElement('canvas'); bg2.width=W; bg2.height=H;
 const FENCE_TOP=90, FENCE_H=21;
 function newBoard(i){
   const x=22+i*9;
-  return {home:x, x, y:110, z:0, vx:0, vz:0, a:0, va:0, hits:0, off:false, away:0, loose:i>=9&&i<=18, wob:0};
+  return {home:x, x, y:110, z:0, vx:0, vz:0, a:0, va:0, hits:0, off:false, away:0, rest:0, loose:i>=9&&i<=18, wob:0};
 }
 function resetGarden(){
   smoke=[]; boards=Array.from({length:31},(_,i)=>newBoard(i));
@@ -783,6 +783,7 @@ function updateGarden(dt){
       const [ax]=windAt(b.x);
       b.vx+=ax*.02*dt; b.x+=b.vx*dt; b.vx*=Math.pow(.03,dt);
       b.away-=dt;
+      b.rest+=dt;
       if(b.away<=0) boards[i]=newBoard(i); // someone nails it back up
     }
     if(b.x<LEFT||b.x>RIGHT){ b.x=Math.min(RIGHT,Math.max(LEFT,b.x)); b.vx*=-.3; }
@@ -839,9 +840,12 @@ function drawGarden(){
   for(const q of blossom) if(q.z<=0) rect(q.c,q.x,q.y,2,1);
   for(const b of boards){
     if(!b.off) continue;
-    if(b.away<1.5&&Math.floor(t*10)%2) continue;
+    const alpha=Math.min(1,1-(b.rest-1)/.5);
+    if(alpha<=0) continue;
+    g.globalAlpha=alpha;
     rect('rgba(10,8,20,.35)',b.x-8,b.y-1,16,3);
     g.save(); g.translate(Math.round(b.x),Math.round(b.y-b.z-3)); g.rotate(b.a); drawBoard(b); g.restore();
+    g.globalAlpha=1;
   }
 }
 // drawn after the fighter so it drifts in front
