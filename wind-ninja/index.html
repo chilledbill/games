@@ -284,7 +284,7 @@ function audio(){ try{ ac = ac || new AudioContext(); ac.resume(); }catch(e){} }
 
 /* ---------- game state ---------- */
 let player, foes, parts, texts, shake, stop, t, chain, chainTime, best=0, kos, showZone=false;
-function spawn(x,y,kind,z=0){ return {x,y,z,vx:0,vy:0,vz:0,hp:maxHp({kind}),kind,state:z?'drop':'idle',timer:0,flash:0,rot:0,face:-1,hits:new Set(), cool:1.5, walking:false, wallCool:0, spikeCool:0}; }
+function spawn(x,y,kind,z=0){ return {x,y,z,vx:0,vy:0,vz:0,hp:maxHp({kind}),kind,state:z?'drop':'idle',timer:0,flash:0,rot:0,face:-1,hits:new Set(), cool:1.5, walking:false, wallCool:0, spikeCool:0, blastCool:0}; }
 const MAXHP = 8;
 let attacker=null, attackWait=0;
 function reset(){
@@ -680,7 +680,7 @@ const GROUPS = [
   ['Cherry tree',[['sway','Branch sway',0,3,1], ['petals','Petals shed',0,3,1]]],
   ['Collisions',[['force','Wind force',.5,2,1], ['mass','Enemy mass',.5,2.5,1], ['friction','Ground friction',.3,3,1], ['wallDmg','Wall damage',0,4,1.2], ['minSpeed','Min hit speed',40,250,90,5]]],
   ['Spikes',    [['spikeDmg','Damage',0,6,2,1], ['spikeGap','Seconds between hits',.2,3,1], ['spikeWarn','Warning time',.2,1.5,.6], ['spikeUp','Time up',.4,3,1.2], ['spikeRest','Rest time',.5,6,2.5]]],
-  ['Barrels',   [['barMass','Barrel mass',.5,3,1.2], ['boomDmg','Blast damage',1,10,4,.5], ['boomR','Blast radius',20,90,46,2], ['boomKnock','Blast knockback',.3,2.5,1]]],
+  ['Barrels',   [['barMass','Barrel mass',.5,3,1.2], ['blastDmg','Blast damage',1,10,2,.5], ['blastR','Blast radius',20,90,34,2], ['blastPush','Blast knockback',.3,2.5,.8]]],
   ['Feel',      [['shake','Screen shake',0,2,1]]]
 ];
 const S = {};
@@ -960,7 +960,7 @@ const SPIKE_H=6, DODGE=.24;
 const TESTS={
   A:{name:'SPIKE TRAP', foes:[[225,125,0],[255,150,1],[278,138,2]], spikes:[[128,200,130,158,'button',240,124]], barrels:[]},
   B:{name:'CHAIN REACTION', foes:[[200,130,0],[235,160,1],[262,142,2],[286,124,5]], spikes:[],
-     barrels:[['tnt',190,134],['tnt',212,157],['wood',112,126]]},
+     barrels:[['tnt',196,133],['tnt',204,151],['wood',112,126]]},
   C:{name:'HEAVY', foes:[[246,146,3],[212,126,0],[276,162,1]], spikes:[[158,204,138,160,'timed']],
      barrels:[['tnt',140,128],['wood',282,126]]}
 };
@@ -1087,7 +1087,7 @@ function knockBarrel(b){
 }
 function explode(b){
   b.dead=true;
-  const R=S.boomR, y=b.y-b.z-7;
+  const R=S.blastR, y=b.y-b.z-7;
   stats.explosions++;
   if(b.chained){ stats.chains++; texts.push({x:b.x,y:y-26,s:'CHAIN REACTION',life:1,c:'#ff8c42'}); }
   rings.push({x:b.x,y:b.y,R,life:.45}); scorch.push({x:b.x,y:b.y});
@@ -1098,11 +1098,13 @@ function explode(b){
     const d=dist(f);
     if(f.state==='ko'||f.state==='drop'||d>R||Math.abs(f.z-b.z)>R) continue;
     const k=1-d/R*.5, dir=Math.sign(f.x-b.x)||1, heavy=(isBrute(f)?1.8:1)*S.mass;
-    launch(f, dir*220*S.boomKnock*k/heavy, (f.y-b.y)*1.5, 130*S.boomKnock*k/Math.sqrt(heavy));
-    damage(f, Math.max(1,Math.round(S.boomDmg*k)), 'blast', null);
+    launch(f, dir*220*S.blastPush*k/heavy, (f.y-b.y)*1.5, 130*S.blastPush*k/Math.sqrt(heavy));
+    if(f.blastCool>0) continue;
+    f.blastCool=.8;
+    damage(f, Math.max(1,Math.round(S.blastDmg*k)), 'blast', null);
   }
   const p=player;
-  if(dist(p)<=R&&b.z<R){ hitPlayer(Math.sign(p.x-b.x)||-p.face, Math.max(1,Math.round(S.boomDmg/2)), 'blast'); }
+  if(dist(p)<=R&&b.z<R){ hitPlayer(Math.sign(p.x-b.x)||-p.face, Math.max(1,Math.round(S.blastDmg)), 'blast'); }
   for(const o of barrels){
     if(o.dead||o.fuse||dist(o)>R*1.1) continue;
     if(o.type==='tnt'){ o.fuse=.22; o.chained=true; }
@@ -1145,11 +1147,12 @@ function updateBarrel(b,dt){
       b.hits.add(f);
       const d=impactDamage(speed,barMass(b))||1, v=b.vx;
       launch(f, v*.6/(isBrute(f)?2.5:1), 0, isBrute(f)?60:90);
-      damage(f,d,'barrel','BARREL HIT');
+      if(b.type!=='tnt') damage(f,d,'barrel','BARREL HIT');
       b.vx*=.25; knockBarrel(b);
     } else if(f.state==='fly'&&Math.abs(f.vx)>=S.minSpeed&&!b.hits.has(f)){ // enemy thrown into a barrel
       b.hits.add(f); b.vx=f.vx*.6; b.vz=60; f.vx*=.4;
-      damage(f,1,'barrel','BARREL HIT'); knockBarrel(b);
+      if(b.type!=='tnt') damage(f,1,'barrel','BARREL HIT');
+      knockBarrel(b);
     }
   }
 }
@@ -1319,7 +1322,7 @@ function update(dt){
 
   pickAttacker(dt);
   for(const f of foes){
-    f.flash-=dt; f.timer-=dt; f.wallCool-=dt; f.spikeCool-=dt;
+    f.flash-=dt; f.timer-=dt; f.wallCool-=dt; f.spikeCool-=dt; f.blastCool-=dt;
     if(f.state==='fly') stats.air+=dt;
     if(f.state==='drop'){
       f.z+=f.vz*dt; f.vz-=330*dt; f.face=p.x<f.x?-1:1;

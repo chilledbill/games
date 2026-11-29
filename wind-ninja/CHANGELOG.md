@@ -1,5 +1,20 @@
 # Wind Ninja changelog
 
+## 2026-11-29: Weaker explosive barrels
+
+Playtest feedback: barrels too powerful.
+
+| Setting | Before | Now |
+|---|---|---|
+| Blast damage | 4 | 2 |
+| Blast radius | 46 | 34 |
+| Blast knockback | 1.0 | 0.8 |
+| Damage to the player | half | same as enemies |
+
+- A chain reaction no longer stacks damage on the same enemy.
+- An explosive barrel that hits someone deals only its blast, not impact plus blast.
+- Barrels in test B moved closer so they can still chain.
+
 ## 2026-11-29: Spikes only dangerous while raised
 
 Playtest feedback: always-up spikes made an already strong player stronger.
