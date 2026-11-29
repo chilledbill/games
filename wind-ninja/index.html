@@ -314,6 +314,7 @@ function updraft(){
   if(any){ stop=.05; shake=2; }
 }
 function launch(f,vx,vy,vz){
+  f.reel=0;
   if(f.state!=='fly') f.rot=0;
   f.state='fly'; f.vx=vx; f.vy=vy; f.vz=vz; if(vx) f.face=vx>0?-1:1; f.hits.clear();
 }
@@ -407,6 +408,9 @@ function drag(f,i){
   const p=player;
   if(isBrute(f)&&f.state!=='fly'){ f.x+=Math.sign(p.x-f.x)*Math.min(8,Math.abs(p.x-f.x)); f.flash=.08; return; }
   f.tx=Math.min(RIGHT,Math.max(LEFT,p.x+p.face*(24+i*10))); f.ty=p.y;
+  if(f.state==='fly'){
+    f.reel=.28; f.face=-p.face; f.vx=f.vy=f.vz=0; f.flash=.08; f.hits.clear(); return;
+  }
   f.state='pulled'; f.timer=.28; f.face=-p.face; f.vx=f.vy=f.vz=0; f.rot=0; f.flash=.08;
 }
 
@@ -542,6 +546,11 @@ function update(dt){
     if(f.state==='drop'){
       f.z+=f.vz*dt; f.vz-=330*dt; f.face=p.x<f.x?-1:1;
       if(f.z<=0){ f.z=0; f.vz=0; f.state='idle'; dust(f.x,f.y); noise(.08,300,.4); }
+    } else if(f.state==='fly'&&f.reel>0){
+      const k=Math.min(1,dt/f.reel);
+      f.x+=(f.tx-f.x)*k; f.y+=(f.ty-f.y)*k; f.z+=(Math.max(24,Math.min(f.z,34))-f.z)*k; f.rot+=dt*2.5;
+      f.reel-=dt;
+      if(f.reel<=0) f.vz=70; // a little hang time for the follow-up
     } else if(f.state==='fly'){
       f.x+=f.vx*dt; f.y+=f.vy*dt; f.z+=f.vz*dt; f.vz-=330*dt;
       f.vx*=Math.pow(.45,dt); f.rot+=dt*(f.vx?f.vx*.045:2.5);
