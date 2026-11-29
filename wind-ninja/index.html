@@ -125,6 +125,46 @@ const thugs = [
   return {img:sprite(thugRows,pal), step:sprite(stride,pal), flash:sprite(thugRows,white), band:c.r, skin:pal.s, sleeve:c.V};
 });
 
+// the brute: bigger sprite, kind 3
+(function(){
+  const rows=[
+   "........kkkkkk........",
+   ".......kssssssk.......",
+   "......kssssssssk......",
+   "......krrrrrrrrk......",
+   "......kskwsskwsk......",
+   "......ksssssssssk.....",
+   "......kshhhhhhsk......",
+   "...kkkkhhhhhhhhkkkk...",
+   "..kvvvvkhhhhhhkvvvvk..",
+   ".kvVVVVVkkkkkkVVVVVvk.",
+   "kvvVVVVVVVVVVVVVVVVvvk",
+   "kssvkVVVVVVVVVVVVkvssk",
+   "kssskVVVVVVVVVVVVksssk",
+   "kssskvVVVVVVVVVVvksssk",
+   "kssk.kvvvvvvvvvvk.kssk",
+   "kssk.kbbbbbmmbbbk.kssk",
+   ".kk..kppppppppppk..kk.",
+   ".....kppppkkppppk.....",
+   "....kppppk..kppppk....",
+   "....kpppk....kpppk....",
+   "....kpppk....kpppk....",
+   "...koooook..koooook...",
+   "...koooook..koooook...",
+   "...kkkkkkk..kkkkkkk..."];
+  const pal={k:'#14121f',s:'#c4865c',w:'#fff',r:'#d63c3c',h:'#4a2f22',v:'#33566e',V:'#4d7f99',b:'#3a2a1c',m:'#d9c27a',p:'#38323f',o:'#22202c'};
+  const white={}; for(const key in pal) white[key]='#ffffff';
+  const stride=rows.slice(0,18).concat([
+   "...kppppk....kppppk...",
+   "...kpppk......kpppk...",
+   "...kpppk......kpppk...",
+   "..koooook....koooook..",
+   "..koooook....koooook..",
+   "..kkkkkkk....kkkkkkk.."]);
+  thugs[3]={img:sprite(rows,pal), step:sprite(stride,pal), flash:sprite(rows,white), band:pal.r, skin:pal.s, sleeve:pal.V};
+})();
+const BRUTE=3, isBrute=f=>f.kind===BRUTE, maxHp=f=>isBrute(f)?10:5;
+
 /* ---------- background (drawn once) ---------- */
 const bg = document.createElement('canvas'); bg.width=W; bg.height=H;
 (function(){
@@ -174,14 +214,14 @@ function audio(){ try{ ac = ac || new AudioContext(); ac.resume(); }catch(e){} }
 
 /* ---------- game state ---------- */
 let player, foes, parts, texts, shake, stop, t, chain, chainTime, best=0, kos, showZone=false;
-function spawn(x,y,kind,z=0){ return {x,y,z,vx:0,vy:0,vz:0,hp:5,kind,state:z?'drop':'idle',timer:0,flash:0,rot:0,face:-1,hits:new Set(), walking:false}; }
+function spawn(x,y,kind,z=0){ return {x,y,z,vx:0,vy:0,vz:0,hp:kind===3?10:5,kind,state:z?'drop':'idle',timer:0,flash:0,rot:0,face:-1,hits:new Set(), walking:false}; }
 const MAXHP = 8;
 let attacker=null, attackWait=0;
 function reset(){
   resetLeaves();
   player = {x:60,y:145,face:1,walk:0,moving:false,cast:0,cool:0,upCool:0,up:0,upX:0,upY:0,lift:false,pullCool:0,pulling:0,pullCast:false,hp:MAXHP,hurt:0,safe:0};
   attacker=null; attackWait=1.5;
-  foes = [spawn(160,140,0), spawn(215,156,1), spawn(240,128,2)];
+  foes = [spawn(160,140,0), spawn(215,156,1), spawn(240,128,2), spawn(272,150,BRUTE,150)];
   parts=[]; texts=[]; winds=[]; shake=0; stop=0; t=0; chain=0; chainTime=0; kos=0;
 }
 const keys = {};
@@ -246,7 +286,12 @@ function gust(){
     const dx=(f.x-player.x)*player.face;
     if(dx<-2||dx>RANGE||Math.abs(f.y-player.y)>DEPTH||f.state==='down'||f.state==='ko'||f.state==='drop') continue;
     const power = 1-dx/RANGE*.45;
-    launch(f, player.face*330*power, (f.y-player.y)*2, f.z>8 ? 20 : 95*power);
+      if(isBrute(f)&&f.state!=='fly'){
+        f.x=Math.min(RIGHT,Math.max(LEFT,f.x+player.face*7)); f.flash=.08; any=true; dust(f.x,f.y);
+        texts.push({x:f.x,y:f.y-34,s:'HEAVY',life:.6});
+        continue;
+      }
+      launch(f, player.face*330*power*(isBrute(f)?.7:1), (f.y-player.y)*2, f.z>8 ? 20 : 95*power);
     hurt(f,0); any=true;
   }
   if(any){ stop=.05; shake=2; }
@@ -264,7 +309,7 @@ function updraft(){
     if(f.state==='fly'||f.state==='down'||f.state==='ko'||f.state==='drop') continue;
     const ahead=(f.x-p.x)*p.face;
     if(ahead<-4||ahead>LIFT||Math.abs(f.y-p.y)>DEPTH) continue;
-    launch(f, 0, 0, 160); hurt(f,0); any=true;
+    launch(f, 0, 0, isBrute(f)?140:160); hurt(f,0); any=true;
   }
   if(any){ stop=.05; shake=2; }
 }
@@ -288,13 +333,13 @@ let winds=[];
 function addWind(x0,x1,y0,y1,ax,ay,life){ winds.push({x0,x1,y0,y1,ax,ay,life}); }
 // where the cloth is tied, following the body when it tumbles or lies down
 function knot(f){
-  const lx=-5, ly=-6;
+  const big=isBrute(f), lx=big?-5:-5, ly=big?-8:-6;
   if(f.state==='down'||f.state==='ko'){
     const a=-f.face*Math.PI/2;
     return [f.x+lx*Math.cos(a)-ly*Math.sin(a), f.y-5+lx*Math.sin(a)+ly*Math.cos(a)];
   }
   const a=f.state==='fly'?f.rot*f.face:0;
-  const cx=f.x, cy=f.y-f.z-9.5+(f.state==='getup'?4:0);
+  const cx=f.x, cy=f.y-f.z-(big?12:9.5)+(f.state==='getup'?4:0);
   return [cx+f.face*(lx*Math.cos(a)-ly*Math.sin(a)), cy+lx*Math.sin(a)+ly*Math.cos(a)];
 }
 function cloth(owner,key,ax,ay,n,floor,back,breeze,weight,phase,dt){
@@ -360,6 +405,7 @@ function pull(){
 // where a pulled thug ends up: just in front of you, in your lane
 function drag(f,i){
   const p=player;
+  if(isBrute(f)&&f.state!=='fly'){ f.x+=Math.sign(p.x-f.x)*Math.min(8,Math.abs(p.x-f.x)); f.flash=.08; return; }
   f.tx=Math.min(RIGHT,Math.max(LEFT,p.x+p.face*(24+i*10))); f.ty=p.y;
   f.state='pulled'; f.timer=.28; f.face=-p.face; f.vx=f.vy=f.vz=0; f.rot=0; f.flash=.08;
 }
@@ -383,39 +429,41 @@ function pickAttacker(dt){
   attacker=ready[0]||null;
 }
 function think(f,dt){
-  const p=player;
+  const p=player, big=isBrute(f);
   f.walking=false;
   if(f.state==='idle'){
     f.face = p.x<f.x?-1:1;
     if(p.hp<=0) return;
     let side = f.x<p.x?-1:1;
     if(f===attacker){
-      if(p.x+side*17<LEFT||p.x+side*17>RIGHT) side=-side;
-      if(Math.abs(f.x-p.x)<21&&Math.abs(f.y-p.y)<5){ f.state='windup'; f.timer=.55; }
-      else stepTo(f, p.x+side*17, p.y, 42, 30, dt);
+      const gap=big?26:17;
+      if(p.x+side*gap<LEFT||p.x+side*gap>RIGHT) side=-side;
+      if(Math.abs(f.x-p.x)<gap+4&&Math.abs(f.y-p.y)<(big?10:5)){ f.state='windup'; f.timer=big?.85:.55; }
+      else stepTo(f, p.x+side*gap, p.y, big?26:42, big?20:30, dt);
     } else {
       // everyone else hangs back and waits for a turn
       if(p.x+side*66<LEFT||p.x+side*66>RIGHT) side=-side;
-      stepTo(f, p.x+side*(60+f.kind*9), TOP+8+f.kind*19, 24, 18, dt);
+      stepTo(f, p.x+side*(60+f.kind*9), TOP+8+(f.kind%3)*19, big?18:24, big?14:18, dt);
     }
   } else if(f.state==='windup'){
     if(f.timer<=0){
       f.state='punch'; f.timer=.18; noise(.07,900,.3);
       const ahead=(p.x-f.x)*f.face;
-      if(ahead>-4&&ahead<24&&Math.abs(p.y-f.y)<8) hitPlayer(f.face);
+      if(ahead>-4&&ahead<(big?40:24)&&Math.abs(p.y-f.y)<(big?18:8)) hitPlayer(f.face, big?2:1);
+      if(big){ shake=4; for(let i=0;i<3;i++) dust(f.x+f.face*(14+i*10),f.y+(i-1)*9); }
     }
   } else if(f.state==='punch'){
-    if(f.timer<=0){ f.state='recover'; f.timer=.55; }
+    if(f.timer<=0){ f.state='recover'; f.timer=big?1.1:.55; }
   } else if(f.state==='dazed'){
     if(f.timer<=0) f.state='idle';
   } else if(f.state==='recover'){
     if(f.timer<=0){ f.state='idle'; if(f===attacker){ attacker=null; attackWait=.8; } }
   }
 }
-function hitPlayer(dir){
+function hitPlayer(dir,dmg=1){
   const p=player;
   if(p.safe>0||p.hp<=0) return;
-  p.hp--; p.hurt=.3; p.safe=1.1; p.cast=0; p.up=0;
+  p.hp=Math.max(0,p.hp-dmg); p.hurt=.3; p.safe=1.1; p.cast=0; p.up=0;
   p.x=Math.min(RIGHT-4,Math.max(LEFT+4,p.x+dir*9));
   chain=0; chainTime=0; stop=.09; shake=4; noise(.16,350,.9);
   for(let i=0;i<10;i++) parts.push({x:p.x,y:p.y-12,vx:rand(-90,90),vy:rand(-70,50),life:rand(.1,.3),len:2,c:i%2?'#ff5d6c':'#fff'});
@@ -506,18 +554,24 @@ function update(dt){
       }
       if(Math.abs(f.vx)>60) for(const o of foes){
         if(o===f||o.state==='ko'||o.state==='down'||o.state==='drop'||f.hits.has(o)) continue;
-        if(Math.abs(o.x-f.x)<14&&Math.abs(o.y-f.y)<11&&Math.abs(o.z-f.z)<40){
+        if(Math.abs(o.x-f.x)<(isBrute(o)||isBrute(f)?18:14)&&Math.abs(o.y-f.y)<11&&Math.abs(o.z-f.z)<40){
           const v=f.vx;
+          if(isBrute(o)){ // thugs bounce off a planted brute
+            f.hits.add(o); f.vx=-v*.4;
+            hurt(o,1,'CRASH!'); hurt(f,1);
+            if(o.hp<=0) launch(o, v*.25, 0, 90);
+            continue;
+          }
           launch(o, v*.8, (o.y-f.y)*4, 80);
           f.hits.add(o); o.hits.add(f);
           f.vx=v*.35;
-          hurt(o,1,'CRASH!'); hurt(f,1);
+          hurt(o,isBrute(f)?2:1,'CRASH!'); hurt(f,1);
         }
       }
       if(f.z<=0){
         f.z=0;
         if(f.vz<-70){ f.vz*=-.4; f.vx*=.65; dust(f.x,f.y); noise(.08,300,.4); }
-        else { f.state='down'; f.timer=.9; f.vz=0; dust(f.x,f.y); }
+        else { f.state='down'; f.timer=isBrute(f)?1.1:.9; f.vz=0; dust(f.x,f.y); }
       }
     } else if(f.state==='down'){
       f.x=Math.min(RIGHT,Math.max(LEFT,f.x+f.vx*dt)); f.vx*=Math.pow(.01,dt);
@@ -557,8 +611,8 @@ function blit(img,x,y,face,rot=0){
   if(rot) g.rotate(rot*face);
   g.drawImage(img,-img.width/2,-img.height/2); g.restore();
 }
-function shadow(x,y,z){
-  const w=Math.max(6,14-z/8);
+function shadow(x,y,z,big){
+  const w=Math.max(6,(big?22:14)-z/8);
   rect('rgba(10,8,20,.45)',x-w/2,y-1,Math.round(w),3); rect('rgba(10,8,20,.45)',x-w/2+2,y-2,Math.round(w-4),5);
 }
 function draw(){
@@ -591,7 +645,7 @@ function draw(){
       continue;
     }
     if(e.state==='ko'&&Math.floor(t*14)%2) continue;
-    shadow(e.x,e.y,e.z);
+    shadow(e.x,e.y,e.z,isBrute(e));
     if(e.state==='drop'){
       g.globalAlpha=Math.floor(t*16)%2?.35:.8;
       blit(thugs[e.kind].img,e.x,e.y-e.z,e.face); drawTails(e); g.globalAlpha=1; continue;
@@ -599,23 +653,37 @@ function draw(){
     const img = e.flash>0 ? thugs[e.kind].flash : thugs[e.kind].img;
     if(e.state==='fly') blit(img,e.x,e.y-e.z,e.face,e.rot);
     else if(e.state==='down'||e.state==='ko'){
-      g.save(); g.translate(Math.round(e.x),Math.round(e.y-5)); g.rotate(-e.face*Math.PI/2); g.drawImage(img,-8,-10); g.restore();
+      g.save(); g.translate(Math.round(e.x),Math.round(e.y-(isBrute(e)?8:5))); g.rotate(-e.face*Math.PI/2); g.drawImage(img,-Math.floor(img.width/2),-Math.floor(img.height/2)); g.restore();
     } else {
       const look=thugs[e.kind];
       const pose = e.walking&&Math.floor(t*7+e.kind)%2&&e.flash<=0 ? look.step : img;
       const lean = e.state==='windup' ? -e.face*2+(Math.floor(t*30)%2) : e.state==='punch' ? e.face*3 : 0;
       blit(pose,e.x+lean,e.y+(e.state==='getup'?4:0),e.face);
-      if(e.state==='windup'){ // fist cocked back, plus a warning
-        const fx=e.x+lean-e.face*9;
-        rect('#14121f',fx-3,e.y-13,6,6); rect(look.skin,fx-2,e.y-12,4,4);
-        rect('#14121f',e.x-3,e.y-38,6,12); rect('#ffd23f',e.x-1,e.y-36,2,5); rect('#ffd23f',e.x-1,e.y-30,2,2);
+      if(isBrute(e)){
+        if(e.state==='windup'){ // both fists raised overhead
+          for(const d of [-9,9]){ rect('#14121f',e.x+lean+d-4,e.y-31,8,8); rect(look.skin,e.x+lean+d-3,e.y-30,6,6); }
+          rect('#14121f',e.x-3,e.y-48,6,12); rect('#ff5d3f',e.x-1,e.y-46,2,5); rect('#ff5d3f',e.x-1,e.y-40,2,2);
+          // the patch of street he is about to hit
+          rect('rgba(255,93,63,.28)', e.face>0?e.x:e.x-40, e.y-6, 40, 12);
+        }
+        if(e.state==='punch'){
+          for(let a=-1;a<=1;a+=.14) rect('#ffffff', e.x+e.face*(38-a*a*14), e.y-12+a*18, 3,2);
+          const fx=e.x+e.face*24, ax=Math.min(fx,e.x+e.face*8);
+          rect('#14121f',ax,e.y-12,16,6); rect(look.sleeve,ax,e.y-11,16,4); rect('#14121f',fx-5,e.y-14,10,10); rect(look.skin,fx-4,e.y-13,8,8);
+        }
+      } else {
+        if(e.state==='windup'){ // fist cocked back, plus a warning
+          const fx=e.x+lean-e.face*9;
+          rect('#14121f',fx-3,e.y-13,6,6); rect(look.skin,fx-2,e.y-12,4,4);
+          rect('#14121f',e.x-3,e.y-38,6,12); rect('#ffd23f',e.x-1,e.y-36,2,5); rect('#ffd23f',e.x-1,e.y-30,2,2);
+        }
+        if(e.state==='punch'){
+          const a=e.x+lean+e.face*4, b=e.x+lean+e.face*15;
+          rect('#14121f',Math.min(a,b),e.y-12,11,4); rect(look.sleeve,Math.min(a,b)+1,e.y-11,9,2);
+          rect('#14121f',b-3,e.y-13,6,6); rect(look.skin,b-2,e.y-12,4,4);
+        }
       }
-      if(e.state==='punch'){
-        const a=e.x+lean+e.face*4, b=e.x+lean+e.face*15;
-        rect('#14121f',Math.min(a,b),e.y-12,11,4); rect(look.sleeve,Math.min(a,b)+1,e.y-11,9,2);
-        rect('#14121f',b-3,e.y-13,6,6); rect(look.skin,b-2,e.y-12,4,4);
-      }
-      for(let i=0;i<5;i++) rect(i<e.hp?'#ff5d6c':'#2b293c', e.x-10+i*4, e.y-24, 3,2);
+      { const n=maxHp(e); for(let i=0;i<n;i++) rect(i<e.hp?'#ff5d6c':'#2b293c', e.x-n*2+i*4, e.y-(isBrute(e)?29:24), 3,2); }
     }
     drawTails(e);
   }
@@ -650,9 +718,9 @@ function draw(){
   if(chain>1) text(chain+' HIT CHAIN',W/2,22,'#3ee6c1','center');
   text('GUST',8,21,'#9ff3e0');
   text('LIFT',8,31,'#ffd27a'); rect('#14121f',32,26,32,5); rect('#ffd27a',33,27,Math.round(30*(1-Math.max(0,p.upCool)/.9)),3);
-  text('PULL',8,51,'#b9b6ff'); rect('#14121f',32,46,32,5); rect('#b9b6ff',33,47,Math.round(30*(1-Math.max(0,p.pullCool)/.9)),3);
-  text('HP',8,41,'#ff8a94');
-  for(let i=0;i<MAXHP;i++) rect(i<p.hp?'#ff5d6c':'#2b293c',33+i*5,36,4,5);
+  text('PULL',8,41,'#b9b6ff'); rect('#14121f',32,36,32,5); rect('#b9b6ff',33,37,Math.round(30*(1-Math.max(0,p.pullCool)/.9)),3);
+  text('HP',8,51,'#ff8a94');
+  for(let i=0;i<MAXHP;i++) rect(i<p.hp?'#ff5d6c':'#2b293c',33+i*5,46,4,5);
   if(p.hp<=0){
     rect('rgba(10,8,20,.65)',0,62,W,44);
     text('YOU FELL',W/2,80,'#ff8a94','center'); text(touchMode?'Tap RESET to try again':'Press R to try again',W/2,95,'#ffffff','center');
