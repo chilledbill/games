@@ -40,14 +40,15 @@
   #panel .row{grid-column:1/-1;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
   #out{width:260px;font:11px monospace;background:#14121f;color:#cfd3ee;border:1px solid #565379;display:none}
   #hideBtn{display:none}
-  body.lab p{display:none}
+  body.lab p{font-size:12px}
   body.lab #panel{display:grid}
-  body.lab:not(.touch) canvas{width:min(100vw,calc((100vh - 230px)*16/9));min-width:320px}
+  body.lab:not(.touch) canvas{width:min(100vw,calc((100vh - 260px)*16/9));min-width:320px}
   body.lab.touch #panel{position:fixed;z-index:4;top:calc(34px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
     width:min(100vw - 16px,600px);max-height:58dvh;overflow:auto;touch-action:pan-y;background:rgba(20,18,31,.93);
     padding:8px;border-radius:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
   body.lab.touch.closed #panel{display:none}
   body.lab.touch #hideBtn{display:block;position:fixed;z-index:5;top:calc(4px + env(safe-area-inset-top));left:calc(50% + 48px)}
+  @media (orientation:portrait){ body.lab.touch #panel{top:calc(42px + env(safe-area-inset-top) + 56.25vw);max-height:calc(100dvh - 56.25vw - 290px)} }
 </style>
 </head>
 <body>
@@ -774,7 +775,7 @@ document.getElementById('copyBtn').addEventListener('click',e=>{
   try{ navigator.clipboard.writeText(out.value).catch(()=>{}); }catch(err){}
 });
 function setLab(on){
-  lab=on; document.body.classList.toggle('lab',on); document.body.classList.remove('closed');
+  lab=on; document.body.classList.toggle('lab',on); document.body.classList.toggle('closed',touchMode); // sliders start hidden on phones
   document.getElementById('labBtn').textContent=on?'FIGHT':'LAB';
   reset();
 }
