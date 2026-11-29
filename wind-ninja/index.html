@@ -163,7 +163,42 @@ const thugs = [
    "..kkkkkkk....kkkkkkk.."]);
   thugs[3]={img:sprite(rows,pal), step:sprite(stride,pal), flash:sprite(rows,white), band:pal.r, skin:pal.s, sleeve:pal.V};
 })();
-const BRUTE=3, isBrute=f=>f.kind===BRUTE, maxHp=f=>isBrute(f)?10:5;
+// the staff monk: kind 4
+(function(){
+  const rows=[
+   ".......kk.......",
+   "......kyyk......",
+   "....kkyyyykk....",
+   "..kkyyyyyyyykk..",
+   "kkyyyyyyyyyyyykk",
+   ".kkkkkkkkkkkkkk.",
+   "....kswsswsk....",
+   "....kssssssk....",
+   "..kkooossoookk..",
+   ".koooooooooooOk.",
+   ".kssoooOOoooossk",
+   ".kssoooOOoooossk",
+   ".kskrrrrrrrrksk.",
+   "....koooooook...",
+   "...koooookoook..",
+   "...kooook.kooook",
+   "...kook....kook.",
+   "...kbbbk...kbbbk",
+   "...kkkkk...kkkkk"];
+  const pal={k:'#14121f',y:'#d8b25a',s:'#b9835c',w:'#ff4040',o:'#d9702b',O:'#f09a45',r:'#5b2430',b:'#2d2530'};
+  const white={}; for(const key in pal) white[key]='#ffffff';
+  const stride=rows.slice(0,14).concat([
+   "...koooookoook..",
+   "..kooook...koook",
+   "..kook......kook",
+   "..kbbbk.....kbbk",
+   "..kkkkk.....kkkk"]);
+  thugs[4]={img:sprite(rows,pal), step:sprite(stride,pal), flash:sprite(rows,white), band:'#5b2430', skin:pal.s, sleeve:pal.O};
+})();
+const MONK=4, isMonk=f=>f.kind===MONK;
+// on guard unless he is recovering from his own attack, or already knocked about
+const guarded=f=>isMonk(f)&&['idle','windup','punch','dazed','dive'].includes(f.state);
+const BRUTE=3, isBrute=f=>f.kind===BRUTE, maxHp=f=>isBrute(f)?10:f.kind===4?8:5;
 
 /* ---------- background (drawn once) ---------- */
 const bg = document.createElement('canvas'); bg.width=W; bg.height=H;
@@ -214,14 +249,14 @@ function audio(){ try{ ac = ac || new AudioContext(); ac.resume(); }catch(e){} }
 
 /* ---------- game state ---------- */
 let player, foes, parts, texts, shake, stop, t, chain, chainTime, best=0, kos, showZone=false;
-function spawn(x,y,kind,z=0){ return {x,y,z,vx:0,vy:0,vz:0,hp:kind===3?10:5,kind,state:z?'drop':'idle',timer:0,flash:0,rot:0,face:-1,hits:new Set(), walking:false}; }
+function spawn(x,y,kind,z=0){ return {x,y,z,vx:0,vy:0,vz:0,hp:kind===3?10:kind===4?8:5,kind,state:z?'drop':'idle',timer:0,flash:0,rot:0,face:-1,hits:new Set(), walking:false}; }
 const MAXHP = 8;
 let attacker=null, attackWait=0;
 function reset(){
   resetLeaves();
   player = {x:60,y:145,face:1,walk:0,moving:false,cast:0,cool:0,upCool:0,up:0,upX:0,upY:0,lift:false,pullCool:0,pulling:0,pullCast:false,hp:MAXHP,hurt:0,safe:0};
   attacker=null; attackWait=1.5;
-  foes = [spawn(160,140,0), spawn(215,156,1), spawn(240,128,2), spawn(272,150,BRUTE,150)];
+  foes = [spawn(160,140,0), spawn(215,156,1), spawn(240,128,MONK,120), spawn(272,150,BRUTE,150)];
   parts=[]; texts=[]; winds=[]; shake=0; stop=0; t=0; chain=0; chainTime=0; kos=0;
 }
 const keys = {};
@@ -286,6 +321,7 @@ function gust(){
     const dx=(f.x-player.x)*player.face;
     if(dx<-2||dx>RANGE||Math.abs(f.y-player.y)>DEPTH||f.state==='down'||f.state==='ko'||f.state==='drop') continue;
     const power = 1-dx/RANGE*.45;
+      if(guarded(f)){ if(f.state!=='dive') blockGust(f); continue; }
       if(isBrute(f)&&f.state!=='fly'){
         f.x=Math.min(RIGHT,Math.max(LEFT,f.x+player.face*7)); f.flash=.08; any=true; dust(f.x,f.y);
         texts.push({x:f.x,y:f.y-34,s:'HEAVY',life:.6});
@@ -309,6 +345,7 @@ function updraft(){
     if(f.state==='fly'||f.state==='down'||f.state==='ko'||f.state==='drop') continue;
     const ahead=(f.x-p.x)*p.face;
     if(ahead<-4||ahead>LIFT||Math.abs(f.y-p.y)>DEPTH) continue;
+    if(guarded(f)){ if(f.state!=='dive') counterLift(f); continue; }
     launch(f, 0, 0, isBrute(f)?140:160); hurt(f,0); any=true;
   }
   if(any){ stop=.05; shake=2; }
@@ -406,6 +443,7 @@ function pull(){
 // where a pulled thug ends up: just in front of you, in your lane
 function drag(f,i){
   const p=player;
+  if(guarded(f)){ if(f.state!=='dive') counterPull(f); return; }
   if(isBrute(f)&&f.state!=='fly'){ f.x+=Math.sign(p.x-f.x)*Math.min(8,Math.abs(p.x-f.x)); f.flash=.08; return; }
   f.tx=Math.min(RIGHT,Math.max(LEFT,p.x+p.face*(24+i*10))); f.ty=p.y;
   if(f.state==='fly'){
@@ -414,8 +452,22 @@ function drag(f,i){
   f.state='pulled'; f.timer=.28; f.face=-p.face; f.vx=f.vy=f.vz=0; f.rot=0; f.flash=.08;
 }
 
+/* ---------- the monk's counters ---------- */
+function say(f,s){ texts.push({x:f.x,y:f.y-f.z-34,s,life:.7}); }
+function spark(x,y){ for(let i=0;i<10;i++) parts.push({x,y,vx:rand(-90,90),vy:rand(-70,60),life:rand(.08,.22),len:2,c:i%2?'#ffd27a':'#ffffff'}); }
+function blockGust(f){ // staff spins and splits the wind
+  f.face=player.x<f.x?-1:1; f.spin=.35; say(f,'BLOCKED'); spark(f.x+f.face*10,f.y-12); noise(.1,3000,.4);
+}
+function counterPull(f){ // rides your pull straight into a strike
+  f.face=player.x<f.x?-1:1; f.state='windup'; f.timer=.3; f.quick=true; say(f,'COUNTER'); noise(.1,3000,.4);
+}
+function counterLift(f){ // flips off your updraft and dives at you
+  f.state='dive'; f.timer=.8; f.fromX=f.x; f.fromY=f.y; f.z=0; f.rot=0;
+  f.tx=player.x; f.ty=player.y; say(f,'COUNTER'); noise(.15,2500,.4);
+}
+
 /* ---------- enemy fighting ---------- */
-const STANDING = ['idle','windup','punch','recover','dazed'];
+const STANDING = ['idle','windup','punch','recover','dazed','dive'];
 function stepTo(f,tx,ty,sx,sy,dt){
   tx=Math.min(RIGHT,Math.max(LEFT,tx)); ty=Math.min(BOT,Math.max(TOP,ty));
   const dx=tx-f.x, dy=ty-f.y;
@@ -432,8 +484,44 @@ function pickAttacker(dt){
   ready.sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y));
   attacker=ready[0]||null;
 }
+// returns true when the monk has handled this frame himself
+function monkThink(f,dt){
+  const p=player;
+  if(f.state==='windup'){
+    if(f.timer<=0){ f.state='punch'; f.timer=.24; f.quick=false; noise(.08,1200,.35); }
+    return true;
+  }
+  if(f.state==='punch'){ // long lunging thrust
+    f.x=Math.min(RIGHT,Math.max(LEFT,f.x+f.face*210*dt));
+    const ahead=(p.x-f.x)*f.face;
+    if(ahead>-8&&ahead<26&&Math.abs(p.y-f.y)<9) hitPlayer(f.face);
+    if(f.timer<=0){ f.state='recover'; f.timer=1; }
+    return true;
+  }
+  if(f.state==='dive'){
+    const k=1-Math.max(0,f.timer)/.8, go=Math.max(0,(k-.45)/.55);
+    f.x=f.fromX+(f.tx-f.fromX)*go; f.y=f.fromY+(f.ty-f.fromY)*go;
+    f.z=k<.45 ? 55*Math.sin(k/.45*Math.PI/2) : 55*(1-go*go);
+    f.face=f.tx<f.fromX?-1:1;
+    if(f.timer<=0){
+      f.z=0; f.state='recover'; f.timer=1; dust(f.x,f.y); shake=3; noise(.12,400,.6);
+      if(Math.abs(p.x-f.x)<20&&Math.abs(p.y-f.y)<12) hitPlayer(f.face,2);
+    }
+    return true;
+  }
+  if(f.state==='idle'&&f===attacker){ // starts his thrust from further out than a thug
+    f.face=p.x<f.x?-1:1;
+    if(p.hp<=0) return true;
+    if(Math.abs(f.x-p.x)<46&&Math.abs(f.y-p.y)<6){ f.state='windup'; f.timer=.5; }
+    else stepTo(f, p.x-f.face*38, p.y, 52, 40, dt);
+    return true;
+  }
+  return false; // waiting and recovering work like everyone else
+}
 function think(f,dt){
   const p=player, big=isBrute(f);
+  f.spin-=dt;
+  if(isMonk(f)&&monkThink(f,dt)) return;
   f.walking=false;
   if(f.state==='idle'){
     f.face = p.x<f.x?-1:1;
@@ -562,7 +650,7 @@ function update(dt){
         if(speed>70){ f.vz=Math.max(f.vz,60); hurt(f,2,'WALL!'); }
       }
       if(Math.abs(f.vx)>60) for(const o of foes){
-        if(o===f||o.state==='ko'||o.state==='down'||o.state==='drop'||f.hits.has(o)) continue;
+        if(o===f||o.state==='ko'||o.state==='down'||o.state==='drop'||o.state==='dive'||f.hits.has(o)) continue;
         if(Math.abs(o.x-f.x)<(isBrute(o)||isBrute(f)?18:14)&&Math.abs(o.y-f.y)<11&&Math.abs(o.z-f.z)<40){
           const v=f.vx;
           if(isBrute(o)){ // thugs bounce off a planted brute
@@ -667,8 +755,19 @@ function draw(){
       const look=thugs[e.kind];
       const pose = e.walking&&Math.floor(t*7+e.kind)%2&&e.flash<=0 ? look.step : img;
       const lean = e.state==='windup' ? -e.face*2+(Math.floor(t*30)%2) : e.state==='punch' ? e.face*3 : 0;
-      blit(pose,e.x+lean,e.y+(e.state==='getup'?4:0),e.face);
-      if(isBrute(e)){
+      blit(pose,e.x+lean,e.y-e.z+(e.state==='getup'?4:0),e.face);
+      if(isMonk(e)){
+        const hx=e.x+lean+e.face*9, y=e.y-e.z;
+        const bar=(x,yy,w,h)=>{ rect('#14121f',x-1,yy-1,w+2,h+2); rect('#a9713f',x,yy,w,h); };
+        if(e.spin>0){ // spinning guard
+          for(let i=0;i<12;i++){ const a=t*30+i*.52; rect(i%2?'#ffd27a':'#a9713f', hx+Math.cos(a)*10, y-11+Math.sin(a)*12, 2,2); }
+        } else if(e.state==='punch'){ bar(Math.min(e.x,e.x+e.face*28), y-11, 28, 2); }
+        else if(e.state==='windup'){ bar(Math.min(e.x-e.face*18,e.x+e.face*6), y-12, 24, 2);
+          rect('#14121f',e.x-3,e.y-38,6,12); rect('#ffd23f',e.x-1,e.y-36,2,5); rect('#ffd23f',e.x-1,e.y-30,2,2); }
+        else if(e.state==='recover'){ bar(Math.min(e.x,e.x+e.face*20), y-2, 20, 2); text('OPEN',e.x,e.y-30,'#8dff7a','center'); }
+        else bar(hx, y-24, 2, 23); // on guard: staff upright
+        if(e.state==='dive'){ rect('rgba(255,93,63,.35)', e.tx-18, e.ty-4, 36, 8); }
+      } else if(isBrute(e)){
         if(e.state==='windup'){ // both fists raised overhead
           for(const d of [-9,9]){ rect('#14121f',e.x+lean+d-4,e.y-31,8,8); rect(look.skin,e.x+lean+d-3,e.y-30,6,6); }
           rect('#14121f',e.x-3,e.y-48,6,12); rect('#ff5d3f',e.x-1,e.y-46,2,5); rect('#ff5d3f',e.x-1,e.y-40,2,2);
