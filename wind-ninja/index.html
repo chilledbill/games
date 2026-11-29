@@ -2,18 +2,44 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Wind Ninja: Gust Test</title>
 <style>
   html,body{margin:0;height:100%;background:#0b0a14;color:#cfd3ee;font:14px/1.4 monospace}
   body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
   canvas{width:min(100vw,calc((100vh - 50px)*16/9));aspect-ratio:16/9;image-rendering:pixelated;outline:none}
   p{margin:0;text-align:center;padding:0 8px}
+  #touch{display:none}
+  body.touch{justify-content:flex-start;height:100vh;height:100dvh;overflow:hidden;
+    touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  body.touch p{display:none}
+  body.touch canvas{width:min(100vw,calc(100dvh*16/9))}
+  body.touch #touch{display:block}
+  #stick,#touch button{position:fixed;touch-action:none;border:2px solid rgba(207,211,238,.45);border-radius:50%;
+    background:rgba(20,18,31,.4);color:#fff;font:bold 14px monospace;padding:0;-webkit-tap-highlight-color:transparent}
+  #stick{width:124px;height:124px;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom))}
+  #nub{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:rgba(207,211,238,.6)}
+  #bGust{width:84px;height:84px;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));border-color:#3ee6c1!important}
+  #bLift{width:68px;height:68px;right:calc(106px + env(safe-area-inset-right));bottom:calc(62px + env(safe-area-inset-bottom));border-color:#ffd27a!important}
+  #touch #bReset{width:62px;height:28px;border-radius:14px;left:calc(50% - 31px);bottom:calc(6px + env(safe-area-inset-bottom));font-size:11px}
+  #touch button.on{background:rgba(207,211,238,.45)}
+  @media (orientation:portrait){
+    body.touch canvas{margin-top:calc(40px + env(safe-area-inset-top))}
+    #stick{bottom:calc(70px + env(safe-area-inset-bottom))}
+    #bGust{bottom:calc(70px + env(safe-area-inset-bottom))}
+    #bLift{bottom:calc(128px + env(safe-area-inset-bottom))}
+  }
 </style>
 </head>
 <body>
 <canvas id="c" width="320" height="180" tabindex="0"></canvas>
 <p>Click the game. Move: WASD / arrows &nbsp;·&nbsp; Gust: J or Space &nbsp;·&nbsp; Updraft: K &nbsp;·&nbsp; Reset: R &nbsp;·&nbsp; Show hit zone: H</p>
+<div id="touch">
+  <div id="stick"><div id="nub"></div></div>
+  <button id="bGust">GUST</button>
+  <button id="bLift">LIFT</button>
+  <button id="bReset">RESET</button>
+</div>
 <script>
 const cv = document.getElementById('c'), g = cv.getContext('2d');
 g.imageSmoothingEnabled = false;
@@ -167,8 +193,38 @@ addEventListener('keydown',e=>{
   keys[e.code]=true;
 });
 addEventListener('keyup',e=>keys[e.code]=false);
-addEventListener('blur',()=>{for(const k in keys) keys[k]=false});
+addEventListener('blur',()=>{dropStick(); for(const k in keys) keys[k]=false});
 cv.addEventListener('click',()=>{cv.focus();audio()});
+
+/* ---------- touch controls ---------- */
+const pad = {x:0,y:0};
+let touchMode=false;
+function useTouch(){ if(!touchMode){ touchMode=true; document.body.classList.add('touch'); } }
+if(matchMedia('(pointer: coarse)').matches) useTouch();
+addEventListener('touchstart',()=>{useTouch();audio()},{passive:true});
+addEventListener('touchend',audio,{passive:true});
+addEventListener('contextmenu',e=>{ if(touchMode) e.preventDefault(); });
+const stick=document.getElementById('stick'), nub=document.getElementById('nub');
+let stickId=null;
+function moveStick(e){
+  const r=stick.getBoundingClientRect();
+  let dx=e.clientX-r.left-r.width/2, dy=e.clientY-r.top-r.height/2;
+  const d=Math.hypot(dx,dy), max=44;
+  if(d>max){ dx*=max/d; dy*=max/d; }
+  nub.style.transform=`translate(${dx}px,${dy}px)`;
+  // eight directions with a small dead zone
+  pad.x=Math.abs(dx)>max*.35?Math.sign(dx):0;
+  pad.y=Math.abs(dy)>max*.35?Math.sign(dy):0;
+}
+function dropStick(){ stickId=null; pad.x=pad.y=0; nub.style.transform=''; }
+stick.addEventListener('pointerdown',e=>{ e.preventDefault(); stickId=e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e); });
+stick.addEventListener('pointermove',e=>{ if(e.pointerId===stickId) moveStick(e); });
+for(const n of ['pointerup','pointercancel','lostpointercapture']) stick.addEventListener(n,e=>{ if(e.pointerId===stickId) dropStick(); });
+for(const [id,act] of [['bGust',()=>gust()],['bLift',()=>updraft()],['bReset',()=>reset()]]){
+  const b=document.getElementById(id);
+  b.addEventListener('pointerdown',e=>{ e.preventDefault(); audio(); b.classList.add('on'); act(); });
+  for(const n of ['pointerup','pointercancel','pointerleave']) b.addEventListener(n,()=>b.classList.remove('on'));
+}
 
 const RANGE = 90, DEPTH = 15;
 function gust(){
@@ -341,8 +397,8 @@ function update(dt){
   if(stop>0){ stop-=dt; return; }
   const p=player;
   p.hurt-=dt; p.safe-=dt; p.cool-=dt; p.cast-=dt; p.upCool-=dt; p.up-=dt;
-  let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
-  let my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
+  let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0) || pad.x;
+  let my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0) || pad.y;
   if(p.cast>0||p.hurt>0||p.hp<=0){ mx=0; my=0; }
   p.moving = !!(mx||my);
   if(mx) p.face=mx;
@@ -500,7 +556,7 @@ function draw(){
   for(let i=0;i<MAXHP;i++) rect(i<p.hp?'#ff5d6c':'#2b293c',33+i*5,36,4,5);
   if(p.hp<=0){
     rect('rgba(10,8,20,.65)',0,62,W,44);
-    text('YOU FELL',W/2,80,'#ff8a94','center'); text('Press R to try again',W/2,95,'#ffffff','center');
+    text('YOU FELL',W/2,80,'#ff8a94','center'); text(touchMode?'Tap RESET to try again':'Press R to try again',W/2,95,'#ffffff','center');
   }
   rect('#14121f',32,16,32,5); rect('#3ee6c1',33,17,Math.round(30*(1-Math.max(0,p.cool)/.45)),3);
 }
