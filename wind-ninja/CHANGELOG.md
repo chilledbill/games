@@ -1,5 +1,21 @@
 # Wind Ninja changelog
 
+## 2026-11-29: Gust strength depends on distance
+
+Playtest feedback: the push was far too good.
+
+| Distance from you | Standing thug | Barrel |
+|---|---|---|
+| Launch, up to 40 | blown away, as before but without falloff | launched |
+| Shove, up to 65 | slides back about 30, stays on his feet | rolls |
+| Stagger, up to 90 | brief flinch | nudged |
+
+- Airborne enemies outside launch range are only nudged along.
+- Brute: small step up close, smaller at mid range, none at the far end.
+- Arrows can still be returned from any distance. The monk still blocks Gust.
+- A chevron on the ground marks the edge of launch range. H shows all three bands.
+- New sliders: launch range and shove range.
+
 ## 2026-11-29: Weaker explosive barrels
 
 Playtest feedback: barrels too powerful.

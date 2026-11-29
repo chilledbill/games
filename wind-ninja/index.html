@@ -284,7 +284,7 @@ function audio(){ try{ ac = ac || new AudioContext(); ac.resume(); }catch(e){} }
 
 /* ---------- game state ---------- */
 let player, foes, parts, texts, shake, stop, t, chain, chainTime, best=0, kos, showZone=false;
-function spawn(x,y,kind,z=0){ return {x,y,z,vx:0,vy:0,vz:0,hp:maxHp({kind}),kind,state:z?'drop':'idle',timer:0,flash:0,rot:0,face:-1,hits:new Set(), cool:1.5, walking:false, wallCool:0, spikeCool:0, blastCool:0}; }
+function spawn(x,y,kind,z=0){ return {x,y,z,vx:0,vy:0,vz:0,hp:maxHp({kind}),kind,state:z?'drop':'idle',timer:0,flash:0,rot:0,face:-1,hits:new Set(), cool:1.5, walking:false, wallCool:0, spikeCool:0, blastCool:0, slide:0}; }
 const MAXHP = 8;
 let attacker=null, attackWait=0;
 function reset(){
@@ -345,6 +345,12 @@ for(const [id,act] of [['bGust',()=>gust()],['bLift',()=>updraft()],['bPull',()=
 }
 
 const RANGE = 90, DEPTH = 15;
+// how hard Gust hits depends on how close the target is
+const gustZone=dx=>dx<=S.gustClose?'launch':dx<=Math.max(S.gustClose,S.gustMid)?'shove':'stagger';
+function flinch(f,speed,time){ // pushed back or staggered, but still on their feet
+  f.state='dazed'; f.timer=time; f.slide=player.face*speed; f.face=-player.face;
+  f.reel=0; f.rot=0; f.z=0; f.flash=.08; f.walking=false; dust(f.x,f.y);
+}
 function gust(){
   if(player.cool>0||player.hurt>0||player.hp<=0) return;
   stats.uses.gust++;
@@ -359,15 +365,22 @@ function gust(){
   for(const f of foes){
     const dx=(f.x-player.x)*player.face;
     if(dx<-2||dx>RANGE||Math.abs(f.y-player.y)>DEPTH||f.state==='down'||f.state==='ko'||f.state==='drop') continue;
-    const power = 1-dx/RANGE*.45;
-      if(guarded(f)){ if(f.state!=='dive') blockGust(f); continue; }
-      if(isBrute(f)&&f.state!=='fly'){
-        f.x=Math.min(RIGHT,Math.max(LEFT,f.x+player.face*7)); f.flash=.08; any=true; dust(f.x,f.y);
-        texts.push({x:f.x,y:f.y-34,s:'HEAVY',life:.6});
-        continue;
-      }
-      const k=S.force/S.mass;
-      launch(f, player.face*330*power*k*(isBrute(f)?.7:1), (f.y-player.y)*2, f.z>8 ? 20 : 95*power);
+    if(guarded(f)){ if(f.state!=='dive') blockGust(f); continue; }
+    const zone=gustZone(dx), k=S.force/S.mass;
+    if(isBrute(f)&&f.state!=='fly'){
+      const step={launch:7,shove:4,stagger:0}[zone];
+      f.x=Math.min(RIGHT,Math.max(LEFT,f.x+player.face*step)); f.flash=.08; any=true; dust(f.x,f.y);
+      texts.push({x:f.x,y:f.y-34,s:'HEAVY',life:.6});
+      continue;
+    }
+    const w=isBrute(f)?.7:1;
+    if(zone==='launch'){
+      launch(f, player.face*330*k*w, (f.y-player.y)*2, f.z>8 ? 20 : 95);
+      for(let i=0;i<8;i++) parts.push({x:f.x,y:f.y-f.z-rand(4,20),vx:player.face*rand(120,260),vy:rand(-50,40),life:rand(.12,.3),len:rand(4,9),c:'#ffffff'});
+    } else if(f.state==='fly'){ // already airborne: only nudged along, not relaunched
+      f.vx+=player.face*(zone==='shove'?110:35)*k*w; f.flash=.08;
+    } else if(zone==='shove') flinch(f, 190*k*w, .4);
+    else flinch(f, 45*k*w, .22);
     hurt(f,0); any=true;
   }
   if(gustHazards()) any=true;
@@ -394,7 +407,7 @@ function updraft(){
   if(any){ stop=.05; shake=2; }
 }
 function launch(f,vx,vy,vz){
-  f.reel=0; f.press=false;
+  f.reel=0; f.press=false; f.slide=0;
   if(f.state!=='fly') f.rot=0;
   f.state='fly'; f.vx=vx; f.vy=vy; f.vz=vz; if(vx) f.face=vx>0?-1:1; f.hits.clear();
 }
@@ -678,6 +691,7 @@ const GROUPS = [
   ['Smoke',    [['smokeAmount','Amount',0,3,1], ['smokeRise','Rise speed',.3,3,1], ['smokeLinger','Linger',.4,3,1]]],
   ['Fence',    [['rattle','Rattle',0,3,1], ['tough','Toughness',1,6,2]]],
   ['Cherry tree',[['sway','Branch sway',0,3,1], ['petals','Petals shed',0,3,1]]],
+  ['Gust',      [['gustClose','Launch range',15,90,40,1], ['gustMid','Shove range',20,90,65,1]]],
   ['Collisions',[['force','Wind force',.5,2,1], ['mass','Enemy mass',.5,2.5,1], ['friction','Ground friction',.3,3,1], ['wallDmg','Wall damage',0,4,1.2], ['minSpeed','Min hit speed',40,250,90,5]]],
   ['Spikes',    [['spikeDmg','Damage',0,6,2,1], ['spikeGap','Seconds between hits',.2,3,1], ['spikeWarn','Warning time',.2,1.5,.6], ['spikeUp','Time up',.4,3,1.2], ['spikeRest','Rest time',.5,6,2.5]]],
   ['Barrels',   [['barMass','Barrel mass',.5,3,1.2], ['blastDmg','Blast damage',1,10,2,.5], ['blastR','Blast radius',20,90,34,2], ['blastPush','Blast knockback',.3,2.5,.8]]],
@@ -900,7 +914,7 @@ function showSliders(){
     const a=box.dataset.area;
     box.style.display = a==='all'||(isTest() ? a==='haz' : a!=='haz'&&+a===area) ? '' : 'none';
   }
-  panel.style.gridTemplateColumns = touchMode ? '' : `repeat(${isTest()?5:area?4:3},minmax(0,1fr))`;
+  panel.style.gridTemplateColumns = touchMode ? '' : `repeat(${isTest()?6:area?4:3},minmax(0,1fr))`;
 }
 function goTo(next,x){
   area=next; player.x=x; fade=.3;
@@ -912,7 +926,7 @@ const panel=document.getElementById('panel');
 function save(){ try{ localStorage.setItem('windlab',JSON.stringify(S)); }catch(e){} }
 for(const [title,list] of GROUPS){
   const box=document.createElement('div'); box.innerHTML='<b>'+title+'</b>';
-  box.dataset.area = ['Collisions','Spikes','Barrels','Feel'].includes(title) ? 'haz' : ['Smoke','Fence','Cherry tree'].includes(title) ? '1' : title==='Wind' ? 'all' : '0';
+  box.dataset.area = ['Gust','Collisions','Spikes','Barrels','Feel'].includes(title) ? 'haz' : ['Smoke','Fence','Cherry tree'].includes(title) ? '1' : title==='Wind' ? 'all' : '0';
   for(const [k,name,min,max,,step=.1] of list){
     const lbl=document.createElement('label'), num=document.createElement('span'), r=document.createElement('input');
     r.type='range'; r.min=min; r.max=max; r.step=step; r.value=S[k]; r.dataset.k=k;
@@ -1057,8 +1071,9 @@ function gustHazards(){
   const p=player; let any=false;
   for(const b of barrels){
     if(!inFront(b,-2,RANGE,DEPTH)) continue;
-    const power=1-(b.x-p.x)*p.face/RANGE*.45;
-    b.reel=0; b.vx=p.face*380*power*S.force/barMass(b); b.vy=(b.y-p.y)*1.5; b.vz=b.z>8?20:70; b.hits.clear(); any=true; dust(b.x,b.y);
+    const zone=gustZone((b.x-p.x)*p.face), speed={launch:360,shove:165,stagger:55}[zone];
+    b.reel=0; b.vx=p.face*speed*S.force/barMass(b); b.vy=(b.y-p.y)*(zone==='launch'?1.5:.4);
+    b.vz=b.z>8?20:{launch:70,shove:30,stagger:0}[zone]; b.hits.clear(); any=true; dust(b.x,b.y);
   }
   for(const a of arrows) if(inFront(a,-6,RANGE,DEPTH)){
     a.vx=p.face*260*S.force; a.vz=0; a.mine=true; any=true; spark(a.x,a.y-a.z); texts.push({x:a.x,y:a.y-24,s:'RETURNED',life:.6,c:'#9ff3e0'});
@@ -1323,6 +1338,7 @@ function update(dt){
   pickAttacker(dt);
   for(const f of foes){
     f.flash-=dt; f.timer-=dt; f.wallCool-=dt; f.spikeCool-=dt; f.blastCool-=dt;
+    if(f.slide){ f.x=Math.min(RIGHT,Math.max(LEFT,f.x+f.slide*dt)); f.slide*=Math.pow(.002,dt); if(Math.abs(f.slide)<5) f.slide=0; }
     if(f.state==='fly') stats.air+=dt;
     if(f.state==='drop'){
       f.z+=f.vz*dt; f.vz-=330*dt; f.face=p.x<f.x?-1:1;
@@ -1428,11 +1444,15 @@ function draw(){
   const p=player;
   if(showZone){
     rect('rgba(150,150,255,.14)', p.face>0?p.x:p.x-PULL_RANGE, p.y-PULL_DEPTH, PULL_RANGE, PULL_DEPTH*2);
-    rect('rgba(62,230,193,.2)', p.face>0?p.x:p.x-RANGE, p.y-DEPTH, RANGE, DEPTH*2);
+    for(const d of [RANGE,Math.max(S.gustClose,S.gustMid),S.gustClose]) rect('rgba(62,230,193,.16)', p.face>0?p.x:p.x-d, p.y-DEPTH, d, DEPTH*2);
     rect('rgba(255,210,122,.3)', p.face>0?p.x:p.x-LIFT, p.y-DEPTH, LIFT, DEPTH*2);
   }
 
   drawGroundHazards();
+  if(!lab&&p.hp>0){ // launch range: anything between you and this mark gets blown away
+    const x=Math.round(p.x+p.face*S.gustClose), y=Math.round(p.y);
+    for(let i=0;i<4;i++){ rect('rgba(62,230,193,.75)',x+p.face*i,y-4+i,2,1); rect('rgba(62,230,193,.75)',x+p.face*i,y+4-i,2,1); }
+  }
   for(const q of leaves) if(q.z<=0) drawLeaf(q);
   const list=[{y:p.y,me:true},...barrels.map(b=>({y:b.y,barrel:b})),...spikes.filter(k=>k.type==='button').map(k=>({y:k.by,lever:k})),...foes].sort((a,b)=>a.y-b.y);
   for(const e of list){
