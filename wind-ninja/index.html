@@ -21,23 +21,26 @@
   #nub{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:rgba(207,211,238,.6)}
   #bGust{width:84px;height:84px;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));border-color:#3ee6c1!important}
   #bLift{width:68px;height:68px;right:calc(106px + env(safe-area-inset-right));bottom:calc(62px + env(safe-area-inset-bottom));border-color:#ffd27a!important}
+  #bPull{width:64px;height:64px;right:calc(24px + env(safe-area-inset-right));bottom:calc(108px + env(safe-area-inset-bottom));border-color:#b9b6ff!important}
   #touch #bReset{width:62px;height:28px;border-radius:14px;left:calc(50% - 31px);bottom:calc(6px + env(safe-area-inset-bottom));font-size:11px}
   #touch button.on{background:rgba(207,211,238,.45)}
   @media (orientation:portrait){
     body.touch canvas{margin-top:calc(40px + env(safe-area-inset-top))}
     #stick{bottom:calc(70px + env(safe-area-inset-bottom))}
     #bGust{bottom:calc(70px + env(safe-area-inset-bottom))}
+    #bPull{bottom:calc(164px + env(safe-area-inset-bottom))}
     #bLift{bottom:calc(128px + env(safe-area-inset-bottom))}
   }
 </style>
 </head>
 <body>
 <canvas id="c" width="320" height="180" tabindex="0"></canvas>
-<p>Click the game. Move: WASD / arrows &nbsp;·&nbsp; Gust: J or Space &nbsp;·&nbsp; Updraft: K &nbsp;·&nbsp; Reset: R &nbsp;·&nbsp; Show hit zone: H</p>
+<p>Click the game. Move: WASD / arrows &nbsp;·&nbsp; Gust: J or Space &nbsp;·&nbsp; Updraft: K &nbsp;·&nbsp; Pull: L &nbsp;·&nbsp; Reset: R &nbsp;·&nbsp; Show hit zone: H</p>
 <div id="touch">
   <div id="stick"><div id="nub"></div></div>
   <button id="bGust">GUST</button>
   <button id="bLift">LIFT</button>
+  <button id="bPull">PULL</button>
   <button id="bReset">RESET</button>
 </div>
 <script>
@@ -176,7 +179,7 @@ const MAXHP = 8;
 let attacker=null, attackWait=0;
 function reset(){
   resetLeaves();
-  player = {x:60,y:145,face:1,walk:0,moving:false,cast:0,cool:0,upCool:0,up:0,upX:0,upY:0,lift:false,hp:MAXHP,hurt:0,safe:0};
+  player = {x:60,y:145,face:1,walk:0,moving:false,cast:0,cool:0,upCool:0,up:0,upX:0,upY:0,lift:false,pullCool:0,pulling:0,pullCast:false,hp:MAXHP,hurt:0,safe:0};
   attacker=null; attackWait=1.5;
   foes = [spawn(160,140,0), spawn(215,156,1), spawn(240,128,2)];
   parts=[]; texts=[]; winds=[]; shake=0; stop=0; t=0; chain=0; chainTime=0; kos=0;
@@ -188,6 +191,7 @@ addEventListener('keydown',e=>{
   if(!e.repeat){
     if(e.code==='KeyJ'||e.code==='Space') gust();
     if(e.code==='KeyK') updraft();
+    if(e.code==='KeyL') pull();
     if(e.code==='KeyR') reset();
     if(e.code==='KeyH') showZone=!showZone;
   }
@@ -221,7 +225,7 @@ function dropStick(){ stickId=null; pad.x=pad.y=0; nub.style.transform=''; }
 stick.addEventListener('pointerdown',e=>{ e.preventDefault(); stickId=e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e); });
 stick.addEventListener('pointermove',e=>{ if(e.pointerId===stickId) moveStick(e); });
 for(const n of ['pointerup','pointercancel','lostpointercapture']) stick.addEventListener(n,e=>{ if(e.pointerId===stickId) dropStick(); });
-for(const [id,act] of [['bGust',()=>gust()],['bLift',()=>updraft()],['bReset',()=>reset()]]){
+for(const [id,act] of [['bGust',()=>gust()],['bLift',()=>updraft()],['bPull',()=>pull()],['bReset',()=>reset()]]){
   const b=document.getElementById(id);
   b.addEventListener('pointerdown',e=>{ e.preventDefault(); audio(); b.classList.add('on'); act(); });
   for(const n of ['pointerup','pointercancel','pointerleave']) b.addEventListener(n,()=>b.classList.remove('on'));
@@ -230,7 +234,7 @@ for(const [id,act] of [['bGust',()=>gust()],['bLift',()=>updraft()],['bReset',()
 const RANGE = 90, DEPTH = 15;
 function gust(){
   if(player.cool>0||player.hurt>0||player.hp<=0) return;
-  player.cool=.45; player.cast=.22; player.lift=false;
+  player.cool=.45; player.cast=.22; player.lift=false; player.pullCast=false;
   noise(.35,1400,.35);
   {
     const p=player, a=p.x, b=p.x+p.face*(RANGE+20);
@@ -251,7 +255,7 @@ const LIFT = 44;
 function updraft(){
   const p=player;
   if(p.upCool>0||p.hurt>0||p.hp<=0) return;
-  p.upCool=.9; p.cast=.18; p.up=.3; p.upX=p.x+p.face*22; p.upY=p.y; p.lift=true;
+  p.upCool=.9; p.pullCast=false; p.cast=.18; p.up=.3; p.upX=p.x+p.face*22; p.upY=p.y; p.lift=true;
   noise(.3,2200,.3);
   addWind(p.upX-24, p.upX+24, p.y-75, p.y+4, 0, -2200, .4);
   for(let i=0;i<24;i++) parts.push({x:p.upX+rand(-14,14),y:p.upY-rand(0,10),vx:rand(-8,8),vy:-rand(80,180),life:rand(.18,.38),len:rand(4,10),c:i%3?'#bff8ec':'#ffffff',tall:true});
@@ -336,8 +340,32 @@ function drawTails(e){
   drawCloth(e.tailB,[c]); drawCloth(e.tailA,[c]);
 }
 
+/* ---------- wind pull ---------- */
+const PULL_RANGE = 115, PULL_DEPTH = 30;
+function pull(){
+  const p=player;
+  if(p.pullCool>0||p.hurt>0||p.hp<=0) return;
+  p.pullCool=.9; p.cast=.2; p.pulling=.3; p.lift=false; p.pullCast=true;
+  noise(.4,800,.35);
+  const x1=p.x+p.face*PULL_RANGE;
+  addWind(Math.min(p.x,x1), Math.max(p.x,x1), p.y-45, p.y+PULL_DEPTH, -p.face*2000, -120, .35);
+  for(let i=0;i<26;i++) parts.push({x:p.x+p.face*rand(40,PULL_RANGE),y:p.y-11+rand(-18,18),vx:-p.face*rand(150,290),vy:rand(-12,12),life:rand(.14,.3),len:rand(4,12),c:i%3?'#bff8ec':'#ffffff'});
+  const caught=foes.filter(f=>{
+    const ahead=(f.x-p.x)*p.face;
+    return !['down','ko','drop'].includes(f.state)&&ahead>-4&&ahead<=PULL_RANGE&&Math.abs(f.y-p.y)<=PULL_DEPTH;
+  }).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x));
+  caught.forEach((f,i)=>drag(f,i));
+  if(caught.length) shake=2;
+}
+// where a pulled thug ends up: just in front of you, in your lane
+function drag(f,i){
+  const p=player;
+  f.tx=Math.min(RIGHT,Math.max(LEFT,p.x+p.face*(24+i*10))); f.ty=p.y;
+  f.state='pulled'; f.timer=.28; f.face=-p.face; f.vx=f.vy=f.vz=0; f.rot=0; f.flash=.08;
+}
+
 /* ---------- enemy fighting ---------- */
-const STANDING = ['idle','windup','punch','recover'];
+const STANDING = ['idle','windup','punch','recover','dazed'];
 function stepTo(f,tx,ty,sx,sy,dt){
   tx=Math.min(RIGHT,Math.max(LEFT,tx)); ty=Math.min(BOT,Math.max(TOP,ty));
   const dx=tx-f.x, dy=ty-f.y;
@@ -378,6 +406,8 @@ function think(f,dt){
     }
   } else if(f.state==='punch'){
     if(f.timer<=0){ f.state='recover'; f.timer=.55; }
+  } else if(f.state==='dazed'){
+    if(f.timer<=0) f.state='idle';
   } else if(f.state==='recover'){
     if(f.timer<=0){ f.state='idle'; if(f===attacker){ attacker=null; attackWait=.8; } }
   }
@@ -448,7 +478,7 @@ function update(dt){
   shake=Math.max(0,shake-dt*18);
   if(stop>0){ stop-=dt; return; }
   const p=player;
-  p.hurt-=dt; p.safe-=dt; p.cool-=dt; p.cast-=dt; p.upCool-=dt; p.up-=dt;
+  p.hurt-=dt; p.safe-=dt; p.cool-=dt; p.cast-=dt; p.upCool-=dt; p.up-=dt; p.pullCool-=dt; p.pulling-=dt;
   let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0) || pad.x;
   let my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0) || pad.y;
   if(p.cast>0||p.hurt>0||p.hp<=0){ mx=0; my=0; }
@@ -497,6 +527,10 @@ function update(dt){
       }
     } else if(f.state==='getup'){
       if(f.timer<=0) f.state='idle';
+    } else if(f.state==='pulled'){
+      const k=Math.min(1,dt/Math.max(dt,f.timer+dt));
+      f.x+=(f.tx-f.x)*k; f.y+=(f.ty-f.y)*k; f.z+=(0-f.z)*k;
+      if(f.timer<=0){ f.z=0; f.state='dazed'; f.timer=.5; dust(f.x,f.y); }
     } else if(STANDING.includes(f.state)){
       think(f,dt);
     } else if(f.state==='ko'&&f.timer<=0){
@@ -534,6 +568,7 @@ function draw(){
   g.drawImage(bg,0,0);
   const p=player;
   if(showZone){
+    rect('rgba(150,150,255,.14)', p.face>0?p.x:p.x-PULL_RANGE, p.y-PULL_DEPTH, PULL_RANGE, PULL_DEPTH*2);
     rect('rgba(62,230,193,.2)', p.face>0?p.x:p.x-RANGE, p.y-DEPTH, RANGE, DEPTH*2);
     rect('rgba(255,210,122,.3)', p.face>0?p.x:p.x-LIFT, p.y-DEPTH, LIFT, DEPTH*2);
   }
@@ -585,6 +620,13 @@ function draw(){
     drawTails(e);
   }
   for(const q of parts) rect(q.c, q.vx<0?q.x:q.x-q.len, q.y, Math.round(q.len), 1);
+  if(p.pulling>0){ // arcs closing in toward the ninja
+    const k=1-p.pulling/.3;
+    for(let i=0;i<3;i++){
+      const d=Math.max(14,PULL_RANGE*(1-k)-i*18);
+      for(let a=-1;a<=1;a+=.12) rect(i?'#7fe9d4':'#ffffff', p.x+p.face*(d+a*a*9), p.y-11+a*(8+d*.12), 2,1);
+    }
+  }
   if(p.up>0){
     const k=1-p.up/.3;
     for(let i=0;i<4;i++){
@@ -592,7 +634,7 @@ function draw(){
       for(let a=0;a<6.28;a+=.35) rect(Math.sin(a)>0?'#ffffff':'#3ee6c1', p.upX+Math.cos(a+k*9)*w, p.upY-h+Math.sin(a+k*9)*3, 2,1);
     }
   }
-  if(p.cast>0&&!p.lift){
+  if(p.cast>0&&!p.lift&&!p.pullCast){
     const k=1-p.cast/.22;
     for(let i=0;i<3;i++){
       const d=14+k*55+i*13;
@@ -608,6 +650,7 @@ function draw(){
   if(chain>1) text(chain+' HIT CHAIN',W/2,22,'#3ee6c1','center');
   text('GUST',8,21,'#9ff3e0');
   text('LIFT',8,31,'#ffd27a'); rect('#14121f',32,26,32,5); rect('#ffd27a',33,27,Math.round(30*(1-Math.max(0,p.upCool)/.9)),3);
+  text('PULL',8,51,'#b9b6ff'); rect('#14121f',32,46,32,5); rect('#b9b6ff',33,47,Math.round(30*(1-Math.max(0,p.pullCool)/.9)),3);
   text('HP',8,41,'#ff8a94');
   for(let i=0;i<MAXHP;i++) rect(i<p.hp?'#ff5d6c':'#2b293c',33+i*5,36,4,5);
   if(p.hp<=0){
