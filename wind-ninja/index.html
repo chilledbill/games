@@ -33,7 +33,7 @@
   }
   .ui{font:bold 12px monospace;color:#fff;background:#1d1b30;border:1px solid #565379;border-radius:8px;padding:5px 10px}
   #labBtn{position:fixed;top:calc(4px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:5;opacity:.85}
-  #panel{display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 14px;width:min(100vw - 20px,900px);font-size:12px}
+  #panel{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 14px;width:min(100vw - 20px,900px);font-size:12px}
   #panel b{display:block;color:#9ff3e0;margin-bottom:2px}
   #panel label{display:block;margin-bottom:3px}
   #panel input{width:100%;margin:0;accent-color:#3ee6c1}
@@ -635,12 +635,11 @@ function drawBreezes(){
     rect('rgba(210,235,255,.16)', b.x+i, b.y+Math.sin((b.x+i)*.07)*2, 2,1);
 }
 
-/* ---------- scenery lab: lanterns, banners, puddles ---------- */
+/* ---------- scenery lab: lanterns, banners ---------- */
 const GROUPS = [
   ['Wind',     [['power','Strength',0,2.5,1.2], ['breeze','Idle breeze',0,3,0.2]]],
   ['Lanterns', [['lanSwing','Swing amount',0,3,0.6], ['lanWeight','Weight',.4,3,1.6], ['lanSettle','Settle speed',.1,4,0.2]]],
-  ['Banners',  [['banPush','Billow',0,3,0.3], ['banFlutter','Flutter',0,3,0.1], ['banWeight','Weight',.3,3,1.4]]],
-  ['Puddles',  [['rippleSize','Ripple size',0,3,0.1], ['spray','Spray',0,3,0.2], ['calm','Settle speed',.2,3,1]]]
+  ['Banners',  [['banPush','Billow',0,3,0.3], ['banFlutter','Flutter',0,3,0.1], ['banWeight','Weight',.3,3,1.4]]]
 ];
 const S = {};
 for(const [,list] of GROUPS) for(const [k,,,,def] of list) S[k]=def;
@@ -653,13 +652,11 @@ function windAt(x){ // scenery feels any gust passing across its column
   return [ax,ay];
 }
 const ropeY = x => 56+Math.sin((x-84)/172*Math.PI)*7;
-let lanterns, banners, puddles, drops;
+let lanterns, banners;
 function resetScenery(){
   lanterns=[104,137,170,203,236].map((x,i)=>({x,a:0,v:0,lift:0,lv:0,phase:i*1.7}));
   banners=[48,128,268].map((x,i)=>({x,top:72,c:['#a5384a','#2f6f7a','#6a4a99'][i],phase:i*2.1,
     n:Array.from({length:10},(_,j)=>({x,y:72+j*2,px:x,py:72+j*2}))}));
-  puddles=[[84,153,46],[196,133,36],[246,165,42]].map(([x,y,w])=>({x,y,w,h:new Array(w>>1).fill(0),v:new Array(w>>1).fill(0)}));
-  drops=[];
 }
 function updateScenery(dt){
   for(const l of lanterns){
@@ -685,31 +682,6 @@ function updateScenery(dt){
       q.x=a.x+dx/d*2; q.y=a.y+dy/d*2;
     }
   }
-  for(const u of puddles){
-    const n=u.h.length;
-    const splash=(i,force)=>{
-      u.v[i]+=force;
-      if(Math.random()<.5*S.spray) drops.push({x:u.x-u.w/2+i*2,y:u.y,z:1,vx:rand(-20,20),vz:rand(25,65)*Math.sqrt(S.spray),floor:u.y});
-    };
-    for(const w of winds){
-      if(w.x1<u.x-u.w/2||w.x0>u.x+u.w/2||u.y<w.y0||u.y>w.y1+4) continue;
-      for(let k=0;k<3;k++){
-        const i=Math.floor(rand(0,n)), x=u.x-u.w/2+i*2;
-        if(x<w.x0||x>w.x1) continue;
-        splash(i, rand(-1,1)*26*S.rippleSize*S.power);
-        if(w.ax) for(let j=0;j<S.spray*S.power;j++) if(Math.random()<.35)
-          drops.push({x,y:u.y+rand(-2,2),z:1,vx:Math.sign(w.ax)*rand(40,130),vz:rand(20,60),floor:u.y});
-      }
-    }
-    const p=player;
-    if(p.moving&&Math.abs(p.x-u.x)<u.w/2&&Math.abs(p.y-u.y)<5&&Math.random()<dt*14)
-      splash(Math.max(0,Math.min(n-1,Math.floor((p.x-u.x+u.w/2)/2))), 14*S.rippleSize);
-    if(Math.random()<dt*.7*S.breeze) u.v[Math.floor(rand(0,n))]+=5*S.rippleSize;
-    for(let i=0;i<n;i++) u.v[i]+=(((u.h[i-1]||0)+(u.h[i+1]||0))/2-u.h[i])*900*dt - u.h[i]*30*dt;
-    for(let i=0;i<n;i++){ u.v[i]*=Math.exp(-1.8*S.calm*dt); u.h[i]=Math.max(-3,Math.min(3,u.h[i]+u.v[i]*dt)); }
-  }
-  for(const d of drops){ d.vz-=220*dt; d.z+=d.vz*dt; d.x+=d.vx*dt; }
-  drops=drops.filter(d=>d.z>0&&d.x>LEFT-4&&d.x<RIGHT+4).slice(-220);
 }
 function drawBackScenery(){
   for(let x=84;x<=256;x+=2) rect('#14121f',x,ropeY(x),2,1);
@@ -732,20 +704,6 @@ function drawBackScenery(){
     }
   }
 }
-function drawPuddles(){
-  for(const u of puddles){
-    const n=u.h.length;
-    for(let i=0;i<n;i++){
-      const edge=Math.sin((i+.5)/n*Math.PI), half=Math.max(1,Math.round(5*Math.sqrt(edge))), x=u.x-u.w/2+i*2, h=u.h[i];
-      rect('#252c4e',x,u.y-half,2,half*2);
-      rect('#3d4a78',x,u.y-half,2,1);
-      if(Math.abs(h)>.25) rect(h>0?'#9fc4ee':'#171c36',x,u.y+Math.max(-half+1,Math.min(half-2,Math.round(h))),2,1);
-      if(i>n*.3&&i<n*.52) rect('#f6e7c1',x,u.y-1+Math.max(-2,Math.min(2,Math.round(h*1.5))),2,2); // moon reflection
-    }
-  }
-}
-function drawDrops(){ for(const d of drops) rect('#a9d4f5',d.x,d.floor-d.z,1,2); }
-
 /* ---------- lab panel ---------- */
 const panel=document.getElementById('panel');
 function save(){ try{ localStorage.setItem('windlab',JSON.stringify(S)); }catch(e){} }
@@ -893,7 +851,6 @@ function draw(){
   if(shake>0) g.translate(Math.round(rand(-shake,shake)),Math.round(rand(-shake,shake)/2));
   g.drawImage(bg,0,0);
   drawBackScenery();
-  drawPuddles();
   const p=player;
   if(showZone){
     rect('rgba(150,150,255,.14)', p.face>0?p.x:p.x-PULL_RANGE, p.y-PULL_DEPTH, PULL_RANGE, PULL_DEPTH*2);
@@ -996,7 +953,6 @@ function draw(){
   }
   for(const q of leaves) if(q.z>0) drawLeaf(q);
   drawBreezes();
-  drawDrops();
   for(const q of texts) text(q.s,q.x,q.y,'#ffd27a','center');
   g.restore();
   if(!lab) text('KO '+kos,8,11,'#ffffff');
