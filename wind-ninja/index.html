@@ -344,7 +344,7 @@ for(const [id,act] of [['bGust',()=>gust()],['bLift',()=>updraft()],['bPull',()=
   for(const n of ['pointerup','pointercancel','pointerleave']) b.addEventListener(n,()=>b.classList.remove('on'));
 }
 
-const RANGE = 90, DEPTH = 15;
+const RANGE = 90, DEPTH = 15, LUNGE_T = .2;
 // how hard Gust hits depends on how close the target is
 const gustZone=dx=>dx<=S.gustClose?'launch':dx<=Math.max(S.gustClose,S.gustMid)?'shove':'stagger';
 function flinch(f,speed,time){ // pushed back or staggered, but still on their feet
@@ -366,6 +366,7 @@ function gust(){
     const dx=(f.x-player.x)*player.face;
     if(dx<-2||dx>RANGE||Math.abs(f.y-player.y)>DEPTH||f.state==='down'||f.state==='ko'||f.state==='drop') continue;
     if(guarded(f)){ if(f.state!=='dive') blockGust(f); continue; }
+    if(braced(f)){ shrugOff(f); continue; }
     const zone=gustZone(dx), k=S.force/S.mass;
     if(isBrute(f)&&f.state!=='fly'){
       const step={launch:7,shove:4,stagger:0}[zone];
@@ -401,6 +402,7 @@ function updraft(){
     const ahead=(f.x-p.x)*p.face;
     if(ahead<-4||ahead>LIFT||Math.abs(f.y-p.y)>DEPTH) continue;
     if(guarded(f)){ if(f.state!=='dive') counterLift(f); continue; }
+    if(braced(f)){ shrugOff(f); continue; }
     launch(f, 0, 0, (isBrute(f)?140:160)*Math.sqrt(S.force/S.mass)); hurt(f,0); any=true;
   }
   if(liftHazards()) any=true;
@@ -502,6 +504,7 @@ function pull(){
 function drag(f,i){
   const p=player;
   if(guarded(f)){ if(f.state!=='dive') counterPull(f); return; }
+  if(braced(f)){ shrugOff(f); return; }
   if(isBrute(f)&&f.state!=='fly'){ f.x+=Math.sign(p.x-f.x)*Math.min(8,Math.abs(p.x-f.x)); f.flash=.08; return; }
   f.tx=Math.min(RIGHT,Math.max(LEFT,p.x+p.face*(24+i*10))); f.ty=p.y;
   if(f.state==='fly'){
@@ -526,6 +529,10 @@ function counterLift(f){ // flips off your updraft and dives at you
 
 /* ---------- enemy fighting ---------- */
 const STANDING = ['idle','windup','punch','recover','dazed','dive'];
+// a thug who has committed to a swing leans into the wind: none of your wind moves him
+const isThug=f=>f.kind<3;
+const braced=f=>isThug(f)&&!f.press&&(f.state==='windup'||f.state==='punch');
+function shrugOff(f){ f.flash=.08; say(f,'BRACED'); spark(f.x+f.face*7,f.y-14); noise(.08,2400,.3); }
 function stepTo(f,tx,ty,sx,sy,dt){
   tx=Math.min(RIGHT,Math.max(LEFT,tx)); ty=Math.min(BOT,Math.max(TOP,ty));
   const dx=tx-f.x, dy=ty-f.y;
@@ -597,7 +604,8 @@ function think(f,dt){
     if(f===attacker){
       const gap=big?26:17;
       if(p.x+side*gap<LEFT||p.x+side*gap>RIGHT) side=-side;
-      if(Math.abs(f.x-p.x)<gap+4&&Math.abs(f.y-p.y)<(big?10:5)){ f.state='windup'; f.timer=big?.85:.55; }
+      const reach=big?gap+4:34; // thugs start close, then leap further than you can back off
+      if(Math.abs(f.x-p.x)<reach&&Math.abs(f.y-p.y)<(big?10:5)){ f.state='windup'; f.timer=big?.85:S.windup; }
       else stepTo(f, p.x+side*gap, p.y, big?26:42, big?20:30, dt);
     } else {
       // everyone else hangs back and waits for a turn
@@ -606,12 +614,18 @@ function think(f,dt){
     }
   } else if(f.state==='windup'){
     if(f.timer<=0){
-      f.state='punch'; f.timer=.18; noise(.07,900,.3);
+      f.state='punch'; f.timer=big?.18:LUNGE_T; f.hitDone=false; noise(.07,900,.3);
       const ahead=(p.x-f.x)*f.face;
-      if(ahead>-4&&ahead<(big?40:24)&&Math.abs(p.y-f.y)<(big?18:8)) hitPlayer(f.face, big?2:1);
+      if(big&&ahead>-4&&ahead<40&&Math.abs(p.y-f.y)<18) hitPlayer(f.face,2);
+      if(!big) dust(f.x,f.y);
       if(big){ shake=4; for(let i=0;i<3;i++) dust(f.x+f.face*(14+i*10),f.y+(i-1)*9); }
     }
   } else if(f.state==='punch'){
+    if(!big){ // the leap: carries the fist forward, and hits whoever it reaches
+      f.x=Math.min(RIGHT,Math.max(LEFT,f.x+f.face*S.lunge/LUNGE_T*Math.min(dt,Math.max(0,f.timer+dt))));
+      const ahead=(p.x-f.x)*f.face;
+      if(!f.hitDone&&ahead>-8&&ahead<20&&Math.abs(p.y-f.y)<8) f.hitDone=hitPlayer(f.face,1);
+    }
     if(f.timer<=0){ f.state='recover'; f.timer=big?1.1:.55; }
   } else if(f.state==='dazed'){
     if(f.timer<=0) f.state='idle';
@@ -695,7 +709,7 @@ const GROUPS = [
   ['Collisions',[['force','Wind force',.5,2,1], ['mass','Enemy mass',.5,2.5,1], ['friction','Ground friction',.3,3,1], ['wallDmg','Wall damage',0,4,1.2], ['minSpeed','Min hit speed',40,250,90,5]]],
   ['Spikes',    [['spikeDmg','Damage',0,6,2,1], ['spikeGap','Seconds between hits',.2,3,1], ['spikeWarn','Warning time',.2,1.5,.6], ['spikeUp','Time up',.4,3,1.2], ['spikeRest','Rest time',.5,6,2.5]]],
   ['Barrels',   [['barMass','Barrel mass',.5,3,1.2], ['blastDmg','Blast damage',1,10,2,.5], ['blastR','Blast radius',20,90,34,2], ['blastPush','Blast knockback',.3,2.5,.8]]],
-  ['Feel',      [['shake','Screen shake',0,2,1]]]
+  ['Thugs & feel',[['windup','Thug windup (sec)',.25,1,.45,.05], ['lunge','Lunge distance',0,100,70,1], ['shake','Screen shake',0,2,1]]]
 ];
 const S = {};
 for(const [,list] of GROUPS) for(const [k,,,,def] of list) S[k]=def;
@@ -926,7 +940,7 @@ const panel=document.getElementById('panel');
 function save(){ try{ localStorage.setItem('windlab',JSON.stringify(S)); }catch(e){} }
 for(const [title,list] of GROUPS){
   const box=document.createElement('div'); box.innerHTML='<b>'+title+'</b>';
-  box.dataset.area = ['Gust','Collisions','Spikes','Barrels','Feel'].includes(title) ? 'haz' : ['Smoke','Fence','Cherry tree'].includes(title) ? '1' : title==='Wind' ? 'all' : '0';
+  box.dataset.area = ['Gust','Collisions','Spikes','Barrels','Thugs & feel'].includes(title) ? 'haz' : ['Smoke','Fence','Cherry tree'].includes(title) ? '1' : title==='Wind' ? 'all' : '0';
   for(const [k,name,min,max,,step=.1] of list){
     const lbl=document.createElement('label'), num=document.createElement('span'), r=document.createElement('input');
     r.type='range'; r.min=min; r.max=max; r.step=step; r.value=S[k]; r.dataset.k=k;
@@ -1514,6 +1528,9 @@ function draw(){
       } else if(isArcher(e)){
         drawBow(e,lean);
       } else {
+        if(e.state==='windup'&&isThug(e)&&!e.press) for(let d=10;d<S.lunge+16;d+=8){
+          const x=e.x+e.face*d; if(x>LEFT&&x<RIGHT) rect(Math.floor(t*12)%2?'rgba(255,93,63,.85)':'rgba(255,93,63,.4)',x,e.y,4,2);
+        }
         if(e.state==='windup'){ // fist cocked back, plus a warning
           const fx=e.x+lean-e.face*9;
           rect('#14121f',fx-3,e.y-13,6,6); rect(look.skin,fx-2,e.y-12,4,4);

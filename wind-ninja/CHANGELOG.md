@@ -1,5 +1,15 @@
 # Wind Ninja changelog
 
+## 2026-11-29: Thugs lunge and brace
+
+Playtest feedback: getting close carried no risk, and pull then push was not limited enough.
+
+- Thugs leap 70 forward when they swing, so backing away from a close one no longer escapes. Red marks show the path.
+- Once a thug commits to a swing, Gust, Updraft and Pull bounce off him ("BRACED").
+  Spikes, walls, barrels, blasts and thrown bodies still affect him.
+- Brute, monk, archer and the button man are unchanged.
+- New sliders: thug windup 0.45 s (was 0.55), lunge distance 70.
+
 ## 2026-11-29: Gust strength depends on distance
 
 Playtest feedback: the push was far too good.
