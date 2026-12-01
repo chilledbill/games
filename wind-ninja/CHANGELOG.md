@@ -1,5 +1,15 @@
 # Wind Ninja changelog
 
+## 2026-12-01: Painted UI, with a switch back
+
+- Art from the supplied UI sheet: portrait, health bar, ability icons with cooldown sweep, touch buttons,
+  menu buttons, damage numbers, combo counter, results panel.
+- "UI: NEW / UI: OLD" button (or U) switches looks. The choice is remembered.
+- The build from just before this change is kept at `classic/index.html`.
+- Not used from the sheet: wind meter, dialog boxes, prompts, item icons (nothing in the game uses them yet)
+  and the sword button (melee is on hold). The "Wind Dash" icon stands in for Dodge.
+- Tested by script and screenshots on desktop and emulated phone sizes. Not tried on a real phone.
+
 ## 2026-11-29: Thugs lunge and brace
 
 Playtest feedback: getting close carried no risk, and pull then push was not limited enough.
