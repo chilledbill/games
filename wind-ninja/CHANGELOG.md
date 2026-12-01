@@ -2,7 +2,7 @@
 
 ## 2026-12-01: Painted UI, with a switch back
 
-- Art from the supplied UI sheet: portrait, health bar, ability icons with cooldown sweep, touch buttons,
+- Art from the supplied UI sheet: empty portrait frame (with the game's ninja sprite inside; the painted face was removed as it did not fit), health bar, ability icons with cooldown sweep, touch buttons,
   menu buttons, damage numbers, combo counter, results panel.
 - "UI: NEW / UI: OLD" button (or U) switches looks. The choice is remembered.
 - The build from just before this change is kept at `classic/index.html`.
