@@ -46,7 +46,7 @@ function actor(x,y,z,s,a=0,walk=false,name=''){let q=p(x,y,z),im=images[s];if(!i
 /* Animated sheriff patrols: frame 1 is idle; frames 2–4 form the walking cycle.
    All map geometry and existing interactions remain unchanged. */
 const sheriffFrames=[], sheriffVariants=[];
-const sourceFrames=["iVBORw0KGgoAAAANSUhEUgAAABgAAAAeCAMAAAAB8C7XAAAA5FBMVEUAAAAAAAAAAQABAAABAAABAQABAQECAAACAQACAQECAQEDAQADAQADAQEDAgEEAgEEAgIEAwIEAwMFAwEFBAMGBAQHBgQJBQMJBgQJCwcbFBMcDgcdFBMdFBQjIiclEwomGBIpFQ0uGhQxKiIyHBQ7PEBBHxJCHxJIIhRIODNeLhpgLhtgLxxhMBthMBxhMR1iMBtjMBxtUS11Px6AQieEQiiEQyiFQiiFRSiGRSqIRCiKRSiOSSvAlGnFnHLctYnliFnrjV7t0KvulGXu07Hv0a3yqEn0rnz5qnP50Yz6v2H9v1r5yRfOAAAATHRSTlMA//8A//////8A/wD///////////////////8A/////////wD/////////////////////////////////////////////////////v31xXQAAAXNJREFUeNqtkmtXwjAMhsnWdYhOriIiKHcc4iWorG5xyNUh////mE5AUM/xi++HNeuTvD1pk0j8LWD9sm3ZxLKtH+mXdQ3ql9+LxONz7eam9vwodjbNcwuE99S4vW08eQKsc3MNDoEo7Xleq8WfNBEcbmwIMYV9bzj0+hwgbeyAQRIRHx4wDgh2wBHi8XJ5HAdfwPc501i9v68MXbkFUvh0h/ZgsRjYeEe+kJ8tJxVK7XYGcKbTJapkbBQECBp8igAwCPTNgFIIXUExIhJdQKX0KaKnMHvfKYC+Kyh07rOoeroTwbVAnSubA2FfdYh/QYPc6AXYiJzX8fjV4UDAyyinwTwMBbunrbc3K80niTCca9CEyaxocMttKdvct1GcTaC5eVIUBrRZYAjcPrE1nZ5eIzoXLAfx+nQ6jR/4QEZRCRDz+VQqn0eEUhTJg814uCcZVwM3c+LuDYt0XVdul90hqVbKnAflSnV/TMx1PS9m4r/1AXRuN+2JdxyCAAAAAElFTkSuQmCC","iVBORw0KGgoAAAANSUhEUgAAABgAAAAeCAMAAAAB8C7XAAAA1VBMVEUAAAAAAAAAAQABAAABAAABAQABAQECAAACAQACAQECAQEDAQADAQADAQEDAgEEAgEEAgIEAwIEAwMFAwEFBAMGBAQHBgQJBQMJBgQJCwcbFBMcDgcdFBMdFBQjIiclEwomGBIpFQ0xKiIyHBQ7PEBBHxJCHxJIIhRIODNeLhpgLhtgLxxhMBthMR1iMBtjMBxtUS11Px6AQieEQiiEQyiFQiiFRSiGRSqIRCiKRSiOSSvAlGnFnHLctYnt0KvulGXu07Hv0a3yqEn0rnz5qnP50Yz6v2H9v1pOZRZPAAAAR3RSTlMA//8A//////8A/wD///////////////////8A////////AP///////////////////////////////////////////////8PR1qsAAAFcSURBVHjatZLZVsIwEIaZkqRQFYQilE22IlXAYWlpQ6EsBd7/kUwiFTni8cr/omdOvszfzJJK/YdA6MYx1bmQTn9cb3Uk6LS+J6XrFMhs0R6N2osZAVpPn8EdcJ53XbfXE58850DOgHBEA4fufO4ORYA8sQMBMog4naIKrsA9Yu5wyKngAnxf3NROx+NJk5mcnQEjPh+jPtntJjqOuU+8TFIclW5VgKr0YRgEqk6a8SiTL5Pi5AXQ89RfIAgQ+iVFeKn/XoDlqqiA5wkwANkSGPQ5hOFWAfLqYUH0jwAQXeOcbNbQVQAAAXme7vfU1hBJ0v7iaglEVGYzZguglaPos/nFbRgSooEtpRGEOGZZCbqw3pQRH56FTPEA82uQcqZPj45pGKYAb5XLVKOo4jgOMwzLErVYyXmWxbHVbNSEgWkignW9H8qYicTGrVUB6Xhzt2qNJvy2dOk/9vIDKIQwuN3YlTcAAAAASUVORK5CYII=","iVBORw0KGgoAAAANSUhEUgAAABgAAAAeCAMAAAAB8C7XAAAA5FBMVEUAAAAAAAAAAQABAAABAAABAQABAQECAAACAQACAQECAQEDAQADAQADAQEDAgEEAgEEAgIEAwIEAwMFAwEFBAMGBAQHBgQJBQMJBgQJCwcbFBMcDgcdFBMdFBQjIiclEwomGBIpFQ0uGhQxKiIyHBQ7PEBBHxJCHxJIIhRIODNeLhpgLhtgLxxhMBthMBxhMR1iMBtjMBxtUS11Px6AQieEQiiEQyiFQiiFRSiGRSqIRCiKRSiOSSvAlGnFnHLctYnliFnrjV7t0KvulGXu07Hv0a3yqEn0rnz5qnP50Yz6v2H9v1r5yRfOAAAATHRSTlMA//8A//////8A/wD///////////////////8A/////////wD/////////////////////////////////////////////////////v31xXQAAAXNJREFUeNqtkmtXwjAMhsnWdYhOriIiKHcc4iWorG5xyNUh////mE5AUM/xi++HNeuTvD1pk0j8LWD9sm3ZxLKtH+mXdQ3ql9+LxONz7eam9vwodjbNcwuE99S4vW08eQKsc3MNDoEo7Xleq8WfNBEcbmwIMYV9bzj0+hwgbeyAQRIRHx4wDgh2wBHi8XJ5HAdfwPc501i9v68MXbkFUvh0h/ZgsRjYeEe+kJ8tJxVK7XYGcKbTJapkbBQECBp8igAwCPTNgFIIXUExIhJdQKX0KaKnMHvfKYC+Kyh07rOoeroTwbVAnSubA2FfdYh/QYPc6AXYiJzX8fjV4UDAyyinwTwMBbunrbc3K80niTCca9CEyaxocMttKdvct1GcTaC5eVIUBrRZYAjcPrE1nZ5eIzoXLAfx+nQ6jR/4QEZRCRDz+VQqn0eEUhTJg814uCcZVwM3c+LuDYt0XVdul90hqVbKnAflSnV/TMx1PS9m4r/1AXRuN+2JdxyCAAAAAElFTkSuQmCC","iVBORw0KGgoAAAANSUhEUgAAABgAAAAeCAMAAAAB8C7XAAAA21BMVEUAAAAAAAAAAQABAAABAAABAQABAQECAAACAQACAQECAQEDAQADAQADAQEDAgEEAgEEAgIEAwIEAwMFAwEFBAMGBAQHBgQJBQMJBgQJCwcbFBMcDgcdFBMdFBQjIiclEwomGBIpFQ0xKiIyHBQ7PEBBHxJCHxJIIhRIODNeLhpgLhtgLxxhMBthMR1iMBtjMBxtUS11Px6AQieEQyiFQiiFRSiGRSqIRCiKRSiOSSvAlGnFnHLctYnliFnrjV7t0KvulGXu07Hv0a3yqEn0rnz5qnP50Yz6v2H9v1oHVGStAAAASXRSTlMA//8A//////8A/wD///////////////////8A////////AP//////////////////////////////////////////////////3bzREgAAAWZJREFUeNqlkttWwkAMRUnJTKGKCFWpgIJcBEUNaiuEylVQ/v+LTIdWYdk3z0NXVvbkzKRJJvMPgSglrWwW2erP8cZNBG4a+0XZmgJ8eWs+PDTfXhBULRuDI2Au+r7fbsunyAxHMUAmcmjgv776AwmIMfEXkCOi52cyAcMeOCY6+fw8McEBoJy1/fraWlIwGiVA44gfyR5+fAxteuQR6l0+F5COii4BLiMfFTepxmMC42b0CyAICG6RDWJGrYKcQeX3CZSeumcQ/RI46wKNx+b28ioMgbs9GwHQ7gkIAgNaMF+KkVWYzmbTAnOJgjtM5oBEVket16rIBPKUHVCLxYUloKN1R/pGmLyXo3xebzZAKEAEFmIYrsrJTF15kHstKhBdLOfQSkZVuRfgOo7bPz0/GL0nvXme4+h+v19ZLH4H7wGR64pptX7lbTY6/7MKdTmq4xU6WKLIA1KX7apeTd3CbPoWpukbDEEzDy2W8QcAAAAASUVORK5CYII="];
+const sourceFrames=["iVBORw0KGgoAAAANSUhEUgAAABgAAAAeCAMAAAAB8C7XAAAA5FBMVEUAAAAAAAAAAQABAAABAAABAQABAQECAAACAQACAQECAQEDAQADAQADAQEDAgEEAgEEAgIEAwIEAwMFAwEFBAMGBAQHBgQJBQMJBgQJCwcbFBMcDgcdFBMdFBQjIiclEwomGBIpFQ0uGhQxKiIyHBQ7PEBBHxJCHxJIIhRIODNeLhpgLhtgLxxhMBthMBxhMR1iMBtjMBxtUS11Px6AQieEQiiEQyiFQiiFRSiGRSqIRCiKRSiOSSvAlGnFnHLctYnliFnrjV7t0KvulGXu07Hv0a3yqEn0rnz5qnP50Yz6v2H9v1r5yRfOAAAATHRSTlMA//8A//////8A/wD///////////////////8A/////////wD/////////////////////////////////////////////////////v31xXQAAAXNJREFUeNqtkmtXwjAMhsnWdYhOriIiKHcc4iWorG5xyNUh////mE5AUM/xi++HNeuTvD1pk0j8LWD9sm3ZxLKtH+mXdQ3ql9+LxONz7eam9vwodjbNcwuE99S4vW08eQKsc3MNDoEo7Xleq8WfNBEcbmwIMYV9bzj0+hwgbeyAQRIRHx4wDgh2wBHi8XJ5HAdfwPc501i9v68MXbkFUvh0h/ZgsRjYeEe+kJ8tJxVK7XYGcKbTJapkbBQECBp8igAwCPTNgFIIXUExIhJdQKX0KaKnMHvfKYC+Kyh07rOoeroTwbVAnSubA2FfdYh/QYPc6AXYiJzX8fjV4UDAyyinwTwMBbunrbc3K80niTCca9CEyaxocMttKdvct1GcTaC5eVIUBrRZYAjcPrE1nZ5eIzoXLAfx+nQ6jR/4QEZRCRDz+VQqn0eEUhTJg814uCcZVwM3c+LuDYt0XVdul90hqVbKnAflSnV/TMx1PS9m4r/1AXRuN+2JdxyCAAAAAElFTkSuQmCC","iVBORw0KGgoAAAANSUhEUgAAABgAAAAeCAMAAAAB8C7XAAAA1VBMVEUAAAAAAAAAAQABAAABAAABAQABAQECAAACAQACAQECAQEDAQADAQADAQEDAgEEAgEEAgIEAwIEAwMFAwEFBAMGBAQHBgQJBQMJBgQJCwcbFBMcDgcdFBMdFBQjIiclEwomGBIpFQ0xKiIyHBQ7PEBBHxJCHxJIIhRIODNeLhpgLhtgLxxhMBthMR1iMBtjMBxtUS11Px6AQieEQyiFQiiFRSiGRSqIRCiKRSiOSSvAlGnFnHLctYnt0KvulGXu07Hv0a3yqEn0rnz5qnP50Yz6v2H9v1pOZRZPAAAAR3RSTlMA//8A//////8A/wD///////////////////8A////////AP///////////////////////////////////////////////8PR1qsAAAFcSURBVHjatZLZVsIwEIaZkqRQFYQilE22IlXAYWlpQ6EsBd7/kUwiFTni8cr/omdOvszfzJJK/YdA6MYx1bmQTn9cb3Uk6LS+J6XrFMhs0R6N2osZAVpPn8EdcJ53XbfXE58850DOgHBEA4fufO4ORYA8sQMBMog4naIKrsA9Yu5wyKngAnxf3NROx+NJk5mcnQEjPh+jPtntJjqOuU+8TFIclW5VgKr0YRgEqk6a8SiTL5Pi5AXQ89RfIAgQ+iVFeKn/XoDlqqiA5wkwANkSGPQ5hOFWAfLqYUH0jwAQXeOcbNbQVQAAAXme7vfU1hBJ0v7iaglEVGYzZguglaPos/nFbRgSooEtpRGEOGZZCbqw3pQRH56FTPEA82uQcqZPj45pGKYAb5XLVKOo4jgOMwzLErVYyXmWxbHVbNSEgWkignW9H8qYicTGrVUB6Xhzt2qNJvy2dOk/9vIDKIQwuN3YlTcAAAAASUVORK5CYII=","iVBORw0KGgoAAAANSUhEUgAAABgAAAAeCAMAAAAB8C7XAAAA5FBMVEUAAAAAAAAAAQABAAABAAABAQABAQECAAACAQACAQECAQEDAQADAQADAQEDAgEEAgEEAgIEAwIEAwMFAwEFBAMGBAQHBgQJBQMJBgQJCwcbFBMcDgcdFBMdFBQjIiclEwomGBIpFQ0uGhQxKiIyHBQ7PEBBHxJCHxJIIhRIODNeLhpgLhtgLxxhMBthMBxhMR1iMBtjMBxtUS11Px6AQieEQiiEQyiFQiiFRSiGRSqIRCiKRSiOSSvAlGnFnHLctYnliFnrjV7t0KvulGXu07Hv0a3yqEn0rnz5qnP50Yz6v2H9v1r5yRfOAAAATHRSTlMA//8A//////8A/wD///////////////////8A/////////wD/////////////////////////////////////////////////////v31xXQAAAXNJREFUeNqtkmtXwjAMhsnWdYhOriIiKHcc4iWorG5xyNUh////mE5AUM/xi++HNeuTvD1pk0j8LWD9sm3ZxLKtH+mXdQ3ql9+LxONz7eam9vwodjbNcwuE99S4vW08eQKsc3MNDoEo7Xleq8WfNBEcbmwIMYV9bzj0+hwgbeyAQRIRHx4wDgh2wBHi8XJ5HAdfwPc501i9v68MXbkFUvh0h/ZgsRjYeEe+kJ8tJxVK7XYGcKbTJapkbBQECBp8igAwCPTNgFIIXUExIhJdQKX0KaKnMHvfKYC+Kyh07rOoeroTwbVAnSubA2FfdYh/QYPc6AXYiJzX8fjV4UDAyyinwTwMBbunrbc3K80niTCca9CEyaxocMttKdvct1GcTaC5eVIUBrRZYAjcPrE1nZ5eIzoXLAfx+nQ6jR/4QEZRCRDz+VQqn0eEUhTJg814uCcZVwM3c+LuDYt0XVdul90hqVbKnAflSnV/TMx1PS9m4r/1AXRuN+2JdxyCAAAAAElFTkSuQmCC","iVBORw0KGgoAAAANSUhEUgAAABgAAAAeCAMAAAAB8C7XAAAA21BMVEUAAAAAAAAAAQABAAABAAABAQABAQECAAACAQACAQECAQEDAQADAQADAQEDAgEEAgEEAgIEAwIEAwMFAwEFBAMGBAQHBgQJBQMJBgQJCwcbFBMcDgcdFBMdFBQjIiclEwomGBIpFQ0xKiIyHBQ7PEBBHxJCHxJIIhRIODNeLhpgLhtgLxxhMBthMR1iMBtjMBxtUS11Px6AQieEQyiFQiiFRSiGRSqIRCiKRSiOSSvAlGnFnHLctYnliFnrjV7t0KvulGXu07Hv0a3yqEn0rnz5qnP50Yz6v2H9v1oHVGStAAAASXRSTlMA//8A//////8A/wD///////////////////8A////////AP//////////////////////////////////////////////////3bzREgAAAWZJREFUeNqlkttWwkAMRUnJTKGKCFWpgIJcBEUNaiuEylVQ/v+LTIdWYdk3z0NXVvbkzKRJJvMPgSglrWwW2erP8cZNBG4a+0XZmgJ8eWs+PDTfXhBULRuDI2Au+r7fbsunyAxHMUAmcmjgv776AwmIMfEXkCOi52cyAcMeOCY6+fw8McEBoJy1/fraWlIwGiVA44gfyR5+fAxteuQR6l0+F5COii4BLiMfFTepxmMC42b0CyAICG6RDWJGrYKcQeX3CZSeumcQ/RI46wKNx+b28ioMgbs9GwHQ7gkIAgNaMF+KkVWYzmbTAnOJgjtM5oBEVket16rIBPKUHVCLxYUloKN1R/pGmLyXo3xebzZAKEAEFmIYrsrJTF15kHstKhBdLOfQSkZVuRfgOo7bPz0/GL0nvXme4+h+v19ZLH4H7wGR64pptX7lbTY6/7MKdTmq4xU6WKLIA1KX7apeTd3CbPoWpukbDEEzDy2W8QcAAAAASUVORK5CYII="];
 for(let i=0;i<4;i++){
  const im=new Image();
  im.onload=()=>{
@@ -84,7 +84,7 @@ function setupPatrols(){
 function updatePatrols(dt){
  for(const o of patrols){o.walk=false;if(!patrolOn||!maps[scene].npcs.includes(o.n))continue;
   const n=o.n,d=o.route[o.way],dx=d[0]-n[0],dy=d[1]-n[1],dist=Math.hypot(dx,dy);
-  if(dist<2){o.way=(o.way+1)%o.route.length;continue}
+  if(dist<2){o.way=(o.way+1)%o.route.length;o.walk=true;continue}
   const step=Math.min(dist,o.speed*dt),x=n[0]+dx/dist*step,y=n[1]+dy/dist*step;
   if(Math.abs(pl.z-n[2])<12&&Math.hypot(x-pl.x,y-pl.y)<27&&Math.hypot(x-pl.x,y-pl.y)<Math.hypot(n[0]-pl.x,n[1]-pl.y))continue;
   n[0]=x;n[1]=y;o.a=Math.atan2(dy,dx)-Math.PI/2;o.walk=true;o.clock+=dt/60;
@@ -110,12 +110,21 @@ function patrolWeapon(o){
   case 4:part(-5,0,8,6,3,black);part(3,0,17,8,5,black);part(7,0,11,4,1,cyan,5);break;
  }
 }
+// Never substitute the old character artwork for a missing sheriff frame.
+function sheriffFrame(variant,index){
+ const frames=sheriffVariants[variant]||[];
+ return frames[index]||frames[0]||frames.find(Boolean)||null;
+}
+function drawSheriff(x,y,z,variant,a,index){
+ const im=sheriffFrame(variant,index);if(!im)return false;
+ const q=p(x,y,z),k=(1+z*.0038*depth)*size*1.48;
+ g.save();g.translate(...q);if(lit){g.fillStyle='#0005';g.beginPath();g.ellipse(3,6,14*size,9*size,0,0,6.28);g.fill()}g.rotate(a);g.imageSmoothingEnabled=false;g.drawImage(im,-12*k,-15*k,24*k,30*k);g.restore();return true;
+}
 function npc(n){
- const o=patrols.find(v=>v.n===n),im=o&&sheriffVariants[o.variant]?.[o.walk?1+Math.floor(o.clock*8)%3:0];
- if(!o||!im){actor(n[0],n[1],n[2],n[3],0,false,n[4]);return}
- const q=p(n[0],n[1],n[2]),k=(1+n[2]*.0038*depth)*size*1.48;
- g.save();g.translate(...q);if(lit){g.fillStyle='#0005';g.beginPath();g.ellipse(3,6,14*size,9*size,0,0,6.28);g.fill()}g.rotate(o.a);g.imageSmoothingEnabled=false;g.drawImage(im,-12*k,-15*k,24*k,30*k);g.restore();
- patrolWeapon(o);
+ const o=patrols.find(v=>v.n===n);
+ const q=p(n[0],n[1],n[2]);
+ if(!drawSheriff(n[0],n[1],n[2],o?.variant??0,o?.a??0,o?.walk?1+Math.floor(o.clock*8)%3:0))return;
+ if(o)patrolWeapon(o);
  if(n[2]!==78&&Math.hypot(n[0]-pl.x,n[1]-pl.y)<68&&Math.abs(n[2]-pl.z)<12){g.font='11px monospace';g.textAlign='center';g.fillStyle='#151511d9';g.fillRect(q[0]-57,q[1]-40,114,16);g.fillStyle='#f0d5a2';g.fillText('E · '+n[4],q[0],q[1]-28);g.textAlign='left'}
 }
 function player(){actor(pl.x,pl.y,pl.z,'player0',pl.a,pl.walking)}
@@ -203,7 +212,7 @@ function trainAction(){return carriedNPC?'Throw off train':trainTarget()?'Grab N
 function trainInteract(){
  if(carriedNPC){
   let n=carriedNPC,dir=pl.y<285?-1:1;
-  thrownNPCs.push({sprite:n[3],x:pl.x,y:pl.y+dir*12,z:78,vx:0.9,vy:dir*5.8,vz:3.0,dir,age:0});
+  thrownNPCs.push({variant:patrols.find(o=>o.n===n)?.variant??0,sprite:n[3],x:pl.x,y:pl.y+dir*12,z:78,vx:0.9,vy:dir*5.8,vz:3.0,dir,age:0});
   carriedNPC=null;throwCount++;msg='NPC thrown off train!';until=performance.now()+1800;return true;
  }
  let n=trainTarget();if(n){carriedNPC=n;maps.train.npcs.splice(maps.train.npcs.indexOf(n),1);msg='Grabbed guard. Tap Throw off train.';until=performance.now()+2200;return true}
@@ -312,8 +321,8 @@ function trainRender(){
  // Roof and staircase actors above the deck and body surfaces.
  for(let n of maps.train.npcs)if(n[2]===78)npc(n);
  if(pl.level!==0)player();
- if(carriedNPC)actor(pl.x+13,pl.y-8,pl.z+10,carriedNPC[3],Math.PI/2);
- for(let n of thrownNPCs)actor(n.x,n.y,n.z,n.sprite,n.age*.14);
+ if(carriedNPC)drawSheriff(pl.x+13,pl.y-8,pl.z+10,patrols.find(o=>o.n===carriedNPC)?.variant??0,Math.PI/2,0);
+ for(let n of thrownNPCs)drawSheriff(n.x,n.y,n.z,n.variant,n.age*.14,0);
  let L=trainNearbyLadder(),n=trainTarget();
  if(n)textWorld(n[0],n[1]-28,78,'GRAB NPC','#fff1cc','bold 11px monospace');
  else if(L)textWorld(L.x,pl.roof?L.y1-14:L.y0+16,pl.roof?L.z1:L.z0,'GRAB LADDER','#fff1cc','bold 11px monospace');
