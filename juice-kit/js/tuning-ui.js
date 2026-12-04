@@ -110,7 +110,10 @@ var TuningUI = (function () {
     body.innerHTML = '';
     ioBtn.classList.toggle('on', T.view === 'io');
     if (T.view === 'io') { renderIO(); return; }
-    note.textContent = 'On: the switch. Iso: tick one or more to hear and see ONLY those, on every kind of hit. Strength 1 = as designed, 0 = none, 2 = double.';
+    note.textContent = 'On: the switch. Iso: tick one or more to hear and see ONLY those, on every kind of hit. Strength 1 = as designed, 0 = none, 2 = double. Tap an effect\'s name to read what it does, or ';
+    var gl = el('a', 'tune-guide-link', 'open the full guide');
+    gl.href = 'guide.html'; gl.target = '_blank'; gl.rel = 'noopener';
+    note.appendChild(gl); note.appendChild(document.createTextNode('.'));
     var isoN = Juice.isolateCount();
     if (isoN > 0) {
       var banner = el('div', 'tune-iso-banner');
@@ -135,7 +138,10 @@ var TuningUI = (function () {
     var fx = Juice.presets[name][key];
     var r = el('label', 'tune-row');
     var cb = el('input'); cb.type = 'checkbox'; cb.checked = fx.on;
-    var txt = el('span', 'tune-label', label);
+    // the name links to its explanation in the guide (opens in a new tab so tuning isn't lost)
+    var txt = el('a', 'tune-label', label);
+    txt.href = 'guide.html#' + key; txt.target = '_blank'; txt.rel = 'noopener';
+    txt.title = 'What does this do?';
     var sl = el('input'); sl.type = 'range'; sl.min = 0; sl.max = 2; sl.step = 0.05; sl.value = fx.strength;
     var val = el('span', 'tune-val', fx.strength.toFixed(2));
     function mark() {
@@ -149,8 +155,6 @@ var TuningUI = (function () {
       fx.strength = Math.round(parseFloat(sl.value) * 100) / 100;
       val.textContent = fx.strength.toFixed(2); mark();
     });
-    // a tap on the label text should not toggle the switch by accident
-    txt.addEventListener('click', function (e) { e.preventDefault(); });
     var iso = el('input', 'tune-iso'); iso.type = 'checkbox';
     iso.title = 'Isolate: only ticked effects play';
     iso.checked = Juice.isIsolated(key);

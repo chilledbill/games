@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Juice Kit - hit feel lab</title>
-<script>window.JUICE_KIT_VERSION = '0.2.4';</script>
-<script src="js/errors.js?v=0.2.4"></script>
+<script>window.JUICE_KIT_VERSION = '0.2.5';</script>
+<script src="js/errors.js?v=0.2.5"></script>
 <style>
   html, body { margin: 0; height: 100%; background: #0f0f18; overflow: hidden; }
   body { font: 13px system-ui, sans-serif; color: #e8ebf5; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -18,11 +18,13 @@
     #top { flex-wrap: wrap; gap: 6px; }
     #top .title { flex-basis: 100%; }
     #top .grow { display: none; }
-    #top button { padding: 7px 9px; }
+    #top button, #top a.btnlink { padding: 7px 9px; }
   }
   button { white-space: nowrap; pointer-events: auto; font: 600 13px system-ui, sans-serif; color: #e8ebf5; background: #2a2f44;
            border: 1px solid #454c6b; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
   button:hover { background: #343a54; }
+  a.btnlink { pointer-events: auto; font: 600 13px system-ui, sans-serif; color: #e8ebf5; background: #2a2f44; text-decoration: none;
+              border: 1px solid #454c6b; border-radius: 8px; padding: 7px 12px; white-space: nowrap; }
   button.on { background: #1f6f5c; border-color: #3fbf9c; }
   button.off { background: #6b2430; border-color: #c94a5c; }
   #help { position: fixed; bottom: 8px; left: 0; right: 0; text-align: center; color: #8a92aa; font-size: 12px; pointer-events: none; }
@@ -71,7 +73,8 @@
   .io-status.ok { color: #6ee7b7; } .io-status.bad { color: #ff8a8a; }
   .tune-row input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: #3fbf9c; }
   .tune-row input[type=range] { width: 100%; margin: 0; accent-color: #8b97d6; }
-  .tune-label { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tune-label { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; text-decoration: underline dotted #5b6280; text-underline-offset: 3px; }
+  .tune-guide-link { color: #6ee7b7; }
   .tune-val { font: 12px monospace; color: #c7cce0; text-align: right; }
   .tune-row.off .tune-label, .tune-row.off .tune-val { color: #5b6280; text-decoration: line-through; }
   .tune-row.changed .tune-val { color: #ffd36b; }
@@ -87,6 +90,7 @@
 <div id="top">
   <div class="title">JUICE KIT<span id="version"></span><span>Stage 2: light, heavy, kill + tuning</span></div>
   <div class="grow"></div>
+  <a id="btn-guide" class="btnlink" href="guide.html" target="_blank" rel="noopener">Guide</a>
   <button id="btn-tune">Tune</button>
   <button id="btn-juice" class="on">Juice: ON</button>
   <button id="btn-speed">Speed 1x</button>
