@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4 - Slow motion
+- Speed button in the top bar: 1x, ½x, ¼x, 1/10x. Slows the whole scene so you can study a hit.
+- Step button (shows while paused): moves the game forward one frame per tap.
+- Slow motion is now also an effect in the Light and Heavy presets (off by default, turn it on in Tune).
+
 ## 0.2.3 - Isolate column, export and import (moved up from stage 5 at Joe's request)
 - Iso column in the Tune panel replaces the S button: tick one or more effects and ONLY those play,
   on every kind of hit. Your on/off switches are left alone. "Clear" brings everything back.

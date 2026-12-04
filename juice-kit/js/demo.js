@@ -28,6 +28,8 @@
   var ctx = canvas.getContext('2d');
   var W = 0, H = 0, dpr = 1, scale = 1;
   var paused = false;
+  // Debug slow motion: slows EVERYTHING (game, juice, shake) so you can study a hit.
+  var SPEEDS = [1, 0.5, 0.25, 0.1], speedIndex = 0, stepFrames = 0;
   var player, dummy;
 
   function makeScene() {
@@ -271,7 +273,10 @@
       JuiceInput.update();
       if (JuiceInput.pressed('pause')) UI.setPaused(!paused);
       if (JuiceInput.pressed('juice')) UI.setJuice(!Juice.enabled);
-      if (!paused) {
+      if (paused && stepFrames > 0) { stepFrames--; realDt = 1 / 60; }   // frame step: one 60th of a second
+      else if (paused) realDt = 0;
+      else realDt *= SPEEDS[speedIndex];
+      if (realDt > 0) {
         var dt = Juice.update(realDt);    // the ONE juice update per frame
         updatePlayer(dt);
         updateDummy(dt);
@@ -289,6 +294,7 @@
     setPaused: function (p) {
       paused = p;
       document.getElementById('btn-pause').textContent = p ? 'Resume' : 'Pause';
+      document.getElementById('btn-step').style.display = p ? '' : 'none';
       document.getElementById('paused').style.display = p ? 'flex' : 'none';
     },
     setJuice: function (on) {
@@ -299,6 +305,14 @@
     }
   };
   document.getElementById('version').textContent = 'v' + VERSION;
+  document.getElementById('btn-speed').addEventListener('click', function () {
+    speedIndex = (speedIndex + 1) % SPEEDS.length;
+    var sp = SPEEDS[speedIndex];
+    this.textContent = 'Speed ' + (sp === 1 ? '1x' : sp === 0.5 ? '½x' : sp === 0.25 ? '¼x' : '1/10x');
+    this.classList.toggle('on', sp !== 1);
+    this.blur();
+  });
+  document.getElementById('btn-step').addEventListener('click', function () { if (paused) stepFrames++; this.blur(); });
   document.getElementById('btn-pause').addEventListener('click', function () { UI.setPaused(!paused); this.blur(); });
   document.getElementById('btn-juice').addEventListener('click', function () { JuiceAudio.unlock(); UI.setJuice(!Juice.enabled); this.blur(); });
   JuiceInput.bindButton(document.getElementById('btn-light'), 'light');
@@ -311,6 +325,8 @@
   // handy for testing from the browser console
   window.Demo = { worldToScreen: function (x, y) { var c = Juice.camera, s = scale * c.zoom; return { x: ((x - ARENA.w / 2 - c.x) * s + W / 2) / dpr, y: ((y - ARENA.h / 2 - c.y) * s + H / 2) / dpr }; },
     fire: function (p) { fireOnDummy(p); },
+    get speed() { return SPEEDS[speedIndex]; },
+    step: function () { stepFrames++; },
     get player() { return player; }, get dummy() { return dummy; }, get paused() { return paused; }, UI: UI, reset: makeScene };
 
   requestAnimationFrame(frame);

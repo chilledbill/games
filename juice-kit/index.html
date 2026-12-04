@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Juice Kit - hit feel lab</title>
-<script>window.JUICE_KIT_VERSION = '0.2.3';</script>
-<script src="js/errors.js?v=0.2.3"></script>
+<script>window.JUICE_KIT_VERSION = '0.2.4';</script>
+<script src="js/errors.js?v=0.2.4"></script>
 <style>
   html, body { margin: 0; height: 100%; background: #0f0f18; overflow: hidden; }
   body { font: 13px system-ui, sans-serif; color: #e8ebf5; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -14,6 +14,12 @@
   #top .title { font-weight: 700; letter-spacing: .5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #top .title span { color: #8a92aa; font-weight: 400; margin-left: 6px; }
   #top .grow { flex: 1; }
+  @media (max-width: 600px) {
+    #top { flex-wrap: wrap; gap: 6px; }
+    #top .title { flex-basis: 100%; }
+    #top .grow { display: none; }
+    #top button { padding: 7px 9px; }
+  }
   button { white-space: nowrap; pointer-events: auto; font: 600 13px system-ui, sans-serif; color: #e8ebf5; background: #2a2f44;
            border: 1px solid #454c6b; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
   button:hover { background: #343a54; }
@@ -83,6 +89,8 @@
   <div class="grow"></div>
   <button id="btn-tune">Tune</button>
   <button id="btn-juice" class="on">Juice: ON</button>
+  <button id="btn-speed">Speed 1x</button>
+  <button id="btn-step" style="display:none">Step</button>
   <button id="btn-pause">Pause</button>
 </div>
 <div id="paused">PAUSED</div>
