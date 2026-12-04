@@ -6,12 +6,19 @@
      Juice.update(dt)                  once per frame
      Juice.attack('light', player...)  when an attack starts
      Juice.hit('light', {...})         when the attack connects
+     Juice.hit('kill', {...})          instead, when that hit is the final blow
    ===================================================================== */
 (function () {
   var VERSION = window.JUICE_KIT_VERSION;
   var ARENA = { w: 256, h: 144 };     // room size in world pixels
   var PLAYER_SPEED = 95;
-  var HIT_REACH = 16, HIT_RADIUS = 15, DUMMY_RADIUS = 10;
+  var DUMMY_RADIUS = 10, DUMMY_HP = 60, RESPAWN_TIME = 2.5;
+  // per attack: hit area and damage (game rules, not juice)
+  var MOVES = {
+    light: { reach: 16, radius: 15, damage: [8, 12] },
+    heavy: { reach: 18, radius: 18, damage: [20, 26] }
+  };
+  var DUMMY_DEBRIS = ['#d6aa68', '#a07440', '#ecce78', '#784e2e', '#96503c'];
 
   // Work on a copy so the defaults stay untouched.
   Juice.setPresets(JSON.parse(JSON.stringify(JUICE_DEFAULT_PRESETS)));
@@ -25,8 +32,8 @@
 
   function makeScene() {
     Juice.reset();
-    player = { name: 'player', x: 92, y: 82, facing: 1, anim: 'idle', animT: 0, attack: null, queued: false };
-    dummy = { name: 'dummy', x: 168, y: 80, homeX: 168, homeY: 80, anim: 'idle', animT: 0, hurtT: 0 };
+    player = { name: 'player', x: 92, y: 82, facing: 1, anim: 'idle', animT: 0, attack: null, queued: null };
+    dummy = { name: 'dummy', x: 168, y: 80, homeX: 168, homeY: 80, anim: 'idle', animT: 0, hp: DUMMY_HP, dead: false, deadT: 0 };
     Juice.actor(player); Juice.actor(dummy);
   }
   makeScene();
@@ -34,9 +41,10 @@
   // ---------------------------------------------------------------------
   function resize() {
     dpr = window.devicePixelRatio || 1;
-    W = canvas.width = Math.round(window.innerWidth * dpr);
+    var cssW = window.innerWidth - (window.JUICE_RIGHT_INSET || 0);   // room for the tuning panel
+    W = canvas.width = Math.round(cssW * dpr);
     H = canvas.height = Math.round(window.innerHeight * dpr);
-    canvas.style.width = window.innerWidth + 'px';
+    canvas.style.width = cssW + 'px';
     canvas.style.height = window.innerHeight + 'px';
     scale = Math.min(W / (ARENA.w + 24), H / (ARENA.h + 56));
   }
@@ -67,10 +75,10 @@
     return { x: dx / l, y: dy / l };
   }
 
-  function startAttack() {
+  function startAttack(preset) {
     var d = aimDirection();
-    var timing = Juice.attack('light', player, d.x, d.y);
-    player.attack = { preset: 'light', t: 0, dirX: d.x, dirY: d.y, timing: timing, hit: [] };
+    var timing = Juice.attack(preset, player, d.x, d.y);
+    player.attack = { preset: preset, t: 0, dirX: d.x, dirY: d.y, timing: timing, hit: [] };
     if (Math.abs(d.x) > 0.15) player.facing = d.x > 0 ? 1 : -1;
   }
 
@@ -89,12 +97,14 @@
       var cancelAt = a.timing.windup + a.timing.active + a.timing.recovery * 0.5;
       if (a.t >= a.timing.total || (player.queued && a.t >= cancelAt)) {
         player.attack = null;   // a queued attack may cancel the second half of recovery (combo)
-        if (player.queued) { player.queued = false; startAttack(); }
+        if (player.queued) { var q = player.queued; player.queued = null; startAttack(q); }
       }
     }
-    if (JuiceInput.pressed('light')) {
-      if (!player.attack) startAttack(); else player.queued = true;
-    }
+    ['light', 'heavy'].forEach(function (name) {
+      if (JuiceInput.pressed(name)) {
+        if (!player.attack) startAttack(name); else player.queued = name;
+      }
+    });
     var speed = PLAYER_SPEED;
     a = player.attack;
     if (a) {
@@ -126,29 +136,64 @@
   }
 
   function checkHit(a) {
-    if (a.hit.indexOf(dummy) >= 0) return;
-    var hx = player.x + a.dirX * HIT_REACH, hy = player.y - 10 + a.dirY * HIT_REACH;
+    if (dummy.dead || a.hit.indexOf(dummy) >= 0) return;
+    var mv = MOVES[a.preset];
+    var hx = player.x + a.dirX * mv.reach, hy = player.y - 10 + a.dirY * mv.reach;
     var dx = dummy.x - hx, dy = (dummy.y - 14) - hy;
-    if (dx * dx + dy * dy > Math.pow(HIT_RADIUS + DUMMY_RADIUS, 2)) return;
+    if (dx * dx + dy * dy > Math.pow(mv.radius + DUMMY_RADIUS, 2)) return;
     a.hit.push(dummy);
-    var damage = 8 + Math.floor(Math.random() * 5);
-    Juice.hit(a.preset, {
+    var damage = mv.damage[0] + Math.floor(Math.random() * (mv.damage[1] - mv.damage[0] + 1));
+    dummy.hp -= damage;
+    var lethal = dummy.hp <= 0;
+    // ONE juice call per hit: the kill preset replaces light/heavy on the final blow
+    Juice.hit(lethal ? 'kill' : a.preset, {
       attacker: player, victim: dummy, damage: damage,
       x: dummy.x - a.dirX * 6, y: dummy.y - 14 - a.dirY * 4,
-      dirX: a.dirX, dirY: a.dirY
+      dirX: a.dirX, dirY: a.dirY, debrisColors: DUMMY_DEBRIS
     });
-    dummy.anim = 'hurt'; dummy.animT = 0;
+    if (lethal) { dummy.dead = true; dummy.deadT = 0; dummy.anim = 'death'; dummy.animT = 0; }
+    else { dummy.anim = 'hurt'; dummy.animT = 0; dummy.hurtFor = a.preset === 'heavy' ? 0.4 : 0.28; }
+  }
+
+  // Debug: fire any preset straight onto the dummy, no swing needed.
+  // Light and heavy test hits don't use up its health; Kill always kills it.
+  function fireOnDummy(preset) {
+    if (dummy.dead) respawnDummy();
+    var dx = dummy.x - player.x, dy = dummy.y - player.y, l = Math.sqrt(dx * dx + dy * dy) || 1;
+    dx /= l; dy /= l;
+    var mv = MOVES[preset] || MOVES.heavy;
+    var damage = preset === 'kill' ? Math.max(1, dummy.hp) : mv.damage[0] + Math.floor(Math.random() * (mv.damage[1] - mv.damage[0] + 1));
+    Juice.hit(preset, {
+      attacker: player, victim: dummy, damage: damage,
+      x: dummy.x - dx * 6, y: dummy.y - 14 - dy * 4, dirX: dx, dirY: dy, debrisColors: DUMMY_DEBRIS
+    });
+    if (preset === 'kill') { dummy.hp = 0; dummy.dead = true; dummy.deadT = 0; dummy.anim = 'death'; dummy.animT = 0; }
+    else { dummy.anim = 'hurt'; dummy.animT = 0; dummy.hurtFor = preset === 'heavy' ? 0.4 : 0.28; }
+  }
+
+  function respawnDummy() {
+    dummy.dead = false; dummy.hp = DUMMY_HP;
+    dummy.x = dummy.homeX; dummy.y = dummy.homeY;
+    dummy.anim = 'idle'; dummy.animT = 0;
+    var j = Juice.actor(dummy); j.scaleX = 0.5; j.scaleY = 1.5;
   }
 
   function updateDummy(dt) {
     var m = Juice.takeMove(dummy);
     dummy.x += m.x; dummy.y += m.y;
-    // slowly slide back to its spot
-    var k = 1 - Math.exp(-2.5 * dt);
-    dummy.x += (dummy.homeX - dummy.x) * k; dummy.y += (dummy.homeY - dummy.y) * k;
-    clampToArena(dummy);
     dummy.animT += dt;
-    if (dummy.anim === 'hurt' && dummy.animT > 0.28) { dummy.anim = 'idle'; dummy.animT = 0; }
+    if (dummy.dead) {
+      dummy.deadT += dt;
+      if (dummy.deadT >= RESPAWN_TIME) {        // a new dummy pops up on its spot
+        respawnDummy();
+      }
+    } else {
+      // slowly slide back to its spot
+      var k = 1 - Math.exp(-2.5 * dt);
+      dummy.x += (dummy.homeX - dummy.x) * k; dummy.y += (dummy.homeY - dummy.y) * k;
+      if (dummy.anim === 'hurt' && dummy.animT > dummy.hurtFor) { dummy.anim = 'idle'; dummy.animT = 0; }
+    }
+    clampToArena(dummy);
   }
 
   function clampToArena(o) {
@@ -194,7 +239,8 @@
     ctx.save();
     Juice2D.applyCamera(ctx, ARENA.w / 2, ARENA.h / 2, scale, W, H);
     drawFloor();
-    shadow(dummy.x, dummy.y, 7);
+    Juice2D.drawUnder(ctx);
+    if (!dummy.dead) shadow(dummy.x, dummy.y, 7);
     shadow(player.x, player.y, 8);
     var list = [
       { y: dummy.y, f: function () { drawActor(dummy, SPRITE_DATA.dummy, dummy.anim, Sprites.frame(SPRITE_DATA.dummy, dummy.anim, dummy.animT), false); } },
@@ -255,11 +301,15 @@
   document.getElementById('version').textContent = 'v' + VERSION;
   document.getElementById('btn-pause').addEventListener('click', function () { UI.setPaused(!paused); this.blur(); });
   document.getElementById('btn-juice').addEventListener('click', function () { JuiceAudio.unlock(); UI.setJuice(!Juice.enabled); this.blur(); });
-  JuiceInput.bindButton(document.getElementById('btn-attack'), 'light');
+  JuiceInput.bindButton(document.getElementById('btn-light'), 'light');
+  JuiceInput.bindButton(document.getElementById('btn-heavy'), 'heavy');
+  TuningUI.onFire = function (preset) { JuiceAudio.unlock(); fireOnDummy(preset); };
+  TuningUI.init();
   if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
 
   // handy for testing from the browser console
   window.Demo = { worldToScreen: function (x, y) { var c = Juice.camera, s = scale * c.zoom; return { x: ((x - ARENA.w / 2 - c.x) * s + W / 2) / dpr, y: ((y - ARENA.h / 2 - c.y) * s + H / 2) / dpr }; },
+    fire: function (p) { fireOnDummy(p); },
     get player() { return player; }, get dummy() { return dummy; }, get paused() { return paused; }, UI: UI, reset: makeScene };
 
   requestAnimationFrame(frame);

@@ -2,17 +2,22 @@
    JUICE DRAW 2D  - the visual side of the juice, for a 2D canvas
    ---------------------------------------------------------------------
    Listens to Juice events and draws: slash arcs, impact bursts,
-   sparks and damage numbers. Also helps apply the camera and the
+   sparks, damage numbers, death bursts, debris and floor marks. Also helps apply the camera and the
    per-actor squash/flash when drawing sprites.
 
    Juice2D.applyCamera(ctx, cx, cy, scale, screenW, screenH)
    Juice2D.spriteOptions(actor)   -> options for Sprites.draw
-   Juice2D.draw(ctx)              draw effects in world space
+   Juice2D.drawUnder(ctx)         floor marks + settled debris (before sprites)
+   Juice2D.draw(ctx)              effects on top of sprites
+   Juice2D.drawTop(ctx)           damage numbers (last)
+   For debris colours, pass info.debrisColors: ['#hex', ...] to Juice.hit.
    A 3D game would replace this file and keep juice-core.js.
    ===================================================================== */
 var Juice2D = (function () {
   var D = {};
   var fx = [];   // live effects
+  var MAX_MARKS = 40, MAX_DEBRIS = 160;
+  var DEFAULT_DEBRIS = ['#d6aa68', '#a07440', '#ecce78', '#784e2e'];
 
   D.applyCamera = function (ctx, cx, cy, scale, w, h) {
     var c = Juice.camera;
@@ -60,6 +65,34 @@ var Juice2D = (function () {
                   life: sp.life * (0.6 + Math.random() * 0.6), len: 5 + Math.random() * 6 });
           }
         }
+        if ((a = Juice.amount(p, 'deathBurst')) > 0) {
+          var vx = d.victim ? d.victim.x : d.x, vy = d.victim ? d.victim.y - 10 : d.y;
+          add({ kind: 'deathBurst', x: vx, y: vy, size: p.deathBurst.size * a, life: p.deathBurst.life, angle: ang, real: true,
+                rays: 10, seed: Math.random() * 6 });
+        }
+        if ((a = Juice.amount(p, 'floorMarks')) > 0) {
+          var fx0 = d.victim ? d.victim.x : d.x, fy0 = d.victim ? d.victim.y : d.y + 14;
+          var dots = [];
+          for (var di = 0; di < 7; di++) {
+            var r = Math.random() * p.floorMarks.size * a, aa = ang + (Math.random() - 0.5) * 1.6;
+            dots.push([Math.cos(aa) * r, Math.sin(aa) * r * 0.5, 1 + Math.random() * 2]);
+          }
+          add({ kind: 'mark', x: fx0, y: fy0, size: p.floorMarks.size * a, life: p.floorMarks.life, angle: ang, dots: dots, real: true });
+          trim('mark', MAX_MARKS);
+        }
+        if ((a = Juice.amount(p, 'debris')) > 0) {
+          var db = p.debris, cols = d.debrisColors || DEFAULT_DEBRIS, count = Math.round(db.count * a);
+          var ox = d.victim ? d.victim.x : d.x, oy = d.victim ? d.victim.y : d.y + 14;
+          for (var k2 = 0; k2 < count; k2++) {
+            var da = ang + (Math.random() * 2 - 1) * 1.4;
+            var dv = db.speed * (0.3 + Math.random() * 0.9) * Math.sqrt(a);
+            add({ kind: 'debris', x: ox, y: oy, z: 8 + Math.random() * 10, vx: Math.cos(da) * dv, vy: Math.sin(da) * dv * 0.6,
+                  vz: 60 + Math.random() * 110, spin: (Math.random() * 2 - 1) * 20, rot: Math.random() * 6,
+                  w: 2 + Math.floor(Math.random() * 3), h: 2 + Math.floor(Math.random() * 2),
+                  color: cols[k2 % cols.length], life: db.life * (0.8 + Math.random() * 0.4) });
+          }
+          trim('debris', MAX_DEBRIS);
+        }
         if ((a = Juice.amount(p, 'numbers')) > 0 && d.damage != null) {
           add({ kind: 'number', x: d.x + (Math.random() * 6 - 3), y: d.y - 16, text: String(d.damage),
                 life: p.numbers.life, rise: p.numbers.rise * a, scale: 0.8 + 0.4 * a, vx: d.dirX * 20 });
@@ -77,15 +110,45 @@ var Juice2D = (function () {
           e.x += e.vx * dt; e.y += e.vy * dt;
         }
         if (e.kind === 'number') e.x += e.vx * dt;
+        if (e.kind === 'debris' && (e.z > 0 || e.vz > 0)) {
+          e.vz -= 520 * dt; e.z += e.vz * dt;
+          e.x += e.vx * dt; e.y += e.vy * dt; e.rot += e.spin * dt;
+          if (e.z <= 0) {                       // bounce, losing energy
+            e.z = 0;
+            if (e.vz < -40) { e.vz *= -0.35; e.vx *= 0.5; e.vy *= 0.5; e.spin *= 0.5; }
+            else { e.vz = 0; e.vx = 0; e.vy = 0; e.spin = 0; }
+          }
+        }
         if (e.age >= e.life) fx.splice(i, 1);
       }
     }
   });
 
+  function trim(kind, max) {
+    var n = 0;
+    for (var i = fx.length - 1; i >= 0; i--) {
+      if (fx[i].kind === kind && ++n > max) fx.splice(i, 1);
+    }
+  }
+
+  function grounded(e) { return e.kind === 'debris' && e.z <= 0 && e.vz === 0; }
+
+  D.drawUnder = function (ctx) {
+    for (var i = 0; i < fx.length; i++) {
+      var e = fx[i], k = e.age / e.life;
+      if (e.kind === 'mark') drawMark(ctx, e, k);
+    }
+    for (i = 0; i < fx.length; i++) {
+      if (grounded(fx[i])) drawDebris(ctx, fx[i], fx[i].age / fx[i].life);
+    }
+  };
+
   D.draw = function (ctx) {
     for (var i = 0; i < fx.length; i++) {
       var e = fx[i], k = e.age / e.life;
-      if (e.kind === 'arc') drawArc(ctx, e, k);
+      if (e.kind === 'debris' && !grounded(e)) drawDebris(ctx, e, k);
+      else if (e.kind === 'deathBurst') drawDeathBurst(ctx, e, k);
+      else if (e.kind === 'arc') drawArc(ctx, e, k);
       else if (e.kind === 'burst') drawBurst(ctx, e, k);
       else if (e.kind === 'spark') drawSpark(ctx, e, k);
     }
@@ -187,6 +250,67 @@ var Juice2D = (function () {
     ctx.strokeText(e.text, 0, 0);
     ctx.fillStyle = k < 0.08 ? '#ffffff' : '#ffe066';
     ctx.fillText(e.text, 0, 0);
+    ctx.restore();
+  }
+
+  function fadeOut(k) { return k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1; }
+
+  function drawMark(ctx, e, k) {
+    ctx.save();
+    ctx.globalAlpha = fadeOut(k) * 0.55;
+    ctx.translate(e.x, e.y);
+    ctx.fillStyle = '#0c0b14';
+    ctx.beginPath(); ctx.ellipse(0, 0, e.size * 0.55, e.size * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+    for (var i = 0; i < e.dots.length; i++) {
+      var d = e.dots[i];
+      ctx.fillRect(Math.round(d[0]), Math.round(d[1]), d[2], d[2]);
+    }
+    // gouge: a long thin cut in the direction of the blow
+    ctx.rotate(Math.atan2(Math.sin(e.angle) * 0.5, Math.cos(e.angle)));
+    ctx.globalAlpha = fadeOut(k) * 0.8;
+    ctx.beginPath(); ctx.moveTo(-e.size * 0.9, 0); ctx.lineTo(0, -1.3); ctx.lineTo(e.size * 0.9, 0); ctx.lineTo(0, 1.3); ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawDebris(ctx, e, k) {
+    ctx.save();
+    ctx.globalAlpha = fadeOut(k);
+    if (e.z > 0) {                                        // shadow while in the air
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.fillRect(Math.round(e.x - e.w / 2), Math.round(e.y), e.w, 1);
+    }
+    ctx.translate(Math.round(e.x), Math.round(e.y - e.z));
+    ctx.rotate(Math.round(e.rot / (Math.PI / 4)) * (Math.PI / 4)); // chunky 45 degree steps read as pixel art
+    ctx.fillStyle = e.color;
+    ctx.fillRect(-e.w / 2, -e.h / 2, e.w, e.h);
+    ctx.restore();
+  }
+
+  function drawDeathBurst(ctx, e, k) {
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    var ease = 1 - Math.pow(1 - k, 3);
+    // thick ring that races outward and thins
+    ctx.globalAlpha = 1 - k;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = Math.max(0.5, 7 * (1 - k));
+    ctx.beginPath(); ctx.ellipse(0, 0, e.size * ease, e.size * ease * 0.75, 0, 0, Math.PI * 2); ctx.stroke();
+    // long thin rays
+    ctx.fillStyle = '#ffffff';
+    for (var i = 0; i < e.rays; i++) {
+      var a = e.seed + i * (Math.PI * 2 / e.rays) + (i % 2) * 0.15;
+      var inner = e.size * (0.2 + 0.7 * ease), outer = inner + e.size * (i % 2 ? 0.35 : 0.6) * (1 - k);
+      var w = 2.5 * (1 - k);
+      ctx.save(); ctx.rotate(a);
+      ctx.beginPath(); ctx.moveTo(inner, -w); ctx.lineTo(outer, 0); ctx.lineTo(inner, w); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    // bright core for the first moment
+    if (k < 0.15) {
+      ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(0, 0, e.size * 0.35 * (1 - k / 0.15 * 0.5), 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
   }
 

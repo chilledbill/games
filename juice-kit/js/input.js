@@ -4,14 +4,16 @@
    Call JuiceInput.update() once per frame, then read:
      moveX, moveY        -1..1
      aimX, aimY          direction to attack in (null = use facing)
-     pressed('light')    true on the frame the button went down
+     pressed('light'), pressed('heavy')   true on the frame the button went down
      pressed('pause'), pressed('juice')
    Controls:
-     Keyboard: WASD / arrows move, J / Space / left click attack,
+     Keyboard: WASD / arrows move, J / Space / left click light attack,
+               K / right click heavy attack,
                P / Esc pause, O juice on/off. Mouse aims.
-     Controller: left stick moves, right stick aims, A or X attack,
+     Controller: left stick moves, right stick aims, A or X light,
+                 B or Y heavy,
                  Start pause, Back/Select juice on/off.
-     Touch: drag on the left half to move, ATTACK button on the right.
+     Touch: drag on the left half to move, LIGHT and HEAVY buttons on the right.
    ===================================================================== */
 var JuiceInput = (function () {
   var I = {
@@ -27,7 +29,7 @@ var JuiceInput = (function () {
   var touchStick = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
 
   var KEYMAP = {
-    KeyJ: 'light', Space: 'light',
+    KeyJ: 'light', Space: 'light', KeyK: 'heavy',
     KeyP: 'pause', Escape: 'pause',
     KeyO: 'juice'
   };
@@ -58,6 +60,7 @@ var JuiceInput = (function () {
       I.mouseX = e.clientX; I.mouseY = e.clientY;
       I.lastDevice = 'mouse';
       if (e.button === 0) fire('light');
+      if (e.button === 2) fire('heavy');
     });
     canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
@@ -121,7 +124,7 @@ var JuiceInput = (function () {
       var rx = dead(pad.axes[2] || 0), ry = dead(pad.axes[3] || 0);
       if (b(14)) lx = -1; if (b(15)) lx = 1; if (b(12)) ly = -1; if (b(13)) ly = 1;
       var active = lx || ly || rx || ry;
-      var now = { light: b(0) || b(2), pause: b(9), juice: b(8) };
+      var now = { light: b(0) || b(2), heavy: b(1) || b(3), pause: b(9), juice: b(8) };
       var prev = padPrev[p] || {};
       for (var k in now) {
         if (now[k] && !prev[k]) { edges[k] = true; active = true; first(); }
