@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.3 - Isolate column, export and import (moved up from stage 5 at Joe's request)
+- Iso column in the Tune panel replaces the S button: tick one or more effects and ONLY those play,
+  on every kind of hit. Your on/off switches are left alone. "Clear" brings everything back.
+- Export / Import (button at the bottom of the Tune panel):
+  save a settings file, copy all settings, copy one preset as code for js/presets.js,
+  load a settings file, or paste settings / preset code to import. Works from a double-clicked
+  file, GitHub Pages and phones.
+- New file js/juice-io.js holds the export/import logic, separate from the panel.
+- On narrow phone screens the Tune panel now fills the width.
+
 ## 0.2.2 - Fix for old cached files
 - Script and sprite files now load with the version number attached, so a browser that saw an
   older version can't mix old and new files (that caused an "addEventListener" error on Pages).

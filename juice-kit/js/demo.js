@@ -304,6 +304,7 @@
   JuiceInput.bindButton(document.getElementById('btn-light'), 'light');
   JuiceInput.bindButton(document.getElementById('btn-heavy'), 'heavy');
   TuningUI.onFire = function (preset) { JuiceAudio.unlock(); fireOnDummy(preset); };
+  TuningUI.onImport = function () { UI.setJuice(Juice.enabled); };
   TuningUI.init();
   if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
 
