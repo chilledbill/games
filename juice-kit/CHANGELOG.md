@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 - Stage 2: heavy and kill hits, plus tuning sliders
+- Heavy attack: K, right click, controller B/Y, or the HEAVY touch button. Longer wind-up,
+  bigger lunge, arc, freeze, shake, knockback and a deeper sound.
+- Kill hit: the final blow uses the kill preset instead: a longer freeze, then slow motion that
+  eases back, a death burst, a death sound, debris that bounces and stays, and floor marks.
+- The dummy has 60 health, breaks apart on the kill hit and pops back 2.5 seconds later.
+- Tuning panel (Tune button): a switch and a 0 to 2 strength slider for every effect in the
+  light, heavy and kill presets, with "Reset this preset" and "Reset all". Moved earlier
+  from stage 4 at Joe's request.
+
 ## 0.1.0 - Stage 1: test scene and one light hit
 - Test room with a hooded player and a training dummy (original placeholder sprites).
 - Light attack with wind-up squash, smear frame, slash arc, small lunge and whoosh.

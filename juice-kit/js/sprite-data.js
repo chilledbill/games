@@ -32,7 +32,8 @@ var SPRITE_DATA = {
     originX: 16, originY: 30,
     anims: {
       idle: { row: 0, frames: 2, fps: 2, loop: true },
-      hurt: { row: 1, frames: 2, fps: 12 }
+      hurt:  { row: 1, frames: 2, fps: 12 },
+      death: { row: 2, frames: 4, fps: 12 }
     }
   }
 };

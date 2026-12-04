@@ -10,6 +10,7 @@
      Juice.update(realDt)            once per frame, returns the game's dt
      Juice.attack(name, actor, dir)  once when an attack starts
      Juice.hit(name, info)           once when an attack connects
+                                     (use 'kill' as the name for a final blow)
 
    Things the game reads back:
      Juice.camera        { x, y, zoom, angle }   add to your camera
@@ -22,6 +23,7 @@ var Juice = (function () {
     presets: null,
     camera: { x: 0, y: 0, zoom: 1, angle: 0 },
     hitStopLeft: 0,         // seconds of freeze remaining (debug can show it)
+    timeScale: 1,           // current game speed (below 1 during slow-mo)
     listeners: []
   };
 
@@ -31,6 +33,7 @@ var Juice = (function () {
   var kick = { x: 0, y: 0, vx: 0, vy: 0 };
   var zoomPunch = 0, zoomTime = 0, zoomLeft = 0;
   var shakeSeed = Math.random() * 1000;
+  var slowLeft = 0, slowTime = 0, slowSpeed = 1;
 
   J.setPresets = function (p) { J.presets = p; };
 
@@ -147,6 +150,12 @@ var Juice = (function () {
       J.hitStopLeft = Math.max(J.hitStopLeft, p.hitStop.time * a);
       fired.push('hitStop');
     }
+    if ((a = J.amount(p, 'slowMo')) > 0) {
+      // strength 1 = preset speed; lower strength = closer to normal speed
+      slowSpeed = 1 - (1 - p.slowMo.speed) * Math.min(1, a);
+      slowTime = slowLeft = p.slowMo.time * Math.max(1, a);
+      fired.push('slowMo');
+    }
     if ((a = J.amount(p, 'shake')) > 0) {
       trauma = Math.min(1, trauma + p.shake.amount * a);
       fired.push('shake');
@@ -182,7 +191,7 @@ var Juice = (function () {
       }
     }
     // Effects that only the listeners do (drawing, sound, rumble):
-    ['burst', 'sparks', 'numbers', 'sound', 'rumble'].forEach(function (k) {
+    ['burst', 'deathBurst', 'sparks', 'numbers', 'debris', 'floorMarks', 'sound', 'deathSound', 'rumble'].forEach(function (k) {
       if (J.amount(p, k) > 0) fired.push(k);
     });
     info.fired = fired;
@@ -199,6 +208,14 @@ var Juice = (function () {
       J.hitStopLeft -= realDt;
       gameDt = 0;
       if (J.hitStopLeft < 0) { gameDt = -J.hitStopLeft; J.hitStopLeft = 0; }
+    }
+    // slow motion starts once the freeze is over, then eases back to full speed
+    J.timeScale = 1;
+    if (slowLeft > 0 && J.hitStopLeft <= 0) {
+      var k = slowLeft / slowTime;               // 1 -> 0
+      J.timeScale = 1 - (1 - slowSpeed) * Math.min(1, k * 1.6);
+      slowLeft = Math.max(0, slowLeft - realDt);
+      gameDt *= J.timeScale;
     }
 
     // timed events
@@ -265,7 +282,7 @@ var Juice = (function () {
   // Clear everything (used by scene reset).
   J.reset = function () {
     scheduled.length = 0; trauma = 0; kick.x = kick.y = kick.vx = kick.vy = 0;
-    zoomLeft = 0; J.hitStopLeft = 0;
+    zoomLeft = 0; J.hitStopLeft = 0; slowLeft = 0; J.timeScale = 1;
     J.camera.x = J.camera.y = J.camera.angle = 0; J.camera.zoom = 1;
     actors.forEach(function (a) { a.juice = null; });
     actors.length = 0;

@@ -89,6 +89,27 @@ var JuiceAudio = (function () {
     n.connect(lp); lp.connect(shaper); shaper.connect(ng); ng.connect(A.master);
   };
 
+  // Kill: a deep boom plus a crumbly tail, played on top of the impact.
+  A.death = function (volume) {
+    if (!ready()) return;
+    var t = A.ctx.currentTime;
+    var o = A.ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(110, t);
+    o.frequency.exponentialRampToValueAtTime(32, t + 0.5);
+    var og = env(t, volume * 1.2, 0.004, 0.55);
+    o.connect(og); og.connect(A.master);
+    o.start(t); o.stop(t + 0.7);
+    // crumble: a few short filtered noise bursts
+    for (var i = 0; i < 6; i++) {
+      var tt = t + 0.04 + i * (0.035 + Math.random() * 0.03);
+      var n = noise(tt, 0.06), bp = A.ctx.createBiquadFilter();
+      bp.type = 'bandpass'; bp.Q.value = 2; bp.frequency.value = 500 + Math.random() * 900;
+      var g = env(tt, volume * 0.5 * (1 - i / 7), 0.002, 0.05);
+      n.connect(bp); bp.connect(g); g.connect(A.master);
+    }
+  };
+
   // ---- rumble (gamepad only) -------------------------------------------
   A.rumble = function (weak, strong, seconds) {
     if (!window.JuiceInput || JuiceInput.lastDevice !== 'gamepad') return;
@@ -115,6 +136,7 @@ var JuiceAudio = (function () {
       }
       if (type === 'hit') {
         if ((a = Juice.amount(p, 'sound')) > 0) A.impact(p.sound.volume * a, vary(p.sound.pitch, p.sound.pitchVariation));
+        if ((a = Juice.amount(p, 'deathSound')) > 0) A.death(p.deathSound.volume * a);
         if ((a = Juice.amount(p, 'rumble')) > 0) A.rumble(p.rumble.weak * a, p.rumble.strong * a, p.rumble.time);
       }
     }

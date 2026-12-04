@@ -17,9 +17,9 @@ A reusable 2D sprite "hit feel" kit. Not a full combat game. The owner (Joe) is 
 ## How to work
 - Build one stage at a time:
   1. Test scene and one light hit that feels great, with basic on/off and pause
-  2. Heavy and kill hits
+  2. Heavy and kill hits (+ per-effect switches and strength sliders, moved up from stage 4 by Joe)
   3. Getting hit and the weak enemy
-  4. Full tuning and debugging
+  4. The rest of tuning (reduced shake/flash option) and debugging
   5. Export, import and README
 - After each stage, stop and report: what changed, how to try it, and 3 things to judge. Wait for feedback.
 - Every change must make a noticeable difference.
