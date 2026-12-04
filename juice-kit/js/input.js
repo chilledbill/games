@@ -33,6 +33,9 @@ var JuiceInput = (function () {
   };
 
   function first() { if (I.onFirstInput) I.onFirstInput(); }
+  // iPhones only allow sound to start on a finished tap, so try again then too.
+  window.addEventListener('touchend', first);
+  window.addEventListener('click', first);
   function fire(action) { queued[action] = true; }
 
   window.addEventListener('keydown', function (e) {
