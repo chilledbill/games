@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Juice Kit - hit feel lab</title>
-<script>window.JUICE_KIT_VERSION = '0.2.1';</script>
-<script src="js/errors.js"></script>
+<script>window.JUICE_KIT_VERSION = '0.2.2';</script>
+<script src="js/errors.js?v=0.2.2"></script>
 <style>
   html, body { margin: 0; height: 100%; background: #0f0f18; overflow: hidden; }
   body { font: 13px system-ui, sans-serif; color: #e8ebf5; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -79,15 +79,23 @@
   <span class="touchhelp">Drag on the left side to move · tap LIGHT or HEAVY</span>
 </div>
 
-<!-- Order matters: data first, then the kit, then input, then the demo. -->
-<script src="js/presets.js"></script>      <!-- preset numbers -->
-<script src="js/sprite-data.js"></script>  <!-- which image, which frames -->
-<script src="js/juice-core.js"></script>   <!-- timing effects (no drawing) -->
-<script src="js/juice-audio.js"></script>  <!-- sound + rumble -->
-<script src="js/sprites.js"></script>      <!-- sprite drawing -->
-<script src="js/juice-draw2d.js"></script> <!-- 2D effects drawing -->
-<script src="js/input.js"></script>        <!-- keyboard, mouse, controller, touch -->
-<script src="js/tuning-ui.js"></script>    <!-- on-screen sliders (optional) -->
-<script src="js/demo.js"></script>         <!-- the test room -->
+<!-- Order matters: data first, then the kit, then input, then the demo.
+     Each file gets "?v=<version>" so phones and browsers fetch the new copy
+     after an update instead of mixing old and new files from their cache. -->
+<script>
+  [
+    'js/presets.js',      // preset numbers
+    'js/sprite-data.js',  // which image, which frames
+    'js/juice-core.js',   // timing effects (no drawing)
+    'js/juice-audio.js',  // sound + rumble
+    'js/sprites.js',      // sprite drawing
+    'js/juice-draw2d.js', // 2D effects drawing
+    'js/input.js',        // keyboard, mouse, controller, touch
+    'js/tuning-ui.js',    // on-screen sliders (optional)
+    'js/demo.js'          // the test room
+  ].forEach(function (f) {
+    document.write('<script src="' + f + '?v=' + window.JUICE_KIT_VERSION + '"><\/script>');
+  });
+</script>
 </body>
 </html>

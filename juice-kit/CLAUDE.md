@@ -26,4 +26,5 @@ A reusable 2D sprite "hit feel" kit. Not a full combat game. The owner (Joe) is 
 - Test in a real browser before saying it works, and say what couldn't be tested.
 - Ask before adding anything not in the spec. Put ideas in `PARKED.md` instead.
 - Work on a branch. Ask before pushing, merging or opening a PR.
-- Bump `JUICE_KIT_VERSION` in `index.html` and add a `CHANGELOG.md` entry for each stage.
+- Pages serves `main` only. Bump `JUICE_KIT_VERSION` in `index.html` (it also busts the browser cache
+  for every script and sprite; bump the `?v=` on errors.js too) and add a `CHANGELOG.md` entry for each stage.
