@@ -10,7 +10,9 @@
    game unless you want the panel there too.
    ===================================================================== */
 var TuningUI = (function () {
-  var T = { open: false, preset: 'light', width: 300 };
+  var T = { open: false, preset: 'light', width: 300, onFire: null };  // onFire(name): set by the game
+  // Solo: hear/see ONE effect alone. Remembers the switches so un-solo puts them back.
+  var solo = {};   // preset name -> { key, saved: { effect: on } }
 
   // Plain-language names, grouped by the moment they happen in.
   var GROUPS = [
@@ -52,15 +54,24 @@ var TuningUI = (function () {
     });
     panel.appendChild(tabs);
 
+    var fire = el('div', 'tune-fire');
+    fire.appendChild(el('span', 'tune-fire-label', 'Fire on dummy:'));
+    Object.keys(Juice.presets).forEach(function (name) {
+      var b = el('button', 'tune-fire-btn' + (name === 'kill' ? ' kill' : ''), Juice.presets[name].label || name);
+      b.addEventListener('click', function () { if (T.onFire) T.onFire(name); this.blur(); });
+      fire.appendChild(b);
+    });
+    panel.appendChild(fire);
+
     panel.appendChild(el('div', 'tune-note', 'Drag a slider, then hit the dummy. 1 = as designed, 0 = none, 2 = double.'));
     body = el('div', 'tune-body');
     panel.appendChild(body);
 
     var foot = el('div', 'tune-foot');
     var r1 = el('button', '', 'Reset this preset');
-    r1.addEventListener('click', function () { resetPreset(T.preset); render(); });
+    r1.addEventListener('click', function () { delete solo[T.preset]; resetPreset(T.preset); render(); });
     var r2 = el('button', '', 'Reset all');
-    r2.addEventListener('click', function () { Object.keys(Juice.presets).forEach(resetPreset); render(); });
+    r2.addEventListener('click', function () { solo = {}; Object.keys(Juice.presets).forEach(resetPreset); render(); });
     foot.appendChild(r1); foot.appendChild(r2);
     panel.appendChild(foot);
 
@@ -77,9 +88,32 @@ var TuningUI = (function () {
     Object.keys(fresh).forEach(function (k) { live[k] = fresh[k]; });
   }
 
+  function effectKeys(name) {
+    var p = Juice.presets[name];
+    return Object.keys(p).filter(function (k) { return p[k] && typeof p[k] === 'object' && 'on' in p[k]; });
+  }
+
+  function unsolo(name) {
+    var s = solo[name];
+    if (!s) return;
+    Object.keys(s.saved).forEach(function (k) { Juice.presets[name][k].on = s.saved[k]; });
+    delete solo[name];
+  }
+
+  T.toggleSolo = function (name, key) {
+    var was = solo[name] && solo[name].key;
+    unsolo(name);
+    if (was === key) { render(); return; }
+    var saved = {}, p = Juice.presets[name];
+    effectKeys(name).forEach(function (k) { saved[k] = p[k].on; p[k].on = (k === key); });
+    solo[name] = { key: key, saved: saved };
+    render();
+  };
+
   function isChanged(name, key) {
     var d = JUICE_DEFAULT_PRESETS[name][key], l = Juice.presets[name][key];
-    return d.on !== l.on || d.strength !== l.strength;
+    var on = solo[name] ? solo[name].saved[key] : l.on;   // ignore solo's temporary switches
+    return d.on !== on || d.strength !== l.strength;
   }
 
   function render() {
@@ -88,6 +122,10 @@ var TuningUI = (function () {
       b.classList.toggle('active', b.dataset.preset === T.preset);
     });
     body.innerHTML = '';
+    if (solo[T.preset]) {
+      var banner = el('div', 'tune-solo-banner', 'Solo: only one effect is on. Tap S again to bring the others back.');
+      body.appendChild(banner);
+    }
     GROUPS.forEach(function (g) {
       var keys = Object.keys(g.items).filter(function (k) { return p[k]; });
       if (!keys.length) return;
@@ -107,14 +145,22 @@ var TuningUI = (function () {
       r.classList.toggle('off', !fx.on);
       r.classList.toggle('changed', isChanged(name, key));
     }
-    cb.addEventListener('change', function () { fx.on = cb.checked; mark(); });
+    cb.addEventListener('change', function () {
+      fx.on = cb.checked;
+      if (solo[name]) { delete solo[name]; render(); return; }   // a manual switch ends solo, keeping what you set
+      mark();
+    });
     sl.addEventListener('input', function () {
       fx.strength = Math.round(parseFloat(sl.value) * 100) / 100;
       val.textContent = fx.strength.toFixed(2); mark();
     });
     // a tap on the label text should not toggle the switch by accident
     txt.addEventListener('click', function (e) { e.preventDefault(); });
-    r.appendChild(cb); r.appendChild(txt); r.appendChild(sl); r.appendChild(val);
+    var so = el('button', 'tune-solo', 'S');
+    so.title = 'Solo: turn every other effect off';
+    if (solo[name] && solo[name].key === key) so.classList.add('on');
+    so.addEventListener('click', function (e) { e.preventDefault(); T.toggleSolo(name, key); });
+    r.appendChild(cb); r.appendChild(txt); r.appendChild(sl); r.appendChild(val); r.appendChild(so);
     mark();
     return r;
   }

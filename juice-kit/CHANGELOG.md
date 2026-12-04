@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 - Fire presets on the dummy
+- "Fire on dummy" buttons (Light, Heavy, Kill) at the top of the Tune panel, so you can trigger
+  any hit, including the kill, whenever you want. Moved up from stage 4 at Joe's request.
+  Light and Heavy test hits don't use up the dummy's health; Kill always breaks it.
+- Solo button (S) on every effect: turns every other effect in that preset off so you can judge
+  one effect alone. Tap S again to put the switches back the way they were. (Joe's idea.)
+
 ## 0.2.0 - Stage 2: heavy and kill hits, plus tuning sliders
 - Heavy attack: K, right click, controller B/Y, or the HEAVY touch button. Longer wind-up,
   bigger lunge, arc, freeze, shake, knockback and a deeper sound.

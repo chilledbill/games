@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Juice Kit - hit feel lab</title>
-<script>window.JUICE_KIT_VERSION = '0.2.0';</script>
+<script>window.JUICE_KIT_VERSION = '0.2.1';</script>
 <script src="js/errors.js"></script>
 <style>
   html, body { margin: 0; height: 100%; background: #0f0f18; overflow: hidden; }
@@ -39,10 +39,17 @@
   .tune-tabs { display: flex; gap: 6px; padding: 0 12px 8px; }
   .tune-tab { flex: 1; padding: 8px 0; }
   .tune-tab.active { background: #3b4470; border-color: #8b97d6; }
+  .tune-fire { display: flex; align-items: center; gap: 6px; padding: 0 12px 8px; }
+  .tune-fire-label { font-size: 12px; color: #c7cce0; white-space: nowrap; }
+  .tune-fire-btn { flex: 1; padding: 8px 0; }
+  .tune-fire-btn.kill { background: #6b2430; border-color: #c94a5c; }
   .tune-note { color: #8a92aa; font-size: 12px; padding: 0 12px 6px; }
   .tune-body { flex: 1; overflow-y: auto; padding: 0 12px 8px; -webkit-overflow-scrolling: touch; }
   .tune-group { color: #6ee7b7; font-size: 11px; font-weight: 700; margin: 10px 0 2px; text-transform: uppercase; letter-spacing: 1px; }
-  .tune-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 96px 34px; align-items: center; gap: 6px; min-height: 34px; }
+  .tune-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 80px 32px 30px; align-items: center; gap: 6px; min-height: 34px; }
+  .tune-solo { padding: 4px 0; font-size: 12px; }
+  .tune-solo.on { background: #8a6a12; border-color: #ffd36b; color: #fff; }
+  .tune-solo-banner { margin: 8px 0 2px; padding: 6px 8px; border-radius: 6px; background: #3d3212; color: #ffe8a0; font-size: 12px; }
   .tune-row input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: #3fbf9c; }
   .tune-row input[type=range] { width: 100%; margin: 0; accent-color: #8b97d6; }
   .tune-label { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -51,14 +58,14 @@
   .tune-row.changed .tune-val { color: #ffd36b; }
   .tune-foot { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid #2e3350; }
   .tune-foot button { flex: 1; }
-  @media (pointer: coarse) { .tune-row { min-height: 42px; } .tune-row input[type=checkbox] { width: 22px; height: 22px; } }
+  @media (pointer: coarse) { .tune-row { min-height: 42px; } .tune-solo { min-height: 34px; } .tune-row input[type=checkbox] { width: 22px; height: 22px; } }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 
 <div id="top">
-  <div class="title">JUICE KIT<span id="version"></span><span>Stage 2: light, heavy and kill hits + tuning</span></div>
+  <div class="title">JUICE KIT<span id="version"></span><span>Stage 2: light, heavy, kill + tuning</span></div>
   <div class="grow"></div>
   <button id="btn-tune">Tune</button>
   <button id="btn-juice" class="on">Juice: ON</button>

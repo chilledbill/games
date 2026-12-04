@@ -155,6 +155,29 @@
     else { dummy.anim = 'hurt'; dummy.animT = 0; dummy.hurtFor = a.preset === 'heavy' ? 0.4 : 0.28; }
   }
 
+  // Debug: fire any preset straight onto the dummy, no swing needed.
+  // Light and heavy test hits don't use up its health; Kill always kills it.
+  function fireOnDummy(preset) {
+    if (dummy.dead) respawnDummy();
+    var dx = dummy.x - player.x, dy = dummy.y - player.y, l = Math.sqrt(dx * dx + dy * dy) || 1;
+    dx /= l; dy /= l;
+    var mv = MOVES[preset] || MOVES.heavy;
+    var damage = preset === 'kill' ? Math.max(1, dummy.hp) : mv.damage[0] + Math.floor(Math.random() * (mv.damage[1] - mv.damage[0] + 1));
+    Juice.hit(preset, {
+      attacker: player, victim: dummy, damage: damage,
+      x: dummy.x - dx * 6, y: dummy.y - 14 - dy * 4, dirX: dx, dirY: dy, debrisColors: DUMMY_DEBRIS
+    });
+    if (preset === 'kill') { dummy.hp = 0; dummy.dead = true; dummy.deadT = 0; dummy.anim = 'death'; dummy.animT = 0; }
+    else { dummy.anim = 'hurt'; dummy.animT = 0; dummy.hurtFor = preset === 'heavy' ? 0.4 : 0.28; }
+  }
+
+  function respawnDummy() {
+    dummy.dead = false; dummy.hp = DUMMY_HP;
+    dummy.x = dummy.homeX; dummy.y = dummy.homeY;
+    dummy.anim = 'idle'; dummy.animT = 0;
+    var j = Juice.actor(dummy); j.scaleX = 0.5; j.scaleY = 1.5;
+  }
+
   function updateDummy(dt) {
     var m = Juice.takeMove(dummy);
     dummy.x += m.x; dummy.y += m.y;
@@ -162,10 +185,7 @@
     if (dummy.dead) {
       dummy.deadT += dt;
       if (dummy.deadT >= RESPAWN_TIME) {        // a new dummy pops up on its spot
-        dummy.dead = false; dummy.hp = DUMMY_HP;
-        dummy.x = dummy.homeX; dummy.y = dummy.homeY;
-        dummy.anim = 'idle'; dummy.animT = 0;
-        var j = Juice.actor(dummy); j.scaleX = 0.5; j.scaleY = 1.5;
+        respawnDummy();
       }
     } else {
       // slowly slide back to its spot
@@ -283,11 +303,13 @@
   document.getElementById('btn-juice').addEventListener('click', function () { JuiceAudio.unlock(); UI.setJuice(!Juice.enabled); this.blur(); });
   JuiceInput.bindButton(document.getElementById('btn-light'), 'light');
   JuiceInput.bindButton(document.getElementById('btn-heavy'), 'heavy');
+  TuningUI.onFire = function (preset) { JuiceAudio.unlock(); fireOnDummy(preset); };
   TuningUI.init();
   if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
 
   // handy for testing from the browser console
   window.Demo = { worldToScreen: function (x, y) { var c = Juice.camera, s = scale * c.zoom; return { x: ((x - ARENA.w / 2 - c.x) * s + W / 2) / dpr, y: ((y - ARENA.h / 2 - c.y) * s + H / 2) / dpr }; },
+    fire: function (p) { fireOnDummy(p); },
     get player() { return player; }, get dummy() { return dummy; }, get paused() { return paused; }, UI: UI, reset: makeScene };
 
   requestAnimationFrame(frame);
