@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 - Fix for old cached files
+- Script and sprite files now load with the version number attached, so a browser that saw an
+  older version can't mix old and new files (that caused an "addEventListener" error on Pages).
+
 ## 0.2.1 - Fire presets on the dummy
 - "Fire on dummy" buttons (Light, Heavy, Kill) at the top of the Tune panel, so you can trigger
   any hit, including the kill, whenever you want. Moved up from stage 4 at Joe's request.

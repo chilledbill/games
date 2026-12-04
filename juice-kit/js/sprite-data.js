@@ -14,7 +14,7 @@
    ===================================================================== */
 var SPRITE_DATA = {
   player: {
-    image: 'sprites/player.png',
+    image: 'sprites/player.png?v=' + window.JUICE_KIT_VERSION,
     frameW: 40, frameH: 40,
     originX: 20, originY: 35,
     anims: {
@@ -27,7 +27,7 @@ var SPRITE_DATA = {
     }
   },
   dummy: {
-    image: 'sprites/dummy.png',
+    image: 'sprites/dummy.png?v=' + window.JUICE_KIT_VERSION,
     frameW: 32, frameH: 32,
     originX: 16, originY: 30,
     anims: {
