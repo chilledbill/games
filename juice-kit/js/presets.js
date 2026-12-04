@@ -4,7 +4,7 @@
    A preset is a recipe for how one kind of hit feels.
    Every effect has:
      on        true/false switch
-     strength  multiplier (1 = as designed, 0.5 = half, 2 = double)
+     strength  multiplier (1 = as designed, 0.5 = half, 2 = double, slider goes to 5)
    plus its own numbers. Times are in seconds, distances in pixels
    (world pixels, the same size as one sprite pixel).
 

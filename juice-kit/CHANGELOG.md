@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.7 - Bigger slider range
+- Strength sliders now go from 0 to 5 (was 0 to 2). The left half of each slider still covers 0 to 1
+  in fine steps; the right half covers 1 to 5.
+- The number next to each slider is now a box: tap it and type any value from 0 to 10.
+- Squash effects are capped so very high strengths can't flip a sprite inside out.
+
 ## 0.2.6 - Compare view (Joe's idea)
 - Compare button in the top bar: off / defaults / no juice. Turns on a second copy of the room that
   gets your exact moves and hits at the same time, but with the original presets.js numbers or

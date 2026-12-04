@@ -115,6 +115,7 @@ function createJuice() {
 
   function popScale(j, amount) {
     // squash wide and short, then the spring bounces it back to normal
+    amount = Math.min(amount, 0.85);   // never squash flat or inside out, even at high strength
     j.scaleX = 1 + amount;
     j.scaleY = 1 - amount;
     j.svx = 0; j.svy = 0;
@@ -132,7 +133,7 @@ function createJuice() {
     // Wind-up: crouch (squash) and lean away from the swing.
     var ant = J.amount(p, 'anticipation');
     if (ant > 0) {
-      var s = p.anticipation.squash * ant;
+      var s = Math.min(0.85, p.anticipation.squash * ant);
       j.targetX = 1 + s; j.targetY = 1 - s;
       push(actor, -dirX, -dirY, p.anticipation.pullBack * ant);
     }
@@ -141,7 +142,7 @@ function createJuice() {
     // Swing happens when the wind-up is over.
     scheduled.push({ at: t.windup, fn: function () {
       j.targetX = 1; j.targetY = 1;
-      if (ant > 0) { j.scaleX = 1 - p.anticipation.squash * ant; j.scaleY = 1 + p.anticipation.squash * ant; }
+      if (ant > 0) { var s2 = Math.min(0.85, p.anticipation.squash * ant); j.scaleX = 1 - s2; j.scaleY = 1 + s2; }
       var lunge = J.amount(p, 'lunge');
       if (lunge > 0) push(actor, dirX, dirY, p.lunge.distance * lunge);
       emit('swing', info);
