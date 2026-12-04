@@ -51,9 +51,24 @@ var Juice = (function () {
   J.amount = function (preset, effect) {
     if (!J.enabled || !preset) return 0;
     var e = preset[effect];
-    if (!e || !e.on) return 0;
+    if (!e) return 0;
+    if (iso.count > 0) {
+      // isolate mode: ONLY the ticked effects play (even if their switch is off)
+      if (!iso.set[effect]) return 0;
+    } else if (!e.on) return 0;
     return e.strength == null ? 1 : e.strength;
   };
+
+  // ISOLATE: tick a few effects to judge them on their own, in every preset,
+  // without touching their on/off switches. Never saved in exports.
+  var iso = { set: {}, count: 0 };
+  J.setIsolated = function (effect, on) {
+    if (!!iso.set[effect] === !!on) return;
+    if (on) { iso.set[effect] = true; iso.count++; } else { delete iso.set[effect]; iso.count--; }
+  };
+  J.isIsolated = function (effect) { return !!iso.set[effect]; };
+  J.isolateCount = function () { return iso.count; };
+  J.clearIsolate = function () { iso.set = {}; iso.count = 0; };
 
   J.preset = function (name) {
     var p = J.presets && J.presets[name];

@@ -10,9 +10,7 @@
    game unless you want the panel there too.
    ===================================================================== */
 var TuningUI = (function () {
-  var T = { open: false, preset: 'light', width: 300, onFire: null };  // onFire(name): set by the game
-  // Solo: hear/see ONE effect alone. Remembers the switches so un-solo puts them back.
-  var solo = {};   // preset name -> { key, saved: { effect: on } }
+  var T = { open: false, preset: 'light', width: 320, onFire: null, view: 'tune' };  // onFire(name): set by the game
 
   // Plain-language names, grouped by the moment they happen in.
   var GROUPS = [
@@ -25,7 +23,7 @@ var TuningUI = (function () {
                                   sparks: 'Sparks', numbers: 'Damage numbers', debris: 'Debris', floorMarks: 'Floor marks' } }
   ];
 
-  var panel, body, tabs, toggleBtn;
+  var panel, body, tabs, toggleBtn, note, ioBtn;
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -63,16 +61,22 @@ var TuningUI = (function () {
     });
     panel.appendChild(fire);
 
-    panel.appendChild(el('div', 'tune-note', 'Drag a slider, then hit the dummy. 1 = as designed, 0 = none, 2 = double.'));
+    note = el('div', 'tune-note');
+    panel.appendChild(note);
     body = el('div', 'tune-body');
     panel.appendChild(body);
 
     var foot = el('div', 'tune-foot');
-    var r1 = el('button', '', 'Reset this preset');
-    r1.addEventListener('click', function () { delete solo[T.preset]; resetPreset(T.preset); render(); });
+    var r1 = el('button', '', 'Reset preset');
+    r1.addEventListener('click', function () { resetPreset(T.preset); render(); });
     var r2 = el('button', '', 'Reset all');
-    r2.addEventListener('click', function () { solo = {}; Object.keys(Juice.presets).forEach(resetPreset); render(); });
-    foot.appendChild(r1); foot.appendChild(r2);
+    r2.addEventListener('click', function () {
+      Object.keys(Juice.presets).forEach(resetPreset);
+      render();
+    });
+    ioBtn = el('button', 'tune-io-btn', 'Export / Import');
+    ioBtn.addEventListener('click', function () { T.view = T.view === 'io' ? 'tune' : 'io'; render(); });
+    foot.appendChild(r1); foot.appendChild(r2); foot.appendChild(ioBtn);
     panel.appendChild(foot);
 
     document.body.appendChild(panel);
@@ -93,27 +97,9 @@ var TuningUI = (function () {
     return Object.keys(p).filter(function (k) { return p[k] && typeof p[k] === 'object' && 'on' in p[k]; });
   }
 
-  function unsolo(name) {
-    var s = solo[name];
-    if (!s) return;
-    Object.keys(s.saved).forEach(function (k) { Juice.presets[name][k].on = s.saved[k]; });
-    delete solo[name];
-  }
-
-  T.toggleSolo = function (name, key) {
-    var was = solo[name] && solo[name].key;
-    unsolo(name);
-    if (was === key) { render(); return; }
-    var saved = {}, p = Juice.presets[name];
-    effectKeys(name).forEach(function (k) { saved[k] = p[k].on; p[k].on = (k === key); });
-    solo[name] = { key: key, saved: saved };
-    render();
-  };
-
   function isChanged(name, key) {
     var d = JUICE_DEFAULT_PRESETS[name][key], l = Juice.presets[name][key];
-    var on = solo[name] ? solo[name].saved[key] : l.on;   // ignore solo's temporary switches
-    return d.on !== on || d.strength !== l.strength;
+    return d.on !== l.on || d.strength !== l.strength;
   }
 
   function render() {
@@ -122,10 +108,21 @@ var TuningUI = (function () {
       b.classList.toggle('active', b.dataset.preset === T.preset);
     });
     body.innerHTML = '';
-    if (solo[T.preset]) {
-      var banner = el('div', 'tune-solo-banner', 'Solo: only one effect is on. Tap S again to bring the others back.');
+    ioBtn.classList.toggle('on', T.view === 'io');
+    if (T.view === 'io') { renderIO(); return; }
+    note.textContent = 'On: the switch. Iso: tick one or more to hear and see ONLY those, on every kind of hit. Strength 1 = as designed, 0 = none, 2 = double.';
+    var isoN = Juice.isolateCount();
+    if (isoN > 0) {
+      var banner = el('div', 'tune-iso-banner');
+      banner.appendChild(el('span', '', 'Isolating ' + isoN + ' effect' + (isoN > 1 ? 's' : '') + '. Everything else is muted on every hit.'));
+      var clr = el('button', '', 'Clear');
+      clr.addEventListener('click', function () { Juice.clearIsolate(); render(); });
+      banner.appendChild(clr);
       body.appendChild(banner);
     }
+    var hdr = el('div', 'tune-row tune-hdr');
+    ['On', 'Effect', 'Strength', '', 'Iso'].forEach(function (t) { hdr.appendChild(el('span', '', t)); });
+    body.appendChild(hdr);
     GROUPS.forEach(function (g) {
       var keys = Object.keys(g.items).filter(function (k) { return p[k]; });
       if (!keys.length) return;
@@ -142,28 +139,85 @@ var TuningUI = (function () {
     var sl = el('input'); sl.type = 'range'; sl.min = 0; sl.max = 2; sl.step = 0.05; sl.value = fx.strength;
     var val = el('span', 'tune-val', fx.strength.toFixed(2));
     function mark() {
-      r.classList.toggle('off', !fx.on);
+      var isoN = Juice.isolateCount();
+      r.classList.toggle('off', isoN ? !Juice.isIsolated(key) : !fx.on);
+      r.classList.toggle('isolated', Juice.isIsolated(key));
       r.classList.toggle('changed', isChanged(name, key));
     }
-    cb.addEventListener('change', function () {
-      fx.on = cb.checked;
-      if (solo[name]) { delete solo[name]; render(); return; }   // a manual switch ends solo, keeping what you set
-      mark();
-    });
+    cb.addEventListener('change', function () { fx.on = cb.checked; mark(); });
     sl.addEventListener('input', function () {
       fx.strength = Math.round(parseFloat(sl.value) * 100) / 100;
       val.textContent = fx.strength.toFixed(2); mark();
     });
     // a tap on the label text should not toggle the switch by accident
     txt.addEventListener('click', function (e) { e.preventDefault(); });
-    var so = el('button', 'tune-solo', 'S');
-    so.title = 'Solo: turn every other effect off';
-    if (solo[name] && solo[name].key === key) so.classList.add('on');
-    so.addEventListener('click', function (e) { e.preventDefault(); T.toggleSolo(name, key); });
-    r.appendChild(cb); r.appendChild(txt); r.appendChild(sl); r.appendChild(val); r.appendChild(so);
+    var iso = el('input', 'tune-iso'); iso.type = 'checkbox';
+    iso.title = 'Isolate: only ticked effects play';
+    iso.checked = Juice.isIsolated(key);
+    iso.addEventListener('click', function (e) { e.stopPropagation(); });
+    iso.addEventListener('change', function () { Juice.setIsolated(key, iso.checked); render(); });
+    var isoWrap = el('span', 'tune-iso-wrap'); isoWrap.appendChild(iso);
+    isoWrap.addEventListener('click', function (e) { e.preventDefault(); if (e.target !== iso) iso.click(); });
+    r.appendChild(cb); r.appendChild(txt); r.appendChild(sl); r.appendChild(val); r.appendChild(isoWrap);
     mark();
     return r;
   }
+
+  // ---- Export / Import view ---------------------------------------------
+  function renderIO() {
+    var label = Juice.presets[T.preset].label || T.preset;
+    note.textContent = 'Save your numbers so you can load them again later, or move them into a game.';
+    var status = el('div', 'io-status');
+    function say(msg, ok) { status.textContent = msg; status.className = 'io-status ' + (ok ? 'ok' : 'bad'); }
+    function section(title, text) {
+      body.appendChild(el('div', 'tune-group', title));
+      if (text) body.appendChild(el('div', 'io-text', text));
+    }
+    function btn(text, fn) { var b = el('button', 'io-btn', text); b.addEventListener('click', fn); body.appendChild(b); return b; }
+
+    section('Export', 'All presets (Light, Heavy, Kill) and the juice switch.');
+    btn('Save settings file', function () {
+      var ok = JuiceIO.download(JuiceIO.exportAll(), JuiceIO.fileName());
+      say(ok ? 'Saved. Look in your Downloads folder.' : 'This page can\'t save files here. Use "Copy all settings" instead.', ok);
+    });
+    btn('Copy all settings', function () {
+      JuiceIO.copy(JuiceIO.exportAll()).then(function (ok) {
+        say(ok ? 'Copied. Paste it into a note or message to keep it.' : 'Couldn\'t copy. Select the text below and copy it by hand.', ok);
+        if (!ok) box.value = JuiceIO.exportAll();
+      });
+    });
+    btn('Copy ' + label + ' preset as code', function () {
+      var code = JuiceIO.presetAsCode(T.preset);
+      JuiceIO.copy(code).then(function (ok) {
+        say(ok ? 'Copied the ' + label + ' preset as code. Paste it at the bottom of js/presets.js to make it the default.' :
+                 'Couldn\'t copy. Select the text below and copy it by hand.', ok);
+        if (!ok) box.value = code;
+      });
+    });
+
+    section('Import', 'Loads a settings file or pasted settings. Replaces the current numbers.');
+    var file = el('input'); file.type = 'file'; file.accept = '.json,application/json,text/plain'; file.style.display = 'none';
+    file.addEventListener('change', function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () { var r = JuiceIO.importText(rd.result); say(r.message, r.ok); if (r.ok) T.refresh(); };
+      rd.onerror = function () { say('Couldn\'t read that file.', false); };
+      rd.readAsText(f);
+      file.value = '';
+    });
+    body.appendChild(file);
+    btn('Load settings file', function () { file.click(); });
+    var box = el('textarea', 'io-box');
+    box.placeholder = 'Or paste settings (or a preset copied as code) here';
+    box.rows = 5;
+    body.appendChild(box);
+    btn('Import pasted text', function () { var r = JuiceIO.importText(box.value); say(r.message, r.ok); if (r.ok) T.refresh(); });
+    body.appendChild(status);
+  }
+
+  // Redraw after something outside the panel changed the presets (import).
+  T.refresh = function () { if (T.onImport) T.onImport(); };
 
   T.setOpen = function (open) {
     T.open = open;
