@@ -17,7 +17,7 @@
 var JUICE_GUIDE = {
   intro: [
     '"Juice" is all the small extra feedback that makes a hit feel like it really landed: a tiny freeze, a flash, a shake, a sound. None of it changes the rules of the game. It only changes how the hit feels.',
-    'Each effect below has a switch (on or off) and a strength slider in the Tune panel. Strength 1 is the number in js/presets.js, 0 is none, and 2 is double. The numbers listed under each effect are the ones you can change in js/presets.js, or by exporting, editing and importing.',
+    'Each effect below has a switch (on or off) and a strength slider in the Tune panel. Strength 1 is the number in js/presets.js, 0 is none, 2 is double and the slider goes up to 5. Tap the number next to a slider to type any value up to 10. The left half of each slider covers 0 to 1 in fine steps; the right half covers 1 to 5. The numbers listed under each effect are the ones you can change in js/presets.js, or by exporting, editing and importing.',
     'A good way to learn them: open Tune, tick Iso on one effect so only it plays, then use Fire on dummy and the Speed button to watch it slowly.'
   ],
 

@@ -5,7 +5,9 @@
    felt on the very next hit. "Reset" puts back the numbers from
    js/presets.js (JUICE_DEFAULT_PRESETS).
 
-   Strength: 0 = nothing, 1 = as designed, 2 = double.
+   Strength: 0 = nothing, 1 = as designed, up to 5 on the slider
+   (type any number up to 10 in the box). The slider is finer near 1:
+   its left half covers 0 to 1, its right half 1 to 5.
    This file is only the panel. It doesn't need to be copied into a
    game unless you want the panel there too.
    ===================================================================== */
@@ -97,6 +99,21 @@ var TuningUI = (function () {
     return Object.keys(p).filter(function (k) { return p[k] && typeof p[k] === 'object' && 'on' in p[k]; });
   }
 
+  // Slider position (0..1000) <-> strength. Left half = 0..1 in fine steps,
+  // right half = 1..5 curving upward, so 1 to 2 still has plenty of room.
+  var SLIDER_MAX = 5, MAX_TYPED = 10;
+  function fromSlider(p) {
+    var t = p / 1000, v;
+    if (t <= 0.5) v = t * 2;
+    else v = 1 + (SLIDER_MAX - 1) * Math.pow((t - 0.5) / 0.5, 1.6);
+    return Math.round(v * 100) / 100;
+  }
+  function toSlider(v) {
+    if (v <= 1) return Math.round(v * 500);
+    var t = 0.5 + 0.5 * Math.pow(Math.min(1, (v - 1) / (SLIDER_MAX - 1)), 1 / 1.6);
+    return Math.round(t * 1000);
+  }
+
   function isChanged(name, key) {
     var d = JUICE_DEFAULT_PRESETS[name][key], l = Juice.presets[name][key];
     return d.on !== l.on || d.strength !== l.strength;
@@ -110,7 +127,7 @@ var TuningUI = (function () {
     body.innerHTML = '';
     ioBtn.classList.toggle('on', T.view === 'io');
     if (T.view === 'io') { renderIO(); return; }
-    note.textContent = 'On: the switch. Iso: tick one or more to hear and see ONLY those, on every kind of hit. Strength 1 = as designed, 0 = none, 2 = double. Tap an effect\'s name to read what it does, or ';
+    note.textContent = 'On: the switch. Iso: tick one or more to hear and see ONLY those, on every kind of hit. Strength: 1 = as designed, 0 = none, 5 = five times. Tap the number to type any value up to 10. Tap an effect\'s name to read what it does, or ';
     var gl = el('a', 'tune-guide-link', 'open the full guide');
     gl.href = 'guide.html'; gl.target = '_blank'; gl.rel = 'noopener';
     note.appendChild(gl); note.appendChild(document.createTextNode('.'));
@@ -142,8 +159,9 @@ var TuningUI = (function () {
     var txt = el('a', 'tune-label', label);
     txt.href = 'guide.html#' + key; txt.target = '_blank'; txt.rel = 'noopener';
     txt.title = 'What does this do?';
-    var sl = el('input'); sl.type = 'range'; sl.min = 0; sl.max = 2; sl.step = 0.05; sl.value = fx.strength;
-    var val = el('span', 'tune-val', fx.strength.toFixed(2));
+    var sl = el('input'); sl.type = 'range'; sl.min = 0; sl.max = 1000; sl.step = 1; sl.value = toSlider(fx.strength);
+    var val = el('input', 'tune-val'); val.type = 'number'; val.min = 0; val.max = MAX_TYPED; val.step = 0.05;
+    val.inputMode = 'decimal'; val.value = fx.strength.toFixed(2);
     function mark() {
       var isoN = Juice.isolateCount();
       r.classList.toggle('off', isoN ? !Juice.isIsolated(key) : !fx.on);
@@ -152,9 +170,16 @@ var TuningUI = (function () {
     }
     cb.addEventListener('change', function () { fx.on = cb.checked; mark(); });
     sl.addEventListener('input', function () {
-      fx.strength = Math.round(parseFloat(sl.value) * 100) / 100;
-      val.textContent = fx.strength.toFixed(2); mark();
+      fx.strength = fromSlider(parseFloat(sl.value));
+      val.value = fx.strength.toFixed(2); mark();
     });
+    val.addEventListener('change', function () {
+      var v = parseFloat(val.value);
+      if (isNaN(v)) v = fx.strength;
+      fx.strength = Math.round(Math.max(0, Math.min(MAX_TYPED, v)) * 100) / 100;
+      val.value = fx.strength.toFixed(2); sl.value = toSlider(fx.strength); mark();
+    });
+    val.addEventListener('focus', function () { val.select(); });
     var iso = el('input', 'tune-iso'); iso.type = 'checkbox';
     iso.title = 'Isolate: only ticked effects play';
     iso.checked = Juice.isIsolated(key);

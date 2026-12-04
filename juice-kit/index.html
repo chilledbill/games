@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Juice Kit - hit feel lab</title>
-<script>window.JUICE_KIT_VERSION = '0.2.6';</script>
-<script src="js/errors.js?v=0.2.6"></script>
+<script>window.JUICE_KIT_VERSION = '0.2.7';</script>
+<script src="js/errors.js?v=0.2.7"></script>
 <style>
   html, body { margin: 0; height: 100%; background: #0f0f18; overflow: hidden; }
   body { font: 13px system-ui, sans-serif; color: #e8ebf5; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -55,7 +55,7 @@
   .tune-note { color: #8a92aa; font-size: 12px; padding: 0 12px 6px; }
   .tune-body { flex: 1; overflow-y: auto; padding: 0 12px 8px; -webkit-overflow-scrolling: touch; }
   .tune-group { color: #6ee7b7; font-size: 11px; font-weight: 700; margin: 10px 0 2px; text-transform: uppercase; letter-spacing: 1px; }
-  .tune-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 84px 32px 30px; align-items: center; gap: 6px; min-height: 34px; }
+  .tune-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 84px 42px 30px; align-items: center; gap: 6px; min-height: 34px; }
   .tune-hdr { min-height: 22px; color: #8a92aa; font-size: 11px; position: sticky; top: 0; background: rgba(22,24,36,.97); z-index: 1; }
   .tune-hdr span:last-child { text-align: center; color: #ffd36b; }
   .tune-iso-wrap { display: flex; justify-content: center; align-items: center; height: 100%; cursor: pointer; }
@@ -75,7 +75,9 @@
   .tune-row input[type=range] { width: 100%; margin: 0; accent-color: #8b97d6; }
   .tune-label { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; text-decoration: underline dotted #5b6280; text-underline-offset: 3px; }
   .tune-guide-link { color: #6ee7b7; }
-  .tune-val { font: 12px monospace; color: #c7cce0; text-align: right; }
+  .tune-val { font: 12px monospace; color: #c7cce0; text-align: right; width: 100%; box-sizing: border-box; padding: 3px 2px;
+              background: #12141f; border: 1px solid #2e3350; border-radius: 4px; -moz-appearance: textfield; user-select: text; -webkit-user-select: text; }
+  .tune-val::-webkit-outer-spin-button, .tune-val::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .tune-row.off .tune-label, .tune-row.off .tune-val { color: #5b6280; text-decoration: line-through; }
   .tune-row.changed .tune-val { color: #ffd36b; }
   .tune-foot { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid #2e3350; }
