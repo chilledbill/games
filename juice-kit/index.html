@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Juice Kit - hit feel lab</title>
+<script>window.JUICE_KIT_VERSION = '0.1.0';</script>
+<script src="js/errors.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; background: #0f0f18; overflow: hidden; }
+  body { font: 13px system-ui, sans-serif; color: #e8ebf5; user-select: none; -webkit-user-select: none; touch-action: none; }
+  canvas { display: block; position: fixed; inset: 0; cursor: crosshair; }
+  #top { position: fixed; top: 8px; left: 8px; right: 8px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
+  #top .title { font-weight: 700; letter-spacing: .5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #top .title span { color: #8a92aa; font-weight: 400; margin-left: 6px; }
+  #top .grow { flex: 1; }
+  button { white-space: nowrap; pointer-events: auto; font: 600 13px system-ui, sans-serif; color: #e8ebf5; background: #2a2f44;
+           border: 1px solid #454c6b; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  button:hover { background: #343a54; }
+  button.on { background: #1f6f5c; border-color: #3fbf9c; }
+  button.off { background: #6b2430; border-color: #c94a5c; }
+  #help { position: fixed; bottom: 8px; left: 0; right: 0; text-align: center; color: #8a92aa; font-size: 12px; pointer-events: none; }
+  #paused { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: none;
+            font: 700 28px system-ui, sans-serif; letter-spacing: 4px; color: #fff; text-shadow: 0 2px 0 #000; }
+  #btn-attack { display: none; position: fixed; right: 24px; bottom: 40px; width: 84px; height: 84px; border-radius: 50%;
+                font-size: 14px; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.35); }
+  body.touch #btn-attack { display: block; }
+  body.touch .keys { display: none; }
+  body:not(.touch) .touchhelp { display: none; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="top">
+  <div class="title">JUICE KIT<span id="version"></span><span>Stage 1: light hit</span></div>
+  <div class="grow"></div>
+  <button id="btn-juice" class="on">Juice: ON</button>
+  <button id="btn-pause">Pause</button>
+</div>
+<div id="paused">PAUSED</div>
+<button id="btn-attack">ATTACK</button>
+<div id="help">
+  <span class="keys">Move: WASD / arrows &nbsp;·&nbsp; Attack: J, Space or left click (mouse aims) &nbsp;·&nbsp; Juice on/off: O &nbsp;·&nbsp; Pause: P / Esc &nbsp;·&nbsp; Controller: stick + A/X, Start, Back</span>
+  <span class="touchhelp">Drag on the left side to move · tap ATTACK</span>
+</div>
+
+<!-- Order matters: data first, then the kit, then input, then the demo. -->
+<script src="js/presets.js"></script>      <!-- preset numbers -->
+<script src="js/sprite-data.js"></script>  <!-- which image, which frames -->
+<script src="js/juice-core.js"></script>   <!-- timing effects (no drawing) -->
+<script src="js/juice-audio.js"></script>  <!-- sound + rumble -->
+<script src="js/sprites.js"></script>      <!-- sprite drawing -->
+<script src="js/juice-draw2d.js"></script> <!-- 2D effects drawing -->
+<script src="js/input.js"></script>        <!-- keyboard, mouse, controller, touch -->
+<script src="js/demo.js"></script>         <!-- the test room -->
+</body>
+</html>
