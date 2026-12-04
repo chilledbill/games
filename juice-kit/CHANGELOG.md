@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.6 - Compare view (Joe's idea)
+- Compare button in the top bar: off / defaults / no juice. Turns on a second copy of the room that
+  gets your exact moves and hits at the same time, but with the original presets.js numbers or
+  with no juice at all. Your tuning is labelled YOUR TUNING; the copy is labelled DEFAULTS or NO JUICE.
+- Phone held upright: the two rooms stack top and bottom. Wider screens: whichever of stacked or
+  side by side makes the rooms bigger.
+- Only your room makes sound and controller rumble, so you don't hear everything twice.
+- Under the hood: Juice.create() and Juice2D.create() make extra independent copies of the kit.
+
 ## 0.2.5 - Effect guide
 - New guide.html page explaining every juice effect in plain language: what it does, why it feels
   good, what the strength slider changes, what each number means (with the current Light / Heavy /

@@ -13,7 +13,8 @@
    For debris colours, pass info.debrisColors: ['#hex', ...] to Juice.hit.
    A 3D game would replace this file and keep juice-core.js.
    ===================================================================== */
-var Juice2D = (function () {
+// Juice2D.create(otherJuice) makes a drawer for another Juice copy (compare view).
+function createJuice2D(Juice) {
   var D = {};
   var fx = [];   // live effects
   var MAX_MARKS = 40, MAX_DEBRIS = 160;
@@ -315,5 +316,7 @@ var Juice2D = (function () {
   }
 
   D.count = function () { return fx.length; };
+  D.create = createJuice2D;
   return D;
-})();
+}
+var Juice2D = createJuice2D(Juice);

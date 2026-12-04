@@ -17,7 +17,8 @@
      actor.juice         { scaleX, scaleY, offsetX, offsetY, flash, flashColor }
      Juice.takeMove(actor) -> { x, y }  push this frame (lunge / knockback)
    ===================================================================== */
-var Juice = (function () {
+// Juice.create() makes another independent copy (used by the compare view).
+function createJuice() {
   var J = {
     enabled: true,          // the big on/off compare switch
     presets: null,
@@ -309,5 +310,7 @@ var Juice = (function () {
     return Math.sin(t * 1.7 + ch * 13.1) * 0.5 + Math.sin(t * 2.9 + ch * 7.3) * 0.3 + Math.sin(t * 5.3 + ch * 3.7) * 0.2;
   }
 
+  J.create = createJuice;
   return J;
-})();
+}
+var Juice = createJuice();
