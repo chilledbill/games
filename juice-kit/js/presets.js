@@ -31,6 +31,7 @@ var JUICE_DEFAULT_PRESETS = {
 
     // --- IMPACT --------------------------------------------------------
     hitStop:  { on: true, strength: 1, time: 0.07 },           // whole game freezes
+    slowMo:   { on: false, strength: 1, speed: 0.45, time: 0.2 }, // off by default: brief slow-down after the freeze
     flash:    { on: true, strength: 1, time: 0.08 },           // victim turns white
     burst:    { on: true, strength: 1, size: 20, life: 0.13 }, // white star at contact point
     shake:    { on: true, strength: 1, amount: 0.32 },         // 0..1 "trauma"
@@ -59,6 +60,7 @@ var JUICE_DEFAULT_PRESETS = {
     whoosh:   { on: true, strength: 1, volume: 0.5, pitch: 0.75 },
 
     hitStop:  { on: true, strength: 1, time: 0.13 },
+    slowMo:   { on: false, strength: 1, speed: 0.35, time: 0.3 },
     flash:    { on: true, strength: 1, time: 0.12 },
     burst:    { on: true, strength: 1, size: 32, life: 0.18 },
     shake:    { on: true, strength: 1, amount: 0.55 },
