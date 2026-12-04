@@ -26,21 +26,257 @@
 
   var canvas = document.getElementById('game');
   var ctx = canvas.getContext('2d');
-  var W = 0, H = 0, dpr = 1, scale = 1;
+  var W = 0, H = 0, dpr = 1;
   var paused = false;
   // Debug slow motion: slows EVERYTHING (game, juice, shake) so you can study a hit.
   var SPEEDS = [1, 0.5, 0.25, 0.1], speedIndex = 0, stepFrames = 0;
-  var player, dummy;
 
-  function makeScene() {
-    Juice.reset();
-    player = { name: 'player', x: 92, y: 82, facing: 1, anim: 'idle', animT: 0, attack: null, queued: null };
-    dummy = { name: 'dummy', x: 168, y: 80, homeX: 168, homeY: 80, anim: 'idle', animT: 0, hp: DUMMY_HP, dead: false, deadT: 0 };
-    Juice.actor(player); Juice.actor(dummy);
+  // =====================================================================
+  // A WORLD is one copy of the test room with its own Juice. Normally there
+  // is one. The compare view adds a second that gets the exact same moves
+  // and hits, but uses different juice (the defaults, or none at all).
+  // =====================================================================
+  function makeWorld(juice, fx2d, label) {
+    var w = { juice: juice, fx: fx2d, label: label, view: { x: 0, y: 0, w: 1, h: 1, scale: 1 } };
+    var player, dummy, seed;
+
+    // same seed in both worlds -> same damage numbers in the same order
+    function rand() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+
+    w.reset = function () {
+      juice.reset();
+      seed = 12345;
+      w.player = player = { name: 'player', x: 92, y: 82, facing: 1, anim: 'idle', animT: 0, attack: null, queued: null };
+      w.dummy = dummy = { name: 'dummy', x: 168, y: 80, homeX: 168, homeY: 80, anim: 'idle', animT: 0, hp: DUMMY_HP, dead: false, deadT: 0 };
+      juice.actor(player); juice.actor(dummy);
+    };
+    w.reset();
+
+    function startAttack(preset, d) {
+      var timing = juice.attack(preset, player, d.x, d.y);
+      player.attack = { preset: preset, t: 0, dirX: d.x, dirY: d.y, timing: timing, hit: [] };
+      if (Math.abs(d.x) > 0.15) player.facing = d.x > 0 ? 1 : -1;
+    }
+
+    // input: { moveX, moveY, pressed: { light, heavy }, aim: {x,y} }
+    w.update = function (realDt, input) {
+      var dt = juice.update(realDt);    // the ONE juice update per frame
+      var a = player.attack;
+      if (a) {
+        a.t += dt;
+        if (attackPhase(a) === 'active') checkHit(a);
+        var cancelAt = a.timing.windup + a.timing.active + a.timing.recovery * 0.5;
+        if (a.t >= a.timing.total || (player.queued && a.t >= cancelAt)) {
+          player.attack = null;   // a queued attack may cancel the second half of recovery (combo)
+          if (player.queued) { var q = player.queued; player.queued = null; startAttack(q, input.aim); }
+        }
+      }
+      ['light', 'heavy'].forEach(function (name) {
+        if (input.pressed[name]) {
+          if (!player.attack) startAttack(name, input.aim); else player.queued = name;
+        }
+      });
+      var speed = PLAYER_SPEED;
+      a = player.attack;
+      if (a) {
+        var ph = attackPhase(a);
+        speed *= ph === 'windup' ? 0.2 : ph === 'active' ? 0 : 0.35;
+      }
+      player.x += input.moveX * speed * dt;
+      player.y += input.moveY * speed * dt;
+      var m = juice.takeMove(player);
+      player.x += m.x; player.y += m.y;
+      clampToArena(player);
+      if (!player.attack && Math.abs(input.moveX) > 0.1) player.facing = input.moveX > 0 ? 1 : -1;
+      var anim = player.attack ? 'attack' : (input.moveX || input.moveY) ? 'run' : 'idle';
+      if (anim !== player.anim) { player.anim = anim; player.animT = 0; }
+      player.animT += dt;
+      updateDummy(dt);
+    };
+
+    function roll(mv) { return mv.damage[0] + Math.floor(rand() * (mv.damage[1] - mv.damage[0] + 1)); }
+
+    function checkHit(a) {
+      if (dummy.dead || a.hit.indexOf(dummy) >= 0) return;
+      var mv = MOVES[a.preset];
+      var hx = player.x + a.dirX * mv.reach, hy = player.y - 10 + a.dirY * mv.reach;
+      var dx = dummy.x - hx, dy = (dummy.y - 14) - hy;
+      if (dx * dx + dy * dy > Math.pow(mv.radius + DUMMY_RADIUS, 2)) return;
+      a.hit.push(dummy);
+      var damage = roll(mv);
+      dummy.hp -= damage;
+      var lethal = dummy.hp <= 0;
+      // ONE juice call per hit: the kill preset replaces light/heavy on the final blow
+      juice.hit(lethal ? 'kill' : a.preset, {
+        attacker: player, victim: dummy, damage: damage,
+        x: dummy.x - a.dirX * 6, y: dummy.y - 14 - a.dirY * 4,
+        dirX: a.dirX, dirY: a.dirY, debrisColors: DUMMY_DEBRIS
+      });
+      if (lethal) { dummy.dead = true; dummy.deadT = 0; dummy.anim = 'death'; dummy.animT = 0; }
+      else { dummy.anim = 'hurt'; dummy.animT = 0; dummy.hurtFor = a.preset === 'heavy' ? 0.4 : 0.28; }
+    }
+
+    // Debug: fire any preset straight onto the dummy, no swing needed.
+    // Light and heavy test hits don't use up its health; Kill always kills it.
+    w.fire = function (preset) {
+      if (dummy.dead) respawnDummy();
+      var dx = dummy.x - player.x, dy = dummy.y - player.y, l = Math.sqrt(dx * dx + dy * dy) || 1;
+      dx /= l; dy /= l;
+      var mv = MOVES[preset] || MOVES.heavy;
+      var damage = preset === 'kill' ? Math.max(1, dummy.hp) : roll(mv);
+      juice.hit(preset, {
+        attacker: player, victim: dummy, damage: damage,
+        x: dummy.x - dx * 6, y: dummy.y - 14 - dy * 4, dirX: dx, dirY: dy, debrisColors: DUMMY_DEBRIS
+      });
+      if (preset === 'kill') { dummy.hp = 0; dummy.dead = true; dummy.deadT = 0; dummy.anim = 'death'; dummy.animT = 0; }
+      else { dummy.anim = 'hurt'; dummy.animT = 0; dummy.hurtFor = preset === 'heavy' ? 0.4 : 0.28; }
+    };
+
+    function respawnDummy() {
+      dummy.dead = false; dummy.hp = DUMMY_HP;
+      dummy.x = dummy.homeX; dummy.y = dummy.homeY;
+      dummy.anim = 'idle'; dummy.animT = 0;
+      var j = juice.actor(dummy); j.scaleX = 0.5; j.scaleY = 1.5;
+    }
+
+    function updateDummy(dt) {
+      var m = juice.takeMove(dummy);
+      dummy.x += m.x; dummy.y += m.y;
+      dummy.animT += dt;
+      if (dummy.dead) {
+        dummy.deadT += dt;
+        if (dummy.deadT >= RESPAWN_TIME) respawnDummy();   // a new dummy pops up on its spot
+      } else {
+        var k = 1 - Math.exp(-2.5 * dt);                    // slowly slide back to its spot
+        dummy.x += (dummy.homeX - dummy.x) * k; dummy.y += (dummy.homeY - dummy.y) * k;
+        if (dummy.anim === 'hurt' && dummy.animT > dummy.hurtFor) { dummy.anim = 'idle'; dummy.animT = 0; }
+      }
+      clampToArena(dummy);
+    }
+
+    // Is this world between actions? (used to keep the two worlds lined up)
+    w.calm = function () {
+      return !player.attack && juice.hitStopLeft <= 0 && juice.timeScale === 1 && !dummy.dead && dummy.anim === 'idle';
+    };
+
+    function playerFrame() {
+      var def = SPRITE_DATA.player, a = player.attack;
+      if (!a) return { anim: player.anim, frame: Sprites.frame(def, player.anim, player.animT) };
+      var t = a.timing, ph = attackPhase(a);
+      if (ph === 'windup') return { anim: 'windup', frame: Sprites.frame(def, 'windup', a.t, t.windup) };
+      var smearOn = juice.amount(juice.presets[a.preset], 'smear') > 0;
+      if (ph === 'active') return { anim: 'attack', frame: smearOn ? def.anims.attack.smearFrame : 1 };
+      var r = (a.t - t.windup - t.active) / t.recovery;
+      return { anim: 'attack', frame: r < 0.5 ? 1 : 2 };
+    }
+
+    function drawActor(o, def, anim, frame, flip) {
+      var opt = fx2d.spriteOptions(o);
+      opt.flip = flip;
+      Sprites.draw(ctx, def, anim, frame, o.x + opt.offsetX, o.y + opt.offsetY, opt);
+    }
+
+    w.draw = function () {
+      var v = w.view;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(v.x, v.y, v.w, v.h); ctx.clip();
+      ctx.translate(v.x, v.y);
+      fx2d.applyCamera(ctx, ARENA.w / 2, ARENA.h / 2, v.scale, v.w, v.h);
+      drawFloor();
+      fx2d.drawUnder(ctx);
+      if (!dummy.dead) shadow(dummy.x, dummy.y, 7);
+      shadow(player.x, player.y, 8);
+      var list = [
+        { y: dummy.y, f: function () { drawActor(dummy, SPRITE_DATA.dummy, dummy.anim, Sprites.frame(SPRITE_DATA.dummy, dummy.anim, dummy.animT), false); } },
+        { y: player.y, f: function () { var pf = playerFrame(); drawActor(player, SPRITE_DATA.player, pf.anim, pf.frame, player.facing < 0); } }
+      ];
+      list.sort(function (a, b) { return a.y - b.y; }).forEach(function (d) { d.f(); });
+      fx2d.draw(ctx);
+      fx2d.drawTop(ctx);
+      ctx.restore();
+    };
+
+    // screen (CSS pixels) -> this world's room
+    w.screenToWorld = function (sx, sy) {
+      var c = juice.camera, v = w.view, s = v.scale * c.zoom;
+      return { x: (sx * dpr - v.x - v.w / 2) / s + ARENA.w / 2 + c.x, y: (sy * dpr - v.y - v.h / 2) / s + ARENA.h / 2 + c.y };
+    };
+    w.worldToScreen = function (x, y) {
+      var c = juice.camera, v = w.view, s = v.scale * c.zoom;
+      return { x: ((x - ARENA.w / 2 - c.x) * s + v.x + v.w / 2) / dpr, y: ((y - ARENA.h / 2 - c.y) * s + v.y + v.h / 2) / dpr };
+    };
+    return w;
   }
-  makeScene();
+
+  function attackPhase(a) {
+    var t = a.timing;
+    if (a.t < t.windup) return 'windup';
+    if (a.t < t.windup + t.active) return 'active';
+    return 'recovery';
+  }
+
+  function clampToArena(o) {
+    o.x = Math.max(10, Math.min(ARENA.w - 10, o.x));
+    o.y = Math.max(22, Math.min(ARENA.h - 4, o.y));
+  }
 
   // ---------------------------------------------------------------------
+  // The main world uses the real Juice (the one the Tune panel edits).
+  var main = makeWorld(Juice, Juice2D, 'YOUR TUNING');
+
+  // COMPARE: 'off', 'defaults' (the original presets.js numbers) or 'none' (no juice)
+  var COMPARE_MODES = ['off', 'defaults', 'none'];
+  var COMPARE_LABELS = { off: 'Compare: off', defaults: 'Compare: defaults', none: 'Compare: no juice' };
+  var compareMode = 'off', other = null;
+
+  function setCompare(mode) {
+    compareMode = mode;
+    if (mode === 'off') { other = null; }
+    else {
+      var j2 = Juice.create();
+      j2.setPresets(JSON.parse(JSON.stringify(JUICE_DEFAULT_PRESETS)));
+      j2.enabled = mode !== 'none';
+      other = makeWorld(j2, Juice2D.create(j2), mode === 'none' ? 'NO JUICE' : 'DEFAULTS');
+      main.reset();   // start both rooms from the same spot
+    }
+    var b = document.getElementById('btn-compare');
+    b.textContent = COMPARE_LABELS[mode];
+    b.classList.toggle('on', mode !== 'off');
+    layout();
+  }
+
+  // Keep the copy lined up: whenever both rooms are between actions,
+  // snap the copy's player and dummy health to match yours.
+  function syncWorlds() {
+    if (!other || !main.calm() || !other.calm()) return;
+    other.player.x = main.player.x; other.player.y = main.player.y; other.player.facing = main.player.facing;
+    other.dummy.hp = main.dummy.hp;
+  }
+
+  // ---------------------------------------------------------------------
+  // Screen layout. One room fills the screen. With compare on, the two
+  // rooms are stacked (phone held upright) or side by side, whichever
+  // makes them bigger.
+  function layout() {
+    var top = document.getElementById('top').getBoundingClientRect().bottom + 6;
+    var bottom = document.body.classList.contains('touch') && window.innerHeight > window.innerWidth ? 150 : 26;  // keep phone buttons off the lower room
+    var x0 = 0, y0 = Math.round(top * dpr), aw = W, ah = H - y0 - Math.round(bottom * dpr);
+    function fit(w, h) { return Math.min(w / (ARENA.w + 16), h / (ARENA.h + 30)); }
+    if (!other) {
+      // single view: centre the room on the whole screen like before
+      main.view = { x: 0, y: 0, w: W, h: H, scale: Math.min(W / (ARENA.w + 24), H / (ARENA.h + 56)) };
+      return;
+    }
+    var stacked = fit(aw, ah / 2), side = fit(aw / 2, ah);
+    if (stacked >= side) {
+      main.view = { x: x0, y: y0, w: aw, h: Math.floor(ah / 2), scale: stacked };
+      other.view = { x: x0, y: y0 + Math.floor(ah / 2), w: aw, h: ah - Math.floor(ah / 2), scale: stacked };
+    } else {
+      main.view = { x: x0, y: y0, w: Math.floor(aw / 2), h: ah, scale: side };
+      other.view = { x: x0 + Math.floor(aw / 2), y: y0, w: aw - Math.floor(aw / 2), h: ah, scale: side };
+    }
+  }
+
   function resize() {
     dpr = window.devicePixelRatio || 1;
     var cssW = window.innerWidth - (window.JUICE_RIGHT_INSET || 0);   // room for the tuning panel
@@ -48,7 +284,7 @@
     H = canvas.height = Math.round(window.innerHeight * dpr);
     canvas.style.width = cssW + 'px';
     canvas.style.height = window.innerHeight + 'px';
-    scale = Math.min(W / (ARENA.w + 24), H / (ARENA.h + 56));
+    layout();
   }
   window.addEventListener('resize', resize);
   resize();
@@ -56,17 +292,10 @@
   JuiceInput.bindCanvas(canvas);
   JuiceInput.onFirstInput = function () { JuiceAudio.unlock(); };
 
-  // screen (CSS pixels) -> world
-  function screenToWorld(sx, sy) {
-    var c = Juice.camera, s = scale * c.zoom;
-    return { x: (sx * dpr - W / 2) / s + ARENA.w / 2 + c.x, y: (sy * dpr - H / 2) / s + ARENA.h / 2 + c.y };
-  }
-
-  // ---------------------------------------------------------------------
   function aimDirection() {
-    var dx, dy;
+    var player = main.player, dx, dy;
     if (JuiceInput.lastDevice === 'mouse' || JuiceInput.lastDevice === 'keyboard' && JuiceInput.mouseX) {
-      var m = screenToWorld(JuiceInput.mouseX, JuiceInput.mouseY);
+      var m = main.screenToWorld(JuiceInput.mouseX, JuiceInput.mouseY);
       dx = m.x - player.x; dy = m.y - (player.y - 12);
     } else if (JuiceInput.aimX !== null) {
       dx = JuiceInput.aimX; dy = JuiceInput.aimY;
@@ -77,131 +306,7 @@
     return { x: dx / l, y: dy / l };
   }
 
-  function startAttack(preset) {
-    var d = aimDirection();
-    var timing = Juice.attack(preset, player, d.x, d.y);
-    player.attack = { preset: preset, t: 0, dirX: d.x, dirY: d.y, timing: timing, hit: [] };
-    if (Math.abs(d.x) > 0.15) player.facing = d.x > 0 ? 1 : -1;
-  }
-
-  function attackPhase(a) {
-    var t = a.timing;
-    if (a.t < t.windup) return 'windup';
-    if (a.t < t.windup + t.active) return 'active';
-    return 'recovery';
-  }
-
-  function updatePlayer(dt) {
-    var a = player.attack;
-    if (a) {
-      a.t += dt;
-      if (attackPhase(a) === 'active') checkHit(a);
-      var cancelAt = a.timing.windup + a.timing.active + a.timing.recovery * 0.5;
-      if (a.t >= a.timing.total || (player.queued && a.t >= cancelAt)) {
-        player.attack = null;   // a queued attack may cancel the second half of recovery (combo)
-        if (player.queued) { var q = player.queued; player.queued = null; startAttack(q); }
-      }
-    }
-    ['light', 'heavy'].forEach(function (name) {
-      if (JuiceInput.pressed(name)) {
-        if (!player.attack) startAttack(name); else player.queued = name;
-      }
-    });
-    var speed = PLAYER_SPEED;
-    a = player.attack;
-    if (a) {
-      var ph = attackPhase(a);
-      speed *= ph === 'windup' ? 0.2 : ph === 'active' ? 0 : 0.35;
-    }
-    player.x += JuiceInput.moveX * speed * dt;
-    player.y += JuiceInput.moveY * speed * dt;
-    var m = Juice.takeMove(player);
-    player.x += m.x; player.y += m.y;
-    clampToArena(player);
-
-    if (!player.attack && Math.abs(JuiceInput.moveX) > 0.1) player.facing = JuiceInput.moveX > 0 ? 1 : -1;
-
-    var anim = player.attack ? 'attack' : (JuiceInput.moveX || JuiceInput.moveY) ? 'run' : 'idle';
-    if (anim !== player.anim) { player.anim = anim; player.animT = 0; }
-    player.animT += dt;
-  }
-
-  function playerFrame() {
-    var def = SPRITE_DATA.player, a = player.attack;
-    if (!a) return { anim: player.anim, frame: Sprites.frame(def, player.anim, player.animT) };
-    var t = a.timing, ph = attackPhase(a);
-    if (ph === 'windup') return { anim: 'windup', frame: Sprites.frame(def, 'windup', a.t, t.windup) };
-    var smearOn = Juice.amount(Juice.presets[a.preset], 'smear') > 0;
-    if (ph === 'active') return { anim: 'attack', frame: smearOn ? def.anims.attack.smearFrame : 1 };
-    var r = (a.t - t.windup - t.active) / t.recovery;
-    return { anim: 'attack', frame: r < 0.5 ? 1 : 2 };
-  }
-
-  function checkHit(a) {
-    if (dummy.dead || a.hit.indexOf(dummy) >= 0) return;
-    var mv = MOVES[a.preset];
-    var hx = player.x + a.dirX * mv.reach, hy = player.y - 10 + a.dirY * mv.reach;
-    var dx = dummy.x - hx, dy = (dummy.y - 14) - hy;
-    if (dx * dx + dy * dy > Math.pow(mv.radius + DUMMY_RADIUS, 2)) return;
-    a.hit.push(dummy);
-    var damage = mv.damage[0] + Math.floor(Math.random() * (mv.damage[1] - mv.damage[0] + 1));
-    dummy.hp -= damage;
-    var lethal = dummy.hp <= 0;
-    // ONE juice call per hit: the kill preset replaces light/heavy on the final blow
-    Juice.hit(lethal ? 'kill' : a.preset, {
-      attacker: player, victim: dummy, damage: damage,
-      x: dummy.x - a.dirX * 6, y: dummy.y - 14 - a.dirY * 4,
-      dirX: a.dirX, dirY: a.dirY, debrisColors: DUMMY_DEBRIS
-    });
-    if (lethal) { dummy.dead = true; dummy.deadT = 0; dummy.anim = 'death'; dummy.animT = 0; }
-    else { dummy.anim = 'hurt'; dummy.animT = 0; dummy.hurtFor = a.preset === 'heavy' ? 0.4 : 0.28; }
-  }
-
-  // Debug: fire any preset straight onto the dummy, no swing needed.
-  // Light and heavy test hits don't use up its health; Kill always kills it.
-  function fireOnDummy(preset) {
-    if (dummy.dead) respawnDummy();
-    var dx = dummy.x - player.x, dy = dummy.y - player.y, l = Math.sqrt(dx * dx + dy * dy) || 1;
-    dx /= l; dy /= l;
-    var mv = MOVES[preset] || MOVES.heavy;
-    var damage = preset === 'kill' ? Math.max(1, dummy.hp) : mv.damage[0] + Math.floor(Math.random() * (mv.damage[1] - mv.damage[0] + 1));
-    Juice.hit(preset, {
-      attacker: player, victim: dummy, damage: damage,
-      x: dummy.x - dx * 6, y: dummy.y - 14 - dy * 4, dirX: dx, dirY: dy, debrisColors: DUMMY_DEBRIS
-    });
-    if (preset === 'kill') { dummy.hp = 0; dummy.dead = true; dummy.deadT = 0; dummy.anim = 'death'; dummy.animT = 0; }
-    else { dummy.anim = 'hurt'; dummy.animT = 0; dummy.hurtFor = preset === 'heavy' ? 0.4 : 0.28; }
-  }
-
-  function respawnDummy() {
-    dummy.dead = false; dummy.hp = DUMMY_HP;
-    dummy.x = dummy.homeX; dummy.y = dummy.homeY;
-    dummy.anim = 'idle'; dummy.animT = 0;
-    var j = Juice.actor(dummy); j.scaleX = 0.5; j.scaleY = 1.5;
-  }
-
-  function updateDummy(dt) {
-    var m = Juice.takeMove(dummy);
-    dummy.x += m.x; dummy.y += m.y;
-    dummy.animT += dt;
-    if (dummy.dead) {
-      dummy.deadT += dt;
-      if (dummy.deadT >= RESPAWN_TIME) {        // a new dummy pops up on its spot
-        respawnDummy();
-      }
-    } else {
-      // slowly slide back to its spot
-      var k = 1 - Math.exp(-2.5 * dt);
-      dummy.x += (dummy.homeX - dummy.x) * k; dummy.y += (dummy.homeY - dummy.y) * k;
-      if (dummy.anim === 'hurt' && dummy.animT > dummy.hurtFor) { dummy.anim = 'idle'; dummy.animT = 0; }
-    }
-    clampToArena(dummy);
-  }
-
-  function clampToArena(o) {
-    o.x = Math.max(10, Math.min(ARENA.w - 10, o.x));
-    o.y = Math.max(22, Math.min(ARENA.h - 4, o.y));
-  }
+  function fireOnDummy(preset) { main.fire(preset); if (other) other.fire(preset); }
 
   // ---------------------------------------------------------------------
   function drawFloor() {
@@ -227,10 +332,18 @@
     ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.35, 0, 0, Math.PI * 2); ctx.fill();
   }
 
-  function drawActor(o, def, anim, frame, flip) {
-    var opt = Juice2D.spriteOptions(o);
-    opt.flip = flip;
-    Sprites.draw(ctx, def, anim, frame, o.x + opt.offsetX, o.y + opt.offsetY, opt);
+  function drawLabel(w, color) {
+    var v = w.view, fs = Math.round(12 * dpr);
+    ctx.save();
+    ctx.font = 'bold ' + fs + 'px system-ui, sans-serif';
+    var tw = ctx.measureText(w.label).width;
+    var x = v.x + 8 * dpr, y = v.y + 6 * dpr;
+    ctx.fillStyle = 'rgba(10,10,18,0.75)';
+    ctx.fillRect(x, y, tw + 14 * dpr, fs + 10 * dpr);
+    ctx.fillStyle = color;
+    ctx.textBaseline = 'top';
+    ctx.fillText(w.label, x + 7 * dpr, y + 5 * dpr);
+    ctx.restore();
   }
 
   function draw() {
@@ -238,20 +351,16 @@
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#0f0f18';
     ctx.fillRect(0, 0, W, H);
-    ctx.save();
-    Juice2D.applyCamera(ctx, ARENA.w / 2, ARENA.h / 2, scale, W, H);
-    drawFloor();
-    Juice2D.drawUnder(ctx);
-    if (!dummy.dead) shadow(dummy.x, dummy.y, 7);
-    shadow(player.x, player.y, 8);
-    var list = [
-      { y: dummy.y, f: function () { drawActor(dummy, SPRITE_DATA.dummy, dummy.anim, Sprites.frame(SPRITE_DATA.dummy, dummy.anim, dummy.animT), false); } },
-      { y: player.y, f: function () { var pf = playerFrame(); drawActor(player, SPRITE_DATA.player, pf.anim, pf.frame, player.facing < 0); } }
-    ];
-    list.sort(function (a, b) { return a.y - b.y; }).forEach(function (d) { d.f(); });
-    Juice2D.draw(ctx);
-    Juice2D.drawTop(ctx);
-    ctx.restore();
+    main.draw();
+    if (other) {
+      other.draw();
+      drawLabel(main, '#6ee7b7');
+      drawLabel(other, '#ffd36b');
+      var v = other.view;                               // divider line
+      ctx.fillStyle = '#3a4060';
+      if (v.x > main.view.x) ctx.fillRect(v.x - dpr, v.y, 2 * dpr, v.h);
+      else ctx.fillRect(v.x, v.y - dpr, v.w, 2 * dpr);
+    }
 
     // touch joystick
     var ts = JuiceInput.touchStick;
@@ -277,9 +386,10 @@
       else if (paused) realDt = 0;
       else realDt *= SPEEDS[speedIndex];
       if (realDt > 0) {
-        var dt = Juice.update(realDt);    // the ONE juice update per frame
-        updatePlayer(dt);
-        updateDummy(dt);
+        var input = { moveX: JuiceInput.moveX, moveY: JuiceInput.moveY, aim: aimDirection(),
+                      pressed: { light: JuiceInput.pressed('light'), heavy: JuiceInput.pressed('heavy') } };
+        main.update(realDt, input);
+        if (other) { other.update(realDt, input); syncWorlds(); }
       }
       draw();
     } catch (e) {
@@ -305,6 +415,10 @@
     }
   };
   document.getElementById('version').textContent = 'v' + VERSION;
+  document.getElementById('btn-compare').addEventListener('click', function () {
+    setCompare(COMPARE_MODES[(COMPARE_MODES.indexOf(compareMode) + 1) % COMPARE_MODES.length]);
+    this.blur();
+  });
   document.getElementById('btn-speed').addEventListener('click', function () {
     speedIndex = (speedIndex + 1) % SPEEDS.length;
     var sp = SPEEDS[speedIndex];
@@ -320,14 +434,17 @@
   TuningUI.onFire = function (preset) { JuiceAudio.unlock(); fireOnDummy(preset); };
   TuningUI.onImport = function () { UI.setJuice(Juice.enabled); };
   TuningUI.init();
+  layout();
   if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
 
   // handy for testing from the browser console
-  window.Demo = { worldToScreen: function (x, y) { var c = Juice.camera, s = scale * c.zoom; return { x: ((x - ARENA.w / 2 - c.x) * s + W / 2) / dpr, y: ((y - ARENA.h / 2 - c.y) * s + H / 2) / dpr }; },
+  window.Demo = { worldToScreen: function (x, y) { return main.worldToScreen(x, y); },
+    setCompare: setCompare, get other() { return other; }, get main() { return main; },
     fire: function (p) { fireOnDummy(p); },
     get speed() { return SPEEDS[speedIndex]; },
     step: function () { stepFrames++; },
-    get player() { return player; }, get dummy() { return dummy; }, get paused() { return paused; }, UI: UI, reset: makeScene };
+    get player() { return main.player; }, get dummy() { return main.dummy; }, get paused() { return paused; }, UI: UI,
+    reset: function () { main.reset(); if (other) other.reset(); } };
 
   requestAnimationFrame(frame);
 })();
