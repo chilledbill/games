@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juice Kit - effect guide</title>
+<script>window.JUICE_KIT_VERSION = '0.2.5';</script>
+<script src="js/errors.js?v=0.2.5"></script>
+<style>
+  :root { --bg: #0f0f18; --panel: #1b1e2e; --line: #2e3350; --text: #e8ebf5; --dim: #9aa2bb; --accent: #6ee7b7; --gold: #ffd36b; }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 64px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 10px 16px;
+           background: rgba(15,15,24,.96); border-bottom: 1px solid var(--line); }
+  header h1 { flex: 1; margin: 0; font-size: 17px; }
+  header h1 span { color: var(--dim); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  a.btn { color: var(--text); text-decoration: none; background: #2a2f44; border: 1px solid #454c6b; border-radius: 8px; padding: 8px 12px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+  .intro p { color: #c7cce0; margin: 0 0 10px; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 8px; }
+  nav a { color: var(--text); text-decoration: none; font-size: 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; }
+  nav b { width: 100%; color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin-top: 6px; }
+  h2 { margin: 28px 0 4px; font-size: 22px; color: var(--accent); }
+  .moment-text { color: var(--dim); margin: 0 0 12px; }
+  .fx { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 0 0 12px; }
+  .fx:target { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255,211,107,.25); }
+  .fx h3 { margin: 0 0 6px; font-size: 18px; }
+  .fx p { margin: 0 0 8px; }
+  .fx .lbl { color: var(--gold); font-weight: 700; font-size: 13px; margin-right: 4px; }
+  .fx .tip { color: #c7cce0; font-style: italic; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 6px 0 8px; }
+  th, td { text-align: left; padding: 5px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 600; font-size: 12px; }
+  td.num { font-family: monospace; text-align: right; white-space: nowrap; }
+  td code { color: var(--accent); }
+  .uses { color: var(--dim); font-size: 13px; }
+  .warn { background: #3a0d12; border: 1px solid #c94a5c; border-radius: 8px; padding: 8px 12px; margin: 10px 0; }
+  @media (max-width: 520px) { th.desc, td.desc { display: none; } .fx { padding: 12px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Juice effect guide<span id="ver"></span></h1>
+  <a class="btn" href="index.html">Back to the game</a>
+</header>
+<main>
+  <div class="intro" id="intro"></div>
+  <nav id="toc"></nav>
+  <div id="list"></div>
+</main>
+
+<script src="js/presets.js?v=0.2.5"></script>
+<script src="js/guide-data.js?v=0.2.5"></script>
+<script>
+{
+  const G = JUICE_GUIDE, P = JUICE_DEFAULT_PRESETS;
+  const presetNames = Object.keys(P);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  document.getElementById('ver').textContent = 'v' + window.JUICE_KIT_VERSION;
+  document.getElementById('intro').innerHTML = G.intro.map(t => '<p>' + esc(t) + '</p>').join('');
+
+  // every effect used in any preset, in guide order, plus any the guide forgot
+  const used = {};
+  presetNames.forEach(n => Object.keys(P[n]).forEach(k => { if (P[n][k] && typeof P[n][k] === 'object' && 'on' in P[n][k]) used[k] = true; }));
+  const missing = Object.keys(used).filter(k => !G.effects[k]);
+
+  let toc = '', list = '';
+  if (missing.length) list += '<div class="warn">No guide text yet for: ' + esc(missing.join(', ')) + ' (add it to js/guide-data.js)</div>';
+  G.moments.forEach(m => {
+    const keys = Object.keys(G.effects).filter(k => G.effects[k].moment === m.key && used[k]);
+    toc += '<b>' + esc(m.title) + '</b>' + keys.map(k => '<a href="#' + k + '">' + esc(G.effects[k].name) + '</a>').join('');
+    list += '<h2 id="m-' + m.key + '">' + esc(m.title) + '</h2><p class="moment-text">' + esc(m.text) + '</p>';
+    keys.forEach(k => {
+      const e = G.effects[k];
+      const inPresets = presetNames.filter(n => P[n][k]);
+      const fields = Object.keys(e.numbers);
+      let table = '';
+      if (fields.length) {
+        table = '<table><tr><th>Number</th><th class="desc">Meaning</th>' +
+          inPresets.map(n => '<th style="text-align:right">' + esc(P[n].label || n) + '</th>').join('') + '</tr>' +
+          fields.map(f => '<tr><td><code>' + esc(f) + '</code></td><td class="desc">' + esc(e.numbers[f]) + '</td>' +
+            inPresets.map(n => '<td class="num">' + (P[n][k][f] != null ? esc(P[n][k][f]) : '-') + '</td>').join('') + '</tr>').join('') +
+          '</table>';
+      }
+      const onIn = inPresets.map(n => esc(P[n].label || n) + (P[n][k].on ? '' : ' (off by default)')).join(', ');
+      list += '<section class="fx" id="' + k + '">' +
+        '<h3>' + esc(e.name) + '</h3>' +
+        '<p><span class="lbl">What:</span>' + esc(e.what) + '</p>' +
+        '<p><span class="lbl">Why it feels good:</span>' + esc(e.why) + '</p>' +
+        '<p><span class="lbl">Strength slider:</span>' + esc(e.strength) + '</p>' +
+        table +
+        '<p class="tip">Tip: ' + esc(e.tip) + '</p>' +
+        '<p class="uses">Used in: ' + onIn + '. Name in presets.js: <code>' + esc(k) + '</code></p>' +
+        '</section>';
+    });
+  });
+  document.getElementById('toc').innerHTML = toc;
+  document.getElementById('list').innerHTML = list;
+  if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+}
+</script>
+</body>
+</html>

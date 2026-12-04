@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.5 - Effect guide
+- New guide.html page explaining every juice effect in plain language: what it does, why it feels
+  good, what the strength slider changes, what each number means (with the current Light / Heavy /
+  Kill values) and a tuning tip.
+- Open it with the Guide button in the top bar, or tap any effect's name in the Tune panel to
+  jump straight to it (opens in a new tab so your tuning isn't lost).
+- The guide text lives in js/guide-data.js. The page warns if an effect has no explanation yet.
+
 ## 0.2.4 - Slow motion
 - Speed button in the top bar: 1x, ½x, ¼x, 1/10x. Slows the whole scene so you can study a hit.
 - Step button (shows while paused): moves the game forward one frame per tap.
