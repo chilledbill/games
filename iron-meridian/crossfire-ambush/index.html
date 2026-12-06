@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Iron Frontier — Foundry Range</title><style>
 *{box-sizing:border-box}body{margin:0;background:#141817;color:#e6e6dc;font:16px "Segoe UI",sans-serif}main{max-width:1320px;margin:auto;padding:20px 3vw}header,footer,.hud,.controls{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}h1{font:900 clamp(25px,4vw,48px)/1 Impact,"Arial Narrow",sans-serif;letter-spacing:.035em;margin:0}h1 i{color:#ffb34c;font-style:normal}.subtitle{font:14px Consolas,monospace;color:#acb7ad;margin:6px 0 0}.tools{display:flex;gap:8px}button{background:#252c29;color:#edf0df;border:1px solid #566058;padding:8px 13px;font:inherit;border-radius:3px;cursor:pointer}button:hover,button.active{border-color:#f0b059;color:#ffc36d}canvas{width:100%;display:block;background:#212825;cursor:crosshair;outline:0;touch-action:none}.arena{margin:16px 0 0;border:1px solid #515850}.hud{padding:12px 15px;background:#202623;border-top:1px solid #48514c;font:15px Consolas,monospace}.hud strong{color:#ffbb63}footer{margin-top:14px;color:#b5c0b7;font-size:14px}kbd{color:#fff0d5;font:bold 14px Consolas,monospace}.controls{justify-content:flex-start;gap:6px}.controls button{font-size:14px}@media(max-width:650px){main{padding:10px}.tools button{font-size:13px;padding:6px}footer{gap:8px}}
-details{margin-top:14px;border-top:1px solid #48514c;padding-top:10px}summary{cursor:pointer;color:#ffca82;font-weight:600}#checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px 18px;margin:10px 0}#checks article{border-left:2px solid #566058;padding-left:9px}#checks b,#checks output{display:block}#checks small{color:#c1c9bf}#checks output{font:13px Consolas,monospace;color:#a7efd5;margin-top:4px}</style></head><body><main><header><div><h1>IRON <i>FRONTIER</i></h1><p class="subtitle">Foundry range / Crossfire ambush</p></div><div class="tools"><button id="sound">Sound on</button><button id="kick">Camera kick on</button><button id="reset">Reset range</button></div></header><div class="arena"><canvas id="view" tabindex="0" width="1120" height="550" aria-label="Foundry shooting range. Move with WASD, aim and fire with the mouse."></canvas><div class="hud"><span id="status"></span><span id="result">Range ready</span><button id="dodge" title="Dodge in your movement direction, or toward your aim when standing still">Space · Dodge ready</button><span id="armor"></span><span id="score"></span></div></div><footer><div class="controls" id="weapons"></div><span><kbd>Space</kbd> dodge &nbsp; <kbd>WASD</kbd> move &nbsp; <kbd>Mouse</kbd> aim / fire &nbsp; <kbd>R</kbd> reload &nbsp; <kbd>Esc</kbd> pause</span></footer><details open><summary>Test the six mechanics</summary><div id="checks"></div></details></main>
+details{margin-top:14px;border-top:1px solid #48514c;padding-top:10px}summary{cursor:pointer;color:#ffca82;font-weight:600}#checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px 18px;margin:10px 0}#checks article{border-left:2px solid #566058;padding-left:9px}#checks b,#checks output{display:block}#checks small{color:#c1c9bf}#checks output{font:13px Consolas,monospace;color:#a7efd5;margin-top:4px}</style></head><body><main><header><div><h1>IRON <i>FRONTIER</i></h1><p class="subtitle">Foundry range / Crossfire ambush · 2.5D recoil test</p></div><div class="tools"><button id="sound">Sound on</button><button id="kick">Camera kick on</button><button id="reset">Reset range</button></div></header><div class="arena"><canvas id="view" tabindex="0" width="1120" height="550" aria-label="Foundry shooting range. Move with WASD, aim and fire with the mouse."></canvas><div class="hud"><span id="status"></span><span id="result">Range ready</span><button id="dodge" title="Dodge in your movement direction, or toward your aim when standing still">Space · Dodge ready</button><span id="armor"></span><span id="score"></span></div></div><footer><div class="controls" id="weapons"></div><span><kbd>Space</kbd> dodge &nbsp; <kbd>WASD</kbd> move &nbsp; <kbd>Mouse</kbd> aim / fire &nbsp; <kbd>R</kbd> reload &nbsp; <kbd>Esc</kbd> pause</span></footer><details open><summary>Test the six mechanics</summary><div id="checks"></div></details></main>
 <script>
 'use strict';
 const canvas=document.querySelector('#view'),g=canvas.getContext('2d'),$=id=>document.getElementById(id);
@@ -18,7 +18,7 @@ let breach=null,reinforced=false;
 let dangerZones=[];
 let won=false;
 let hostile=[],litter=[],armor=4,active=false,downed=false,immune=0;
-let rings=[],scars=[],fling=0,hitMarker=0,markerColor='',noiseBuffer,master;
+let rings=[],scars=[],fling=0,hitMarker=0,markerColor='',noiseBuffer,master,gunSmoke=[];
 const checks=[
  ['Incoming fire','Fire once. Watch the orange aim line and sidestep the bolt.'],
  ['Stagger and knockback','Break the cyan shield while its sentry is lining up a shot.'],
@@ -37,7 +37,7 @@ function reset(){
  dashEnd=dashReady=0;echoes=[];
  breach=null;reinforced=false;dangerZones=[];won=false;tick=0;hostile=[];litter=[];armor=4;active=downed=false;immune=0;
  for(const b of cover){b.integrity=180;b.soundShot=-1}
- rings=[];scars=[];fling=hitMarker=0;player={x:235,y:365,vx:0,vy:0,a:0};targets=[target(375,140,0),target(704,335,70),target(460,587,0)];
+ rings=[];scars=[];gunSmoke=[];fling=hitMarker=0;player={x:235,y:365,vx:0,vy:0,a:0};targets=[target(375,140,0),target(704,335,70),target(460,587,0)];
  ['Flanker','Sentry','Skirmisher'].forEach((role,i)=>Object.assign(targets[i],{role,burst:0,side:i===0?-1:1,nextAttack:[8,21,36][i]}));
  bullets=[];particles=[];marks=[];mag=guns.map(w=>w.cap);tick=ready=reload=bloom=recoil=flash=shakeX=shakeY=kills=shots=0;index=0;pending=-1;held=paused=false;keys.clear();$('result').textContent='Fire to engage · avoid marked floor';hud()}
 function dodgeLabel(){
@@ -55,7 +55,7 @@ function dodge(){
 }
 $('dodge').onclick=()=>{dodge();canvas.focus()};
 function hud(){dodgeLabel();const w=guns[index];$('armor').textContent='Armor '+armor+' / 4';$('status').innerHTML='<strong>'+w.name+'</strong>　'+(reload?'Reloading…':mag[index]+' / '+w.cap);$('score').textContent='Shots '+shots+'　Cleared '+kills;[...$('weapons').children].forEach((b,i)=>b.classList.toggle('active',index===i))}
-function equip(i){if(paused||index===i)return;index=i;if(reload)reportCheck(4,'Reload canceled by switch');reload=0;pending=-1;held=false;bloom=recoil=0;hud()}
+function equip(i){if(paused||index===i)return;index=i;if(reload)reportCheck(4,'Reload canceled by switch');reload=0;pending=-1;held=false;bloom=recoil=flash=0;hud()}
 guns.forEach((w,i)=>{let b=document.createElement('button');b.textContent=(i+1)+'　'+w.name;b.onclick=()=>equip(i);$('weapons').append(b)});
 function tone(freq,len,vol,wave='triangle'){if(!sound||!audio)return;let o=audio.createOscillator(),v=audio.createGain(),now=audio.currentTime;o.type=wave;o.frequency.setValueAtTime(freq,now);o.frequency.exponentialRampToValueAtTime(Math.max(35,freq*.28),now+len);v.gain.setValueAtTime(vol,now);v.gain.exponentialRampToValueAtTime(.0001,now+len);o.connect(v);v.connect(master);o.start();o.stop(now+len)}
 function unlock(){
@@ -161,7 +161,7 @@ function impact(hit,b){
  $('result').textContent=down?'Target cleared':broke?'Shield broken':before?'Shield hit':'Core hit';
  if(down){t.dead=tick+110;t.locked=null;scatter(t.x,t.y,'#ad7e56',8,7);kills++;noise(740,.2,.55);tone(100,.21,.23);hud()}
 }
-function fire(){if(!active){active=true;targets.forEach((e,i)=>e.nextAttack=tick+[8,21,36][i])}let w=guns[index],a=player.a,dx=Math.cos(a),dy=Math.sin(a),tip=33;let near=sweep(player.x,player.y,dx*tip,dy*tip);mag[index]--;shots++;ready=tick+w.interval;pending=-1;recoil=Math.min(recoil+w.kick,1.5*w.kick);flash=[4,2,5][index];fling=(shots%2?1:-1);if(kick){shakeX=-dx*w.kick*.38;shakeY=-dy*w.kick*.28}report(index);scatter(player.x-dy*17,player.y+dx*17,'#bd9959',1,4);for(let i=0;i<w.pellets;i++){let angle=a+((i+Math.random())/w.pellets*2-1)*(w.cone+bloom+movementSpread());let b={x:player.x+dx*tip*(near?.u??1),y:player.y+dy*tip*(near?.u??1),dx:Math.cos(angle),dy:Math.sin(angle),speed:w.speed,damage:w.damage,shot:shots,age:0};if(near){if(!near.obj.dead && near.obj.integrity!==0)impact(near,b)}else bullets.push(b)}bloom=Math.min(w.max,bloom+w.bloom);hud()}
+function fire(){if(!active){active=true;targets.forEach((e,i)=>e.nextAttack=tick+[8,21,36][i])}let w=guns[index],a=player.a,dx=Math.cos(a),dy=Math.sin(a),tip=33;mag[index]--;shots++;ready=tick+w.interval;pending=-1;recoil=Math.min(recoil+w.kick,1.5*w.kick);flash=[4,2,5][index];fling=(shots%2?1:-1);const pose=weaponPose(),m=weaponPoint(player,pose,pose.length,0,0);tip=Math.max(10,(m.x-player.x)*dx+(m.y-player.y)*dy);let near=sweep(player.x,player.y,dx*tip,dy*tip);for(let i=0;i<[4,2,7][index];i++){const ang=a+(Math.random()-.5)*.7,speed=12+Math.random()*42;gunSmoke.push({x:m.x,y:m.y,z:m.z,vx:Math.cos(ang)*speed,vy:Math.sin(ang)*speed,r:3+Math.random()*4,life:32+Math.random()*22});}if(gunSmoke.length>100)gunSmoke.splice(0,gunSmoke.length-100);if(kick){shakeX=-dx*w.kick*.38;shakeY=-dy*w.kick*.28}report(index);scatter(player.x-dy*17,player.y+dx*17,'#bd9959',1,4);for(let i=0;i<w.pellets;i++){let angle=a+((i+Math.random())/w.pellets*2-1)*(w.cone+bloom+movementSpread());let b={x:player.x+dx*tip*(near?.u??1),y:player.y+dy*tip*(near?.u??1),dx:Math.cos(angle),dy:Math.sin(angle),speed:w.speed,damage:w.damage,shot:shots,age:0,z:near?Z:m.z};if(near){if(!near.obj.dead && near.obj.integrity!==0)impact(near,b)}else bullets.push(b)}bloom=Math.min(w.max,bloom+w.bloom);hud()}
 function free(x,y){return x>=49&&x<=1070&&y>=65&&y<=659&&!cover.some(b=>b.integrity>0&&x>b.x-13&&x<b.x+b.w+13&&y>b.y-13&&y<b.y+b.h+13)}
 // Route through the visible corners of inflated crate footprints.
 function waypoint(enemy,goal){
@@ -278,12 +278,12 @@ function step(){tick++;let mx=+keys.has('d')-keys.has('a'),my=+keys.has('s')-key
  echoes=echoes.filter(e=>tick-e.born<13);
  if(tick<=dashReady&&dashReady>0)dodgeLabel();
  let nx=player.x+(dashing?dashX*8:player.vx/60),ny=player.y+(dashing?dashY*8:player.vy/60);if(free(nx,player.y))player.x=nx;if(free(player.x,ny))player.y=ny;player.a=Math.atan2((mouse.y+Z-30)/S-player.y,mouse.x-player.x);
- hitMarker=Math.max(0,hitMarker-1);rings=rings.filter(r=>tick-r.start<r.ticks);recoil*=[.78,.68,.83][index];bloom=Math.max(0,bloom-.0018);flash=Math.max(0,flash-1);shakeX*=.65;shakeY*=.65;
+ hitMarker=Math.max(0,hitMarker-1);rings=rings.filter(r=>tick-r.start<r.ticks);recoil*=[.84,.72,.87][index];bloom=Math.max(0,bloom-.0018);flash=Math.max(0,flash-1);shakeX*=.65;shakeY*=.65;
  reportCheck(3,index===1?'Movement spread +'+(movementSpread()*180/Math.PI).toFixed(1)+'°':'Equip automatic');
  if(reload)reportCheck(4,'Reloading · '+Math.max(0,(reload-tick)/60).toFixed(1)+' s');
  if(reload&&tick>=reload){reportCheck(4,'Reload complete');mag[index]=guns[index].cap;reload=0;tone(730,.05,.04);hud()}
  if(!reload&&tick>=ready&&(pending>=tick||(index===1&&held))){if(mag[index])fire();else startReload()}
- for(let b of bullets){let dx=b.dx*b.speed/60,dy=b.dy*b.speed/60,h=sweep(b.x,b.y,dx,dy);b.ox=b.x;b.oy=b.y;b.x+=dx*(h?.u??1);b.y+=dy*(h?.u??1);if(h){impact(h,b);b.done=true}b.age++;marks.push({x:b.ox,y:b.oy,ex:b.x,ey:b.y,life:3})}
+ for(let b of bullets){let dx=b.dx*b.speed/60,dy=b.dy*b.speed/60,h=sweep(b.x,b.y,dx,dy);b.ox=b.x;b.oy=b.y;const oldZ=b.z??Z;b.x+=dx*(h?.u??1);b.y+=dy*(h?.u??1);b.z=Z+(oldZ-Z)*.5;if(h){impact(h,b);b.done=true}b.age++;marks.push({x:b.ox,y:b.oy,ex:b.x,ey:b.y,z:oldZ,ez:b.z,life:3})}
  bullets=bullets.filter(b=>!b.done&&b.age<90&&b.x>35&&b.x<1080&&b.y>48&&b.y<674);marks=marks.filter(m=>--m.life>0);
  if(active&&kills>0&&!reinforced){
    reinforced=true;
@@ -297,7 +297,7 @@ function step(){tick++;let mx=+keys.has('d')-keys.has('a'),my=+keys.has('s')-key
  }
  if(active&&!breach&&targets.every(e=>e.dead)&&!downed){won=paused=true;held=false;pending=-1;hostile=[];keys.clear();$('result').textContent='Bay secured'}
  sentryStep();for(let t of targets){if(t.hold>tick)continue;t.hit=Math.max(0,t.hit-1);t.dx*=.72;t.dy*=.72;}
- for(let p of particles){p.x+=p.vx/60;p.y+=p.vy/60;p.z+=p.vz/60;p.vz-=12;p.life--}particles=particles.filter(p=>p.life>0&&p.z>0)}
+ for(let p of particles){p.x+=p.vx/60;p.y+=p.vy/60;p.z+=p.vz/60;p.vz-=12;p.life--}particles=particles.filter(p=>p.life>0&&p.z>0);for(const p of gunSmoke){p.x+=p.vx/60;p.y+=p.vy/60;p.z+=.18;p.vx*=.95;p.vy*=.95;p.r+=.13;p.life--}gunSmoke=gunSmoke.filter(p=>p.life>0)}
 function poly(pts,c){g.fillStyle=c;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()}
 function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
 function line(x,y,X,Y,c,n=1){g.strokeStyle=c;g.lineWidth=n;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()}
@@ -315,14 +315,45 @@ function makeFloor(){rect(0,0,W,H,'#222a28');let seed=79;function rand(){seed=(1
 function crate(b){let [x,y]=project(b.x,b.y),h=b.h*S;rect(x+6,y-5,b.w+4,h+13,'#151c1780');rect(x,y-30,b.w,h,'#718079');rect(x,y+h-30,b.w,30,'#394642');rect(x+3,y-27,b.w-6,h-6,'#5c6b64');for(let a=8;a<b.w;a+=20){rect(x+a,y-23,3,h-13,'#879187');rect(x+a,y+h-24,3,17,'#293430')}rect(x,y+h-32,b.w,4,'#aeb3a0');rect(x+7,y+h-18,20,4,'#e0ad58');
  if(b.integrity<180){rect(x,y-37,b.w,4,'#202623');rect(x,y-37,b.w*b.integrity/180,4,'#ffc06e');line(x+14,y-23,x+32,y-9,'#302f24',3);line(x+32,y-9,x+22,y+h-8,'#302f24',3)}
  if(b.integrity<90){line(x+37,y+h-19,x+58,y+h-5,'#cf9961',4);rect(x+64,y-17,11,8,'#303b34')}}
+// Oriented prisms, adapted from the Iron Meridian environment lab's patrolWeapon.
+// The range's existing projection is preserved so collision and aiming stay consistent.
+const steel=['#b3b5aa','#747b78','#515b58','#303934'],black=['#575f60','#343a3b','#20282a','#171d1e'],wood=['#a97846','#684322','#4c301e','#30241d'],brass=['#c1a069','#8b6d40','#68472d','#33291d'];
+const weaponParts=[
+ [[2,10,-5,5,-4,3,wood],[9,21,-6.5,6.5,-4,5,steel],[20,33,-3,3,-2.5,2.5,steel],[29,32,-3.7,3.7,-3,3,black],[25,27,-1.5,1.5,2.5,4,black]],
+ [[1,12,-4.5,4.5,-4,3,black],[10,26,-5.5,5.5,-4,4,steel],[17,21,-3,3,-8,-4,black],[25,39,-2.8,2.8,-2.5,2.5,black],[35,39,-3.5,3.5,-3,3,steel]],
+ [[0,13,-4.5,4.5,-4,3,wood],[12,22,-5.5,5.5,-4,4,brass],[21,37,-4.5,-.4,-2.4,2.4,steel],[21,37,.4,4.5,-2.4,2.4,steel],[22,30,-5,5,-4,-2.4,wood]]
+];
+function weaponPose(){
+ const amount=Math.min(1,recoil/guns[index].kick);
+ return {length:[33,39,37][index],kick:Math.min([9,4,12][index],recoil*.9),pitch:amount*[10,7,12][index]*Math.PI/180};
+}
+function weaponPoint(t,pose,u,v,h){
+ const cp=Math.cos(pose.pitch),sp=Math.sin(pose.pitch),a=t.a;
+ const forward=4+(u-4)*cp-h*sp-pose.kick,up=(u-4)*sp+h*cp;
+ return {x:t.x+Math.cos(a)*forward-Math.sin(a)*v,y:t.y+Math.sin(a)*forward+Math.cos(a)*v,z:Z+up};
+}
+function drawWeapon(t){
+ const pose=weaponPose(),faces=[];
+ for(const [u0,u1,v0,v1,h0,h1,pal] of weaponParts[index]){
+  const verts=[[u0,v0,h0],[u1,v0,h0],[u1,v1,h0],[u0,v1,h0],[u0,v0,h1],[u1,v0,h1],[u1,v1,h1],[u0,v1,h1]].map(v=>weaponPoint(t,pose,...v));
+  for(const [ids,color] of [[[0,3,2,1],pal[2]],[[4,5,6,7],pal[0]],[[0,1,5,4],pal[1]],[[1,2,6,5],pal[2]],[[2,3,7,6],pal[1]],[[3,0,4,7],pal[2]]]){
+   const q=ids.map(i=>verts[i]),a=q[0],b=q[1],c=q[2];
+   const ux=b.x-a.x,uy=b.y-a.y,uz=b.z-a.z,vx=c.x-a.x,vy=c.y-a.y,vz=c.z-a.z;
+   const ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+   if(ny+S*nz<=0)continue;
+   faces.push({points:q.map(p=>project(p.x,p.y,p.z)),depth:q.reduce((sum,p)=>sum+p.y+S*p.z,0)/4,color,edge:pal[3]});
+  }
+ }
+ faces.sort((a,b)=>a.depth-b.depth);
+ for(const f of faces){poly(f.points,f.color);g.strokeStyle=f.edge;g.lineWidth=1;g.stroke()}
+}
 function actor(t,isPlayer){let [x,y]=project(t.x,t.y);oval(x+4,y+2,23,9,'#12191788');if(!isPlayer&&t.dead&&tick>=t.hold){oval(x,y-1,18,6,'#242e29');return}
- if(isPlayer){g.save();g.translate(x,y-Z);g.scale(1,S);g.rotate(t.a);g.translate(-recoil*.3,0);oval(-4,0,16,20,'#151e1c');oval(-4,0,13,17,'#688c82');rect(-9,-16,8,6,'#b4b8a1');rect(-9,10,8,6,'#b4b8a1');oval(-3,-2,10,10,'#aac4ac');rect(0,-7,7,10,'#354b46');g.translate(-recoil*.7,0);g.rotate(fling*recoil*.009);
- const length=[33,39,37][index];
- rect(4,-6,length-4,12,'#17211e');rect(7,-5,length-8,7,'#bfccbc');
- rect(length-6,-6,6,11,'#4c5c55');
+ if(isPlayer){g.save();g.translate(x,y-Z);g.scale(1,S);g.rotate(t.a);g.translate(-Math.min(recoil*.22,3),0);oval(-4,0,16,20,'#151e1c');oval(-4,0,13,17,'#688c82');rect(-9,-16,8,6,'#b4b8a1');rect(-9,10,8,6,'#b4b8a1');oval(-3,-2,10,10,'#aac4ac');rect(0,-7,7,10,'#354b46');g.restore();drawWeapon(t);
+ const pose=weaponPose(),m=weaponPoint(t,pose,pose.length,0,0),[mx,my]=project(m.x,m.y,m.z);
+ g.save();g.translate(mx,my);g.scale(1,S);g.rotate(t.a);
  if(flash){
-   const power=[1,.63,1.45][index]*Math.min(1,flash/2);
-   g.translate(length,0);g.scale(power,power);
+   const power=[1.15,.70,1.55][index]*Math.min(1,flash/2);
+   g.scale(power,power);
    const glow=g.createRadialGradient(7,0,1,7,0,44);
    glow.addColorStop(0,'#ffc45b88');glow.addColorStop(1,'#ff972200');
    oval(7,0,44,44,glow);
@@ -351,7 +382,7 @@ function draw(){g.save();g.translate(shakeX,shakeY);g.drawImage(floor,-7,-7,W+14
  const [x,y]=project(b.x,b.y,Z);
  line(x-b.dx*15,y-b.dy*15*S,x,y,'#ff6e48',5);oval(x,y,8,7,'#e85534');oval(x,y,4,4,'#fff0ab')
  }]);items.push([player.y,()=>actor(player,true)]);items.sort((a,b)=>a[0]-b[0]).forEach(i=>i[1]());
- for(let m of marks){let a=project(m.x,m.y,Z),b=project(m.ex,m.ey,Z);line(...a,...b,'#ffa54873',4);line(...a,...b,'#ffedbbce',1.5)}for(let p of particles){let [x,y]=project(p.x,p.y,p.z);line(x-p.vx*.012,y-(p.vy*S-p.vz)*.012,x,y,p.color,p.heavy?4:2)}for(const e of rings){
+ for(let m of marks){let a=project(m.x,m.y,m.z??Z),b=project(m.ex,m.ey,m.ez??Z);line(...a,...b,'#ffa54873',4);line(...a,...b,'#ffedbbce',1.5)}for(const p of gunSmoke){const [x,y]=project(p.x,p.y,p.z);g.globalAlpha=Math.min(.38,p.life/54*.38);oval(x,y,p.r,p.r*.7,'#c3c6b9');g.globalAlpha=1}for(let p of particles){let [x,y]=project(p.x,p.y,p.z);line(x-p.vx*.012,y-(p.vy*S-p.vz)*.012,x,y,p.color,p.heavy?4:2)}for(const e of rings){
  const u=(tick-e.start)/e.ticks,[x,y]=project(e.x,e.y,Z);
  g.globalAlpha=1-u;g.strokeStyle=e.color;g.lineWidth=(1-u)*3+.6;
  for(let i=0;i<6;i++){g.beginPath();let start=i*Math.PI/3;
