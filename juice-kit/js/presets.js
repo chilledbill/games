@@ -11,7 +11,7 @@
    light  - quick attack
    heavy  - slow, big attack
    kill   - used instead of light/heavy when the hit is the final blow
-   The hurt preset (player getting hit) arrives in stage 3.
+   hurt   - the player getting hit (also drives the enemy's own swing)
    ===================================================================== */
 var JUICE_DEFAULT_PRESETS = {
   light: {
@@ -100,5 +100,31 @@ var JUICE_DEFAULT_PRESETS = {
     numbers:     { on: true, strength: 1, rise: 36, life: 1.0 },
     debris:      { on: true, strength: 1, count: 16, speed: 85, life: 6 },   // chunks that bounce and stay a while
     floorMarks:  { on: true, strength: 1, size: 22, life: 12 }               // scuff and slash mark on the floor
+  },
+
+  // The PLAYER getting hit. Different on purpose: red, a sharp warning sound,
+  // and a moment of invincibility so hits don't stack up unfairly.
+  // Its wind-up / swing effects are used for the enemy's attack.
+  hurt: {
+    label: 'Hurt',
+    timing: { windup: 0.42, active: 0.1, recovery: 0.45 },   // the enemy's bite: long, readable wind-up
+
+    anticipation: { on: true, strength: 1, squash: 0.22, pullBack: 3 },
+    lunge:    { on: true, strength: 1, distance: 12 },
+    whoosh:   { on: true, strength: 1, volume: 0.3, pitch: 0.9 },
+
+    hitStop:  { on: true, strength: 1, time: 0.09 },
+    flash:    { on: true, strength: 1, time: 0.16, color: '#ff3b3b' },   // red, not white
+    shake:    { on: true, strength: 1, amount: 0.45 },
+    kick:     { on: true, strength: 1, distance: 7 },
+    hurtSound:{ on: true, strength: 1, volume: 0.8 },          // its own sound, not the hit sound
+    rumble:   { on: true, strength: 1, weak: 0.9, strong: 0.5, time: 0.2 },
+    vignette: { on: true, strength: 1, alpha: 0.45, time: 0.35 }, // red glow around the screen edge
+
+    knockback:   { on: true, strength: 1, distance: 22 },
+    victimShake: { on: true, strength: 1, amount: 2.5 },
+    squash:      { on: true, strength: 1, amount: 0.25 },
+    numbers:     { on: true, strength: 1, rise: 20, life: 0.7, color: '#ff6b6b' },
+    invincible:  { on: true, strength: 1, time: 0.8 }          // can't be hit again; sprite blinks
   }
 };

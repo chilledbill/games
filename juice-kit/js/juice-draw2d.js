@@ -33,7 +33,9 @@ function createJuice2D(Juice) {
     return {
       scaleX: j.scaleX, scaleY: j.scaleY,
       offsetX: j.offsetX, offsetY: j.offsetY,
-      flash: j.flash > 0 ? 1 : 0, flashColor: j.flashColor
+      flash: j.flash > 0 ? 1 : 0, flashColor: j.flashColor,
+      // blink while invincible (on 4 frames, off 4 frames at 60fps)
+      alpha: j.invincible > 0 && Math.floor(j.invincible * 15) % 2 === 0 ? 0.25 : 1
     };
   };
 
@@ -95,7 +97,7 @@ function createJuice2D(Juice) {
           trim('debris', MAX_DEBRIS);
         }
         if ((a = Juice.amount(p, 'numbers')) > 0 && d.damage != null) {
-          add({ kind: 'number', x: d.x + (Math.random() * 6 - 3), y: d.y - 16, text: String(d.damage),
+          add({ kind: 'number', x: d.x + (Math.random() * 6 - 3), y: d.y - 16, text: String(d.damage), color: p.numbers.color,
                 life: p.numbers.life, rise: p.numbers.rise * a, scale: 0.8 + 0.4 * a, vx: d.dirX * 20 });
         }
       }
@@ -249,7 +251,7 @@ function createJuice2D(Juice) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 2.5; ctx.strokeStyle = '#1a1020';
     ctx.strokeText(e.text, 0, 0);
-    ctx.fillStyle = k < 0.08 ? '#ffffff' : '#ffe066';
+    ctx.fillStyle = k < 0.08 ? '#ffffff' : (e.color || '#ffe066');
     ctx.fillText(e.text, 0, 0);
     ctx.restore();
   }
@@ -314,6 +316,24 @@ function createJuice2D(Juice) {
     }
     ctx.restore();
   }
+
+  // Full-screen colour wash (red edges when the player is hurt). Call in
+  // SCREEN space after the world is drawn: D.drawScreen(ctx, x, y, w, h).
+  D.drawScreen = function (ctx, x, y, w, h) {
+    var t = Juice.tint;
+    if (!t || t.alpha <= 0.001) return;
+    ctx.save();
+    var g = ctx.createRadialGradient(x + w / 2, y + h / 2, Math.min(w, h) * 0.25, x + w / 2, y + h / 2, Math.max(w, h) * 0.75);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, t.color);
+    ctx.globalAlpha = t.alpha;
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, w, h);
+    ctx.globalAlpha = t.alpha * 0.25;            // plus a light wash over everything
+    ctx.fillStyle = t.color;
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+  };
 
   D.count = function () { return fx.length; };
   D.create = createJuice2D;

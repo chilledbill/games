@@ -1,5 +1,5 @@
 /* =====================================================================
-   DEMO SCENE  - the test room: a player and a training dummy
+   DEMO SCENE  - the test room: a player, a training dummy and a weak enemy
    ---------------------------------------------------------------------
    This file is NOT part of the kit you copy into other games. It shows
    how a game talks to the kit:
@@ -7,6 +7,7 @@
      Juice.attack('light', player...)  when an attack starts
      Juice.hit('light', {...})         when the attack connects
      Juice.hit('kill', {...})          instead, when that hit is the final blow
+     Juice.hit('hurt', {...})          when the enemy hits the player
    ===================================================================== */
 (function () {
   var VERSION = window.JUICE_KIT_VERSION;
@@ -19,6 +20,11 @@
     heavy: { reach: 18, radius: 18, damage: [20, 26] }
   };
   var DUMMY_DEBRIS = ['#d6aa68', '#a07440', '#ecce78', '#784e2e', '#96503c'];
+  // the weak enemy (game rules, not juice)
+  var ENEMY = { hp: 30, radius: 9, speed: 34, aggro: 64, reach: 14, biteRadius: 11, range: 24,
+                damage: [4, 7], cooldown: 1.1, respawn: 3, homeX: 214, homeY: 122 };
+  var ENEMY_DEBRIS = ['#9654be', '#68368c', '#c48ce2', '#f0dcb4'];
+  var PLAYER_RADIUS = 7;
 
   // Work on a copy so the defaults stay untouched.
   Juice.setPresets(JSON.parse(JSON.stringify(JUICE_DEFAULT_PRESETS)));
@@ -46,10 +52,16 @@
     w.reset = function () {
       juice.reset();
       seed = 12345;
-      w.player = player = { name: 'player', x: 92, y: 82, facing: 1, anim: 'idle', animT: 0, attack: null, queued: null };
+      w.player = player = { name: 'player', x: 92, y: 82, facing: 1, anim: 'idle', animT: 0, attack: null, queued: null, hurtT: 0 };
       w.dummy = dummy = { name: 'dummy', x: 168, y: 80, homeX: 168, homeY: 80, anim: 'idle', animT: 0, hp: DUMMY_HP, dead: false, deadT: 0 };
-      juice.actor(player); juice.actor(dummy);
+      w.enemy = enemy = newEnemy();
+      juice.actor(player); juice.actor(dummy); juice.actor(enemy);
     };
+    var enemy;
+    function newEnemy() {
+      return { name: 'enemy', x: ENEMY.homeX, y: ENEMY.homeY, facing: -1, hp: ENEMY.hp, state: 'idle', t: 0,
+               anim: 'idle', animT: 0, attack: null, cooldown: 0.6, dead: false, deadT: 0 };
+    }
     w.reset();
 
     function startAttack(preset, d) {
@@ -61,6 +73,14 @@
     // input: { moveX, moveY, pressed: { light, heavy }, aim: {x,y} }
     w.update = function (realDt, input) {
       var dt = juice.update(realDt);    // the ONE juice update per frame
+      if (player.hurtT > 0) {                                   // staggered: no moving or attacking
+        player.hurtT -= dt;
+        var hm = juice.takeMove(player);
+        player.x += hm.x; player.y += hm.y; clampToArena(player);
+        player.animT += dt;
+        updateDummy(dt); updateEnemy(dt);
+        return;
+      }
       var a = player.attack;
       if (a) {
         a.t += dt;
@@ -92,33 +112,121 @@
       if (anim !== player.anim) { player.anim = anim; player.animT = 0; }
       player.animT += dt;
       updateDummy(dt);
+      updateEnemy(dt);
     };
 
     function roll(mv) { return mv.damage[0] + Math.floor(rand() * (mv.damage[1] - mv.damage[0] + 1)); }
 
+    // what the player's sword can hit: { obj, radius, height, colors }
+    function targets() {
+      return [{ o: dummy, r: DUMMY_RADIUS, h: 14, colors: DUMMY_DEBRIS }, { o: enemy, r: ENEMY.radius, h: 8, colors: ENEMY_DEBRIS }];
+    }
+
     function checkHit(a) {
-      if (dummy.dead || a.hit.indexOf(dummy) >= 0) return;
       var mv = MOVES[a.preset];
       var hx = player.x + a.dirX * mv.reach, hy = player.y - 10 + a.dirY * mv.reach;
-      var dx = dummy.x - hx, dy = (dummy.y - 14) - hy;
-      if (dx * dx + dy * dy > Math.pow(mv.radius + DUMMY_RADIUS, 2)) return;
-      a.hit.push(dummy);
-      var damage = roll(mv);
-      dummy.hp -= damage;
-      var lethal = dummy.hp <= 0;
-      // ONE juice call per hit: the kill preset replaces light/heavy on the final blow
-      juice.hit(lethal ? 'kill' : a.preset, {
-        attacker: player, victim: dummy, damage: damage,
-        x: dummy.x - a.dirX * 6, y: dummy.y - 14 - a.dirY * 4,
-        dirX: a.dirX, dirY: a.dirY, debrisColors: DUMMY_DEBRIS
+      targets().forEach(function (tg) {
+        var o = tg.o;
+        if (o.dead || a.hit.indexOf(o) >= 0) return;
+        var dx = o.x - hx, dy = (o.y - tg.h) - hy;
+        if (dx * dx + dy * dy > Math.pow(mv.radius + tg.r, 2)) return;
+        a.hit.push(o);
+        var damage = roll(mv);
+        o.hp -= damage;
+        var lethal = o.hp <= 0;
+        // ONE juice call per hit: the kill preset replaces light/heavy on the final blow
+        juice.hit(lethal ? 'kill' : a.preset, {
+          attacker: player, victim: o, damage: damage,
+          x: o.x - a.dirX * 6, y: o.y - tg.h - a.dirY * 4,
+          dirX: a.dirX, dirY: a.dirY, debrisColors: tg.colors
+        });
+        if (o === dummy) {
+          if (lethal) { dummy.dead = true; dummy.deadT = 0; dummy.anim = 'death'; dummy.animT = 0; }
+          else { dummy.anim = 'hurt'; dummy.animT = 0; dummy.hurtFor = a.preset === 'heavy' ? 0.4 : 0.28; }
+        } else enemyHit(lethal, a.preset);
       });
-      if (lethal) { dummy.dead = true; dummy.deadT = 0; dummy.anim = 'death'; dummy.animT = 0; }
-      else { dummy.anim = 'hurt'; dummy.animT = 0; dummy.hurtFor = a.preset === 'heavy' ? 0.4 : 0.28; }
+    }
+
+    // ---- the weak enemy --------------------------------------------------
+    function enemyHit(lethal, preset) {
+      enemy.attack = null;                                   // a hit interrupts its bite
+      if (lethal) { enemy.dead = true; enemy.deadT = 0; enemy.state = 'dead'; enemy.anim = 'death'; enemy.animT = 0; }
+      else { enemy.state = 'hurt'; enemy.t = preset === 'heavy' ? 0.55 : 0.35; enemy.anim = 'hurt'; enemy.animT = 0; enemy.cooldown = Math.max(enemy.cooldown, 0.4); }
+    }
+
+    function updateEnemy(dt) {
+      var e = enemy, m = juice.takeMove(e);
+      e.x += m.x; e.y += m.y;
+      e.animT += dt;
+      var dx = player.x - e.x, dy = player.y - e.y, dist = Math.sqrt(dx * dx + dy * dy) || 1;
+      if (e.state === 'dead') {
+        e.deadT += dt;
+        if (e.deadT >= ENEMY.respawn) {                       // a fresh one pops in at its home
+          var n = newEnemy(); for (var k in n) e[k] = n[k];
+          var j = juice.actor(e); j.scaleX = 0.4; j.scaleY = 1.6;
+        }
+        clampToArena(e); return;
+      }
+      e.cooldown = Math.max(0, e.cooldown - dt);
+      if (e.state === 'hurt') {
+        e.t -= dt;
+        if (e.t <= 0) { e.state = 'idle'; e.anim = 'idle'; e.animT = 0; }
+      } else if (e.state === 'attack') {
+        var at = e.attack; at.t += dt;
+        var ph = attackPhase(at);
+        e.anim = ph === 'windup' ? 'windup' : ph === 'active' ? 'attack' : 'idle';
+        if (ph === 'active' && !at.done) enemyBite(at);
+        if (at.t >= at.timing.total) { e.attack = null; e.state = 'idle'; e.cooldown = ENEMY.cooldown; e.anim = 'idle'; }
+      } else {
+        // idle or chase
+        if (dist < ENEMY.range && e.cooldown <= 0 && player.hurtT <= 0) {
+          var d = { x: dx / dist, y: dy / dist };
+          var timing = juice.attack('hurt', e, d.x, d.y);        // the enemy's swing uses the Hurt preset's wind-up juice
+          e.attack = { t: 0, dirX: d.x, dirY: d.y, timing: timing, done: false };
+          e.state = 'attack'; e.animT = 0;
+          if (Math.abs(d.x) > 0.1) e.facing = d.x > 0 ? 1 : -1;
+        } else if (dist < ENEMY.aggro || e.state === 'chase' && dist < ENEMY.aggro * 1.6) {
+          e.state = 'chase';
+          if (dist > ENEMY.range * 0.7) { e.x += dx / dist * ENEMY.speed * dt; e.y += dy / dist * ENEMY.speed * dt; }
+          if (Math.abs(dx) > 2) e.facing = dx > 0 ? 1 : -1;
+          setEnemyAnim(dist > ENEMY.range * 0.7 ? 'run' : 'idle');
+        } else {
+          e.state = 'idle';                                   // wander home
+          var hx = ENEMY.homeX - e.x, hy = ENEMY.homeY - e.y, hd = Math.sqrt(hx * hx + hy * hy);
+          if (hd > 2) { e.x += hx / hd * ENEMY.speed * 0.6 * dt; e.y += hy / hd * ENEMY.speed * 0.6 * dt; e.facing = hx > 0 ? 1 : -1; setEnemyAnim('run'); }
+          else setEnemyAnim('idle');
+        }
+      }
+      clampToArena(e);
+    }
+    function setEnemyAnim(a) { if (enemy.anim !== a) { enemy.anim = a; enemy.animT = 0; } }
+
+    function enemyBite(at) {
+      var bx = enemy.x + at.dirX * ENEMY.reach, by = enemy.y - 6 + at.dirY * ENEMY.reach;
+      var dx = player.x - bx, dy = (player.y - 10) - by;
+      if (dx * dx + dy * dy > Math.pow(ENEMY.biteRadius + PLAYER_RADIUS, 2)) return;
+      at.done = true;
+      if (juice.isInvincible(player)) return;                 // still blinking from the last hit
+      hurtPlayer(at.dirX, at.dirY, ENEMY.damage[0] + Math.floor(rand() * (ENEMY.damage[1] - ENEMY.damage[0] + 1)));
+    }
+
+    function hurtPlayer(dirX, dirY, damage) {
+      player.attack = null; player.queued = null;              // getting hit cancels your swing
+      player.hurtT = 0.28; player.anim = 'hurt'; player.animT = 0;
+      juice.hit('hurt', {
+        attacker: enemy, victim: player, damage: damage,
+        x: player.x - dirX * 4, y: player.y - 12 - dirY * 4, dirX: dirX, dirY: dirY
+      });
     }
 
     // Debug: fire any preset straight onto the dummy, no swing needed.
     // Light and heavy test hits don't use up its health; Kill always kills it.
     w.fire = function (preset) {
+      if (preset === 'hurt') {                                  // Hurt hits YOU, from the enemy's side
+        var ex = player.x - enemy.x, ey = player.y - enemy.y, el = Math.sqrt(ex * ex + ey * ey) || 1;
+        hurtPlayer(ex / el, ey / el, ENEMY.damage[0] + Math.floor(rand() * (ENEMY.damage[1] - ENEMY.damage[0] + 1)));
+        return;
+      }
       if (dummy.dead) respawnDummy();
       var dx = dummy.x - player.x, dy = dummy.y - player.y, l = Math.sqrt(dx * dx + dy * dy) || 1;
       dx /= l; dy /= l;
@@ -156,11 +264,13 @@
 
     // Is this world between actions? (used to keep the two worlds lined up)
     w.calm = function () {
-      return !player.attack && juice.hitStopLeft <= 0 && juice.timeScale === 1 && !dummy.dead && dummy.anim === 'idle';
+      return !player.attack && !(player.hurtT > 0) && juice.hitStopLeft <= 0 && juice.timeScale === 1 && !dummy.dead && dummy.anim === 'idle' &&
+        (enemy.state === 'idle' || enemy.state === 'chase');
     };
 
     function playerFrame() {
       var def = SPRITE_DATA.player, a = player.attack;
+      if (player.hurtT > 0) return { anim: 'hurt', frame: Sprites.frame(def, 'hurt', player.animT) };
       if (!a) return { anim: player.anim, frame: Sprites.frame(def, player.anim, player.animT) };
       var t = a.timing, ph = attackPhase(a);
       if (ph === 'windup') return { anim: 'windup', frame: Sprites.frame(def, 'windup', a.t, t.windup) };
@@ -185,16 +295,29 @@
       drawFloor();
       fx2d.drawUnder(ctx);
       if (!dummy.dead) shadow(dummy.x, dummy.y, 7);
+      if (!enemy.dead) shadow(enemy.x, enemy.y, 7);
       shadow(player.x, player.y, 8);
       var list = [
         { y: dummy.y, f: function () { drawActor(dummy, SPRITE_DATA.dummy, dummy.anim, Sprites.frame(SPRITE_DATA.dummy, dummy.anim, dummy.animT), false); } },
-        { y: player.y, f: function () { var pf = playerFrame(); drawActor(player, SPRITE_DATA.player, pf.anim, pf.frame, player.facing < 0); } }
+        { y: player.y, f: function () { var pf = playerFrame(); drawActor(player, SPRITE_DATA.player, pf.anim, pf.frame, player.facing < 0); } },
+        { y: enemy.y, f: function () { var ef = enemyFrame(); drawActor(enemy, SPRITE_DATA.enemy, ef.anim, ef.frame, enemy.facing < 0); } }
       ];
       list.sort(function (a, b) { return a.y - b.y; }).forEach(function (d) { d.f(); });
       fx2d.draw(ctx);
       fx2d.drawTop(ctx);
       ctx.restore();
+      fx2d.drawScreen(ctx, v.x, v.y, v.w, v.h);            // red wash when you get hit
     };
+
+    function enemyFrame() {
+      var def = SPRITE_DATA.enemy, at = enemy.attack;
+      if (at && enemy.state === 'attack') {
+        var ph = attackPhase(at), t = at.timing;
+        if (ph === 'windup') return { anim: 'windup', frame: Sprites.frame(def, 'windup', at.t, t.windup) };
+        if (ph === 'active') return { anim: 'attack', frame: Sprites.frame(def, 'attack', at.t - t.windup, t.active) };
+      }
+      return { anim: enemy.anim, frame: Sprites.frame(def, enemy.anim, enemy.animT) };
+    }
 
     // screen (CSS pixels) -> this world's room
     w.screenToWorld = function (sx, sy) {
@@ -251,6 +374,8 @@
     if (!other || !main.calm() || !other.calm()) return;
     other.player.x = main.player.x; other.player.y = main.player.y; other.player.facing = main.player.facing;
     other.dummy.hp = main.dummy.hp;
+    other.enemy.x = main.enemy.x; other.enemy.y = main.enemy.y; other.enemy.hp = main.enemy.hp;
+    other.enemy.cooldown = main.enemy.cooldown; other.enemy.facing = main.enemy.facing;
   }
 
   // ---------------------------------------------------------------------

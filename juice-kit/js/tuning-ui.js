@@ -18,11 +18,13 @@ var TuningUI = (function () {
   var GROUPS = [
     { title: 'Wind-up', items: { anticipation: 'Anticipation squash' } },
     { title: 'Swing', items: { smear: 'Smear frame', slashArc: 'Slash arc', lunge: 'Lunge', whoosh: 'Whoosh sound' } },
-    { title: 'Impact', items: { hitStop: 'Hit stop (freeze)', slowMo: 'Slow motion', flash: 'White flash', burst: 'Impact burst',
+    { title: 'Impact', items: { hitStop: 'Hit stop (freeze)', slowMo: 'Slow motion', flash: 'Hit flash', burst: 'Impact burst',
                                 deathBurst: 'Death burst', shake: 'Screen shake', kick: 'Camera kick', zoom: 'Zoom punch',
-                                sound: 'Hit sound', deathSound: 'Death sound', rumble: 'Controller rumble' } },
+                                sound: 'Hit sound', deathSound: 'Death sound', hurtSound: 'Hurt sound',
+                                vignette: 'Red screen flash', rumble: 'Controller rumble' } },
     { title: 'Reaction', items: { knockback: 'Knockback', victimShake: 'Victim shake', squash: 'Squash and stretch',
-                                  sparks: 'Sparks', numbers: 'Damage numbers', debris: 'Debris', floorMarks: 'Floor marks' } }
+                                  sparks: 'Sparks', numbers: 'Damage numbers', debris: 'Debris', floorMarks: 'Floor marks',
+                                  invincible: 'Invincibility blink' } }
   ];
 
   var panel, body, tabs, toggleBtn, note, ioBtn;
@@ -55,9 +57,10 @@ var TuningUI = (function () {
     panel.appendChild(tabs);
 
     var fire = el('div', 'tune-fire');
-    fire.appendChild(el('span', 'tune-fire-label', 'Fire on dummy:'));
+    fire.appendChild(el('span', 'tune-fire-label', 'Fire:'));
     Object.keys(Juice.presets).forEach(function (name) {
-      var b = el('button', 'tune-fire-btn' + (name === 'kill' ? ' kill' : ''), Juice.presets[name].label || name);
+      var b = el('button', 'tune-fire-btn' + (name === 'kill' ? ' kill' : name === 'hurt' ? ' hurt' : ''), Juice.presets[name].label || name);
+      if (name === 'hurt') b.title = 'Hit the player';
       b.addEventListener('click', function () { if (T.onFire) T.onFire(name); this.blur(); });
       fire.appendChild(b);
     });

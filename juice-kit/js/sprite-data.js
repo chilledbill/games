@@ -26,6 +26,19 @@ var SPRITE_DATA = {
       death:  { row: 5, frames: 5, fps: 8 }
     }
   },
+  enemy: {
+    image: 'sprites/enemy.png?v=' + window.JUICE_KIT_VERSION,
+    frameW: 32, frameH: 32,
+    originX: 16, originY: 29,
+    anims: {
+      idle:   { row: 0, frames: 2, fps: 3, loop: true },
+      run:    { row: 1, frames: 4, fps: 10, loop: true },
+      windup: { row: 2, frames: 2 },               // stretched to the hurt preset's wind-up time
+      attack: { row: 3, frames: 2 },
+      hurt:   { row: 4, frames: 2, fps: 10 },
+      death:  { row: 5, frames: 4, fps: 10 }
+    }
+  },
   dummy: {
     image: 'sprites/dummy.png?v=' + window.JUICE_KIT_VERSION,
     frameW: 32, frameH: 32,
