@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Iron Frontier — Weapon Lab</title><style>
+*{box-sizing:border-box}body{margin:0;background:#141817;color:#e6e6dc;font:15px system-ui}main{max-width:1420px;margin:auto;padding:16px}header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h1{font:900 34px Impact,system-ui;margin:0;letter-spacing:.04em}h1 i{color:#ffb34c;font-style:normal}p{color:#aebbb0;margin:7px 0 16px}a{color:#ffca82}button,select{background:#252c29;color:#edf0df;border:1px solid #66736a;border-radius:4px;padding:9px;font:inherit;cursor:pointer}button:hover{border-color:#ffb34c}.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}canvas{width:100%;display:block;touch-action:none;cursor:crosshair;image-rendering:pixelated;border:1px solid #566058}.panel{background:#202623;border:1px solid #48514c;padding:12px;border-radius:5px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.options{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0}label{color:#dce5d8}#sliders label,.viewControls label{display:grid;grid-template-columns:1fr auto;gap:5px;margin-bottom:12px}output{font:13px monospace;color:#ffca82}input[type=range]{grid-column:1/-1;width:100%;accent-color:#ffb34c;margin:0}textarea{width:100%;margin-top:8px;background:#141817;color:#d8e0d4;border:1px solid #566058;font:12px monospace;padding:8px;resize:vertical}h2{font-size:15px;margin:4px 0 12px}small{color:#aebbb0}@media(max-width:800px){.layout{grid-template-columns:1fr}.panel{width:100%}h1{font-size:27px}}</style></head><body><main><header><h1>IRON <i>FRONTIER</i> — WEAPON LAB</h1><a href="../crossfire-ambush/">Return to Foundry Range</a></header><p>Isolated weapon inspection room · no enemies, no ammo limit · tune each gun separately.</p><div class="layout"><section><div class="toolbar"><select id="gun" aria-label="Weapon"><option value="0">Revolver</option><option value="1">Automatic</option><option value="2">Shotgun</option></select><button id="fire">Fire single shot</button><button id="reset">Reset weapon defaults</button></div><canvas id="view" width="960" height="540" aria-label="Weapon preview. Click to fire."></canvas><div class="options"><label><input type="checkbox" id="body" checked> Character visible</label><label><input type="checkbox" id="slow"> Slow motion (20%)</label><label><input type="checkbox" id="peak"> Freeze peak recoil</label><label><input type="checkbox" id="auto"> Repeat fire</label><label><input type="checkbox" id="mouseAim"> Mouse aiming</label></div><div class="panel viewControls"><h2>View controls</h2><label>Aim angle <output id="aimVal">0°</output><input type="range" id="aim" min="0" max="360" value="0"></label><label>Zoom <output id="zoomVal">3×</output><input type="range" id="zoom" min="1" max="6" step=".25" value="3"></label><label>Camera ground compression <output id="cameraVal">0.72</output><input type="range" id="camera" min=".35" max="1" step=".01" value=".72"></label><small>Click the room to fire; hold to repeat. Use peak recoil to inspect the silhouette without animation.</small></div></section><aside class="panel"><h2>Live weapon variables</h2><div id="sliders"></div><button id="export">Copy current settings</button><textarea id="values" rows="5" readonly aria-label="Exported weapon settings" placeholder="Exported settings appear here"></textarea><small>Settings are saved locally for each weapon; exporting does not alter the combat demo.</small></aside></div></main><script>'use strict';
+const $=id=>document.getElementById(id),canvas=$('view'),g=canvas.getContext('2d'),W=960,H=540,Z=19;
+let S=.72,index=0,recoil=0,flash=0,age=999,shots=0,smoke=[],held=false,last=0,zoom=3,showBody=true,auto=false,slow=false,peak=false,mouseAim=false;
+const player={x:0,y:0,a:0},defaults=[
+ {kick:9,pitch:10,attack:16,recovery:250,body:2.5,flashSize:1.15,flashMs:66,smokeCount:4,smokeMs:800,shake:3,size:1},
+ {kick:4,pitch:7,attack:12,recovery:120,body:1.2,flashSize:.70,flashMs:33,smokeCount:2,smokeMs:500,shake:1.5,size:1},
+ {kick:12,pitch:12,attack:18,recovery:320,body:3,flashSize:1.55,flashMs:83,smokeCount:7,smokeMs:950,shake:5,size:1}];
+let settings=defaults.map(v=>({...v}));try{const raw=JSON.parse(localStorage.getItem('iron-frontier-weapon-lab-v1'));if(Array.isArray(raw)&&raw.length===3)settings=defaults.map((d,i)=>({...d,...Object.fromEntries(Object.keys(d).filter(k=>Number.isFinite(raw[i]?.[k])).map(k=>[k,raw[i][k]]))}))}catch(e){}
+let cfg=settings[index];
+function project(x,y,z=0){return [x,y*S-z]}
+function poly(pts,c){g.fillStyle=c;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()}
+function oval(x,y,rx,ry,c){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill()}
+function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+const steel=['#b3b5aa','#747b78','#515b58','#303934'],black=['#575f60','#343a3b','#20282a','#171d1e'],wood=['#a97846','#684322','#4c301e','#30241d'],brass=['#c1a069','#8b6d40','#68472d','#33291d'];
+const weaponParts=[
+ [[2,10,-5,5,-4,3,wood],[9,21,-6.5,6.5,-4,5,steel],[20,33,-3,3,-2.5,2.5,steel],[29,32,-3.7,3.7,-3,3,black],[25,27,-1.5,1.5,2.5,4,black]],
+ [[1,12,-4.5,4.5,-4,3,black],[10,26,-5.5,5.5,-4,4,steel],[17,21,-3,3,-8,-4,black],[25,39,-2.8,2.8,-2.5,2.5,black],[35,39,-3.5,3.5,-3,3,steel]],
+ [[0,13,-4.5,4.5,-4,3,wood],[12,22,-5.5,5.5,-4,4,brass],[21,37,-4.5,-.4,-2.4,2.4,steel],[21,37,.4,4.5,-2.4,2.4,steel],[22,30,-5,5,-4,-2.4,wood]]
+];
+function weaponPose(){return {length:[33,39,37][index],kick:recoil*cfg.kick,pitch:recoil*cfg.pitch*Math.PI/180}}
+function weaponPoint(t,pose,u,v,h){
+ const cp=Math.cos(pose.pitch),sp=Math.sin(pose.pitch),a=t.a;
+ const forward=4+(u-4)*cp-h*sp-pose.kick,up=(u-4)*sp+h*cp;
+ return {x:t.x+(Math.cos(a)*forward-Math.sin(a)*v)*cfg.size,y:t.y+(Math.sin(a)*forward+Math.cos(a)*v)*cfg.size,z:Z+up*cfg.size};
+}
+function drawWeapon(t){
+ const pose=weaponPose(),faces=[];
+ for(const [u0,u1,v0,v1,h0,h1,pal] of weaponParts[index]){
+  const verts=[[u0,v0,h0],[u1,v0,h0],[u1,v1,h0],[u0,v1,h0],[u0,v0,h1],[u1,v0,h1],[u1,v1,h1],[u0,v1,h1]].map(v=>weaponPoint(t,pose,...v));
+  for(const [ids,color] of [[[0,3,2,1],pal[2]],[[4,5,6,7],pal[0]],[[0,1,5,4],pal[1]],[[1,2,6,5],pal[2]],[[2,3,7,6],pal[1]],[[3,0,4,7],pal[2]]]){
+   const q=ids.map(i=>verts[i]),a=q[0],b=q[1],c=q[2];
+   const ux=b.x-a.x,uy=b.y-a.y,uz=b.z-a.z,vx=c.x-a.x,vy=c.y-a.y,vz=c.z-a.z;
+   const ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+   if(ny+S*nz<=0)continue;
+   faces.push({points:q.map(p=>project(p.x,p.y,p.z)),depth:q.reduce((sum,p)=>sum+p.y+S*p.z,0)/4,color,edge:pal[3]});
+  }
+ }
+ faces.sort((a,b)=>a.depth-b.depth);
+ for(const f of faces){poly(f.points,f.color);g.strokeStyle=f.edge;g.lineWidth=1;g.stroke()}
+}
+
+const specs=[['kick','Backward kick',0,30,.5,' px'],['pitch','Barrel tilt',0,45,1,'°'],['attack','Kick rise time',0,120,1,' ms'],['recovery','Return time',50,1000,10,' ms'],['body','Body kick',0,12,.5,' px'],['size','Gun size',.5,2,.05,'×'],['flashSize','Flash size',0,3,.05,'×'],['flashMs','Flash duration',0,250,5,' ms'],['smokeCount','Smoke particles',0,20,1,''],['smokeMs','Smoke duration',0,2000,50,' ms'],['shake','Camera shake',0,15,.5,' px']];
+function save(){try{localStorage.setItem('iron-frontier-weapon-lab-v1',JSON.stringify(settings))}catch(e){}}
+function controls(){const panel=$('sliders');panel.replaceChildren();for(const [k,label,min,max,step,unit] of specs){const row=document.createElement('label'),title=document.createElement('span'),out=document.createElement('output'),slider=document.createElement('input');title.textContent=label;slider.type='range';slider.min=min;slider.max=max;slider.step=step;slider.value=cfg[k];cfg[k]=+slider.value;out.textContent=cfg[k]+unit;slider.oninput=()=>{cfg[k]=+slider.value;out.textContent=cfg[k]+unit;save()};row.append(title,out,slider);panel.append(row)}}
+function setGun(i){index=i;cfg=settings[i];age=9999;recoil=0;flash=0;smoke=[];controls()}
+function fire(){if(peak)return;age=0;shots++;const p={length:[33,39,37][index],kick:cfg.kick,pitch:cfg.pitch*Math.PI/180},m=weaponPoint(player,p,p.length,0,0);for(let i=0;i<cfg.smokeCount;i++){const a=player.a+(Math.random()-.5)*.8,v=10+Math.random()*40;smoke.push({x:m.x,y:m.y,z:m.z,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:2+Math.random()*3,age:0,life:cfg.smokeMs*(.7+Math.random()*.3)})}if(smoke.length>180)smoke.splice(0,smoke.length-180)}
+function update(dt){if(peak){recoil=1;flash=0;return}age+=dt;const attack=Math.max(1,cfg.attack);const t=Math.max(0,age-attack)/Math.max(1,cfg.recovery);recoil=age<attack?1-Math.pow(1-age/attack,3):Math.pow(Math.max(0,1-t),2);flash=cfg.flashMs>0?Math.max(0,1-age/cfg.flashMs):0;if((auto||held)&&age>=[333,100,650][index])fire();for(const p of smoke){p.age+=dt;p.x+=p.vx*dt/1000;p.y+=p.vy*dt/1000;p.z+=dt*.006;p.r+=dt*.004;p.vx*=Math.exp(-dt/650);p.vy*=Math.exp(-dt/650)}smoke=smoke.filter(p=>p.age<p.life)}
+function draw(){
+ g.setTransform(1,0,0,1,0,0);rect(0,0,W,H,'#202825');
+ for(let x=0;x<W;x+=32)for(let y=0;y<H;y+=32){rect(x+1,y+1,30,30,(x/32+y/32)%2?'#29312e':'#2c3531')}
+ g.save();g.translate(W/2-Math.cos(player.a)*cfg.shake*recoil*zoom,H/2+30-Math.sin(player.a)*cfg.shake*recoil*zoom);g.scale(zoom,zoom);
+ if(showBody){oval(4,2,23,9,'#12191788');g.save();g.translate(0,-Z);g.scale(1,S);g.rotate(player.a);g.translate(-cfg.body*recoil,0);oval(-4,0,16,20,'#151e1c');oval(-4,0,13,17,'#688c82');rect(-9,-16,8,6,'#b4b8a1');rect(-9,10,8,6,'#b4b8a1');oval(-3,-2,10,10,'#aac4ac');rect(0,-7,7,10,'#354b46');g.restore()}
+ drawWeapon(player);
+ const pose=weaponPose(),m=weaponPoint(player,pose,pose.length,0,0),[mx,my]=project(m.x,m.y,m.z);
+ if(flash>0&&cfg.flashSize>0){g.save();g.translate(mx,my);g.scale(1,S);g.rotate(player.a);g.scale(cfg.flashSize*flash,cfg.flashSize*flash);const glow=g.createRadialGradient(7,0,1,7,0,44);glow.addColorStop(0,'#ffc45b99');glow.addColorStop(1,'#ff972200');oval(7,0,44,44,glow);poly([[0,-4],[15,-12],[11,-5],[40,-2],[25,2],[35,8],[13,5],[16,14],[0,4]],'#ffa746');poly([[0,-3],[13,-5],[30,0],[9,4],[0,3]],'#fff7d2');g.restore()}
+ for(const p of smoke){const [x,y]=project(p.x,p.y,p.z);g.globalAlpha=.36*Math.max(0,1-p.age/p.life);oval(x,y,p.r,p.r*.7,'#c3c6b9');g.globalAlpha=1}
+ g.restore();g.fillStyle='#d0dbce';g.font='14px monospace';g.fillText('WEAPON LAB  /  '+['REVOLVER','AUTOMATIC','SHOTGUN'][index],18,26);g.fillText('Shots '+shots+'   Recoil '+Math.round(recoil*100)+'%   Tilt '+(recoil*cfg.pitch).toFixed(1)+'°',18,H-18);
+}
+function frame(now){const dt=Math.min(50,last?now-last:16)*(slow?.2:1);last=now;update(dt);draw();requestAnimationFrame(frame)}
+$('gun').onchange=e=>setGun(+e.target.value);
+$('aim').oninput=e=>{player.a=+e.target.value*Math.PI/180;$('aimVal').textContent=e.target.value+'°'};
+$('zoom').oninput=e=>{zoom=+e.target.value;$('zoomVal').textContent=zoom+'×'};
+$('camera').oninput=e=>{S=+e.target.value;$('cameraVal').textContent=S.toFixed(2)};
+$('body').onchange=e=>showBody=e.target.checked;$('slow').onchange=e=>slow=e.target.checked;$('auto').onchange=e=>auto=e.target.checked;
+$('peak').onchange=e=>{peak=e.target.checked;if(!peak)age=9999};$('mouseAim').onchange=e=>mouseAim=e.target.checked;
+$('fire').onclick=fire;$('reset').onclick=()=>{settings[index]={...defaults[index]};setGun(index);save()};
+$('export').onclick=()=>{$('values').value=JSON.stringify({weapon:['revolver','automatic','shotgun'][index],...cfg},null,2);$('values').select();if(navigator.clipboard)navigator.clipboard.writeText($('values').value).catch(()=>{})};
+canvas.onpointermove=e=>{if(!mouseAim)return;const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width-W/2,y=(e.clientY-b.top)*H/b.height-(H/2+30)+Z*zoom;player.a=Math.atan2(y/S,x);const deg=Math.round((player.a*180/Math.PI+360)%360);$('aim').value=deg;$('aimVal').textContent=deg+'°'};
+canvas.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);held=true;fire()};canvas.onpointerup=canvas.onpointercancel=()=>held=false;
+window.addEventListener('keydown',e=>{if(e.code==='Space'&&!['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement?.tagName)){e.preventDefault();if(!e.repeat)fire()}});
+controls();requestAnimationFrame(frame);</script></body></html>
