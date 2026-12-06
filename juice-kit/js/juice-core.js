@@ -14,7 +14,9 @@
 
    Things the game reads back:
      Juice.camera        { x, y, zoom, angle }   add to your camera
-     actor.juice         { scaleX, scaleY, offsetX, offsetY, flash, flashColor }
+     actor.juice         { scaleX, scaleY, offsetX, offsetY, flash, flashColor, invincible }
+     Juice.isInvincible(actor)  true while a hurt actor can't be hit again
+     Juice.tint          { color, alpha }  full-screen colour wash (red when hurt)
      Juice.takeMove(actor) -> { x, y }  push this frame (lunge / knockback)
    ===================================================================== */
 // Juice.create() makes another independent copy (used by the compare view).
@@ -37,6 +39,8 @@ function createJuice() {
   var slowLeft = 0, slowTime = 0, slowSpeed = 1;
 
   J.setPresets = function (p) { J.presets = p; };
+  J.tint = { color: '#ff2a2a', alpha: 0, peak: 0, time: 1, left: 0 };
+  J.isInvincible = function (a) { return !!(a.juice && a.juice.invincible > 0); };
 
   // Add a listener object with optional event(type, data) and update(gameDt, realDt).
   J.listen = function (l) { J.listeners.push(l); };
@@ -83,7 +87,7 @@ function createJuice() {
       a.juice = {
         scaleX: 1, scaleY: 1, svx: 0, svy: 0, targetX: 1, targetY: 1,
         offsetX: 0, offsetY: 0, shakeLeft: 0, shakeAmount: 0,
-        flash: 0, flashTime: 1, flashColor: '#ffffff',
+        flash: 0, flashTime: 1, flashColor: '#ffffff', invincible: 0,
         pushX: 0, pushY: 0, moveX: 0, moveY: 0
       };
       actors.push(a);
@@ -190,7 +194,7 @@ function createJuice() {
     if (info.victim) {
       var v = J.actor(info.victim);
       if ((a = J.amount(p, 'flash')) > 0) {
-        v.flash = v.flashTime = p.flash.time * a; v.flashColor = '#ffffff';
+        v.flash = v.flashTime = p.flash.time * a; v.flashColor = p.flash.color || '#ffffff';
         fired.push('flash');
       }
       if ((a = J.amount(p, 'knockback')) > 0) {
@@ -208,7 +212,17 @@ function createJuice() {
       }
     }
     // Effects that only the listeners do (drawing, sound, rumble):
-    ['burst', 'deathBurst', 'sparks', 'numbers', 'debris', 'floorMarks', 'sound', 'deathSound', 'rumble'].forEach(function (k) {
+    if ((a = J.amount(p, 'vignette')) > 0) {
+      J.tint.color = p.vignette.color || '#ff2a2a';
+      J.tint.peak = Math.min(1, p.vignette.alpha * a);
+      J.tint.time = J.tint.left = p.vignette.time;
+      fired.push('vignette');
+    }
+    if (info.victim && (a = J.amount(p, 'invincible')) > 0) {
+      J.actor(info.victim).invincible = p.invincible.time * a;
+      fired.push('invincible');
+    }
+    ['burst', 'deathBurst', 'sparks', 'numbers', 'debris', 'floorMarks', 'sound', 'deathSound', 'hurtSound', 'rumble'].forEach(function (k) {
       if (J.amount(p, k) > 0) fired.push(k);
     });
     info.fired = fired;
@@ -280,8 +294,9 @@ function createJuice() {
       j.pushX *= decay; j.pushY *= decay;
       if (Math.abs(j.pushX) < 0.5) j.pushX = 0;
       if (Math.abs(j.pushY) < 0.5) j.pushY = 0;
-      // flash and victim shake in real time
+      // flash and victim shake in real time; invincibility in game time
       j.flash = Math.max(0, j.flash - realDt);
+      j.invincible = Math.max(0, j.invincible - gameDt);
       if (j.shakeLeft > 0) {
         j.shakeLeft -= realDt;
         var amt = j.shakeLeft > 0 ? j.shakeAmount : 0;
@@ -289,6 +304,13 @@ function createJuice() {
         j.offsetY = (Math.random() * 2 - 1) * amt * 0.5;
       } else { j.offsetX = 0; j.offsetY = 0; }
     }
+
+    // screen tint fades out in real time
+    if (J.tint.left > 0) {
+      J.tint.left = Math.max(0, J.tint.left - realDt);
+      var tk = J.tint.left / J.tint.time;
+      J.tint.alpha = J.tint.peak * tk * tk;
+    } else J.tint.alpha = 0;
 
     for (i = 0; i < J.listeners.length; i++) {
       if (J.listeners[i].update) J.listeners[i].update(gameDt, realDt);
@@ -299,7 +321,7 @@ function createJuice() {
   // Clear everything (used by scene reset).
   J.reset = function () {
     scheduled.length = 0; trauma = 0; kick.x = kick.y = kick.vx = kick.vy = 0;
-    zoomLeft = 0; J.hitStopLeft = 0; slowLeft = 0; J.timeScale = 1;
+    zoomLeft = 0; J.hitStopLeft = 0; slowLeft = 0; J.timeScale = 1; J.tint.left = 0; J.tint.alpha = 0;
     J.camera.x = J.camera.y = J.camera.angle = 0; J.camera.zoom = 1;
     actors.forEach(function (a) { a.juice = null; });
     actors.length = 0;

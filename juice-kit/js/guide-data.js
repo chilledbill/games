@@ -18,7 +18,7 @@ var JUICE_GUIDE = {
   intro: [
     '"Juice" is all the small extra feedback that makes a hit feel like it really landed: a tiny freeze, a flash, a shake, a sound. None of it changes the rules of the game. It only changes how the hit feels.',
     'Each effect below has a switch (on or off) and a strength slider in the Tune panel. Strength 1 is the number in js/presets.js, 0 is none, 2 is double and the slider goes up to 5. Tap the number next to a slider to type any value up to 10. The left half of each slider covers 0 to 1 in fine steps; the right half covers 1 to 5. The numbers listed under each effect are the ones you can change in js/presets.js, or by exporting, editing and importing.',
-    'A good way to learn them: open Tune, tick Iso on one effect so only it plays, then use Fire on dummy and the Speed button to watch it slowly.'
+    'A good way to learn them: open Tune, tick Iso on one effect so only it plays, then use the Fire buttons and the Speed button to watch it slowly. Light, Heavy and Kill fire at the dummy; Hurt hits you.'
   ],
 
   moments: [
@@ -86,11 +86,11 @@ var JUICE_GUIDE = {
       tip: 'Off by default on light and heavy, because slowing every hit gets tiring fast.'
     },
     flash: {
-      name: 'White flash', moment: 'impact',
+      name: 'Hit flash', moment: 'impact',
       what: 'The character that got hit turns solid white for a moment.',
-      why: 'It is the clearest possible "this one got hit" signal, readable even in a crowd of enemies.',
+      why: 'It is the clearest possible "this one got hit" signal, readable even in a crowd of enemies. The Hurt preset flashes red instead of white, so you can tell at a glance whether you were hit or did the hitting.',
       strength: 'How long the flash lasts.',
-      numbers: { time: 'Flash length in seconds.' },
+      numbers: { time: 'Flash length in seconds.', color: 'Flash colour (Hurt only, white if not set).' },
       tip: 'Keep it about as long as the freeze, so the white shows while everything is still.'
     },
     burst: {
@@ -149,6 +149,22 @@ var JUICE_GUIDE = {
       numbers: { volume: 'Loudness.' },
       tip: 'Only used by the Kill preset.'
     },
+    hurtSound: {
+      name: 'Hurt sound', moment: 'impact',
+      what: 'A harsh falling buzz with a dull smack, played when YOU get hit.',
+      why: 'It sounds nothing like your own hits, so even in a busy fight you know by ear that you took damage.',
+      strength: 'How loud.',
+      numbers: { volume: 'Loudness.' },
+      tip: 'Only used by the Hurt preset. Keep it unpleasant but short: it should warn, not annoy.'
+    },
+    vignette: {
+      name: 'Red screen flash', moment: 'impact',
+      what: 'The edges of the screen glow red, with a light red wash over everything, then fade.',
+      why: 'Getting hit should feel like a different event from hitting. The red frame says "danger" without hiding the action in the middle.',
+      strength: 'How strong the red is.',
+      numbers: { alpha: 'How strong the red gets (0 to 1).', time: 'How long it takes to fade, in seconds.' },
+      tip: 'Only used by the Hurt preset. Turn it down if you plan to get hit a lot.'
+    },
     rumble: {
       name: 'Controller rumble', moment: 'impact',
       what: 'The controller vibrates. Only works with a controller that supports it, and only when the controller was the last thing used.',
@@ -196,6 +212,14 @@ var JUICE_GUIDE = {
       strength: 'Bigger numbers that float higher.',
       numbers: { rise: 'How far up they float, in pixels.', life: 'How long they stay, in seconds.' },
       tip: 'Many action games leave these off. Try both.'
+    },
+    invincible: {
+      name: 'Invincibility blink', moment: 'reaction',
+      what: 'After you get hit, you can\'t be hit again for a short time, and your sprite blinks to show it.',
+      why: 'Without it, two quick hits feel like one unfair hit. The blink tells you exactly how long you are safe, so you can escape.',
+      strength: 'How long the safe time lasts.',
+      numbers: { time: 'Safe time in seconds.' },
+      tip: 'Only used by the Hurt preset. Somewhere between 0.5 and 1.5 seconds is common in action games.'
     },
     debris: {
       name: 'Debris', moment: 'reaction',

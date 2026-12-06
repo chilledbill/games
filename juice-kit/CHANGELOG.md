@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 - Stage 3: getting hit and the weak enemy
+- Weak enemy: a horned purple mite (original placeholder sprites in sprites/enemy.png). It waits in
+  the bottom-right corner, chases you when you get close, winds up a slow, readable bite, and bites.
+  It takes your light and heavy hits (30 health) and dies with the Kill preset, then a new one pops
+  in 3 seconds later.
+- New Hurt preset for when YOU get hit: red flash (not white), its own hurt sound, red screen flash,
+  shake, camera kick, knockback, rumble, red damage numbers and invincibility with a blinking sprite.
+  Getting hit cancels your swing and staggers you briefly.
+- The enemy's wind-up, lunge and whoosh use the Hurt preset too, so you can tune how readable its
+  attack is.
+- Tune panel: a Hurt tab with sliders for every effect, and a Hurt fire button that hits you.
+- Guide: explanations for Hurt sound, Red screen flash and Invincibility blink.
+- Compare view: the enemy is mirrored into the second room too.
+
 ## 0.2.7 - Bigger slider range
 - Strength sliders now go from 0 to 5 (was 0 to 2). The left half of each slider still covers 0 to 1
   in fine steps; the right half covers 1 to 5.

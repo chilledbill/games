@@ -110,6 +110,32 @@ var JuiceAudio = (function () {
     }
   };
 
+  // Player hurt: a harsh falling buzz and a dull smack. Deliberately unlike
+  // the hit sound, so you can tell "I got hit" from "I hit something" by ear.
+  A.hurt = function (volume) {
+    if (!ready()) return;
+    var t = A.ctx.currentTime;
+    var o = A.ctx.createOscillator(), lp = A.ctx.createBiquadFilter();
+    o.type = 'square';
+    o.frequency.setValueAtTime(520, t);
+    o.frequency.exponentialRampToValueAtTime(140, t + 0.22);
+    lp.type = 'lowpass'; lp.frequency.value = 1800;
+    var og = env(t, volume * 0.45, 0.004, 0.24);
+    o.connect(lp); lp.connect(og); og.connect(A.master);
+    o.start(t); o.stop(t + 0.3);
+    var o2 = A.ctx.createOscillator();              // second voice slightly off for a sour edge
+    o2.type = 'sawtooth';
+    o2.frequency.setValueAtTime(545, t);
+    o2.frequency.exponentialRampToValueAtTime(150, t + 0.22);
+    var o2g = env(t, volume * 0.18, 0.004, 0.22);
+    o2.connect(lp); lp.connect(o2g); o2g.connect(A.master);
+    o2.start(t); o2.stop(t + 0.3);
+    var n = noise(t, 0.08), bp = A.ctx.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 0.8;
+    var ng = env(t, volume * 0.8, 0.001, 0.07);
+    n.connect(bp); bp.connect(ng); ng.connect(A.master);
+  };
+
   // ---- rumble (gamepad only) -------------------------------------------
   A.rumble = function (weak, strong, seconds) {
     if (!window.JuiceInput || JuiceInput.lastDevice !== 'gamepad') return;
@@ -137,6 +163,7 @@ var JuiceAudio = (function () {
       if (type === 'hit') {
         if ((a = Juice.amount(p, 'sound')) > 0) A.impact(p.sound.volume * a, vary(p.sound.pitch, p.sound.pitchVariation));
         if ((a = Juice.amount(p, 'deathSound')) > 0) A.death(p.deathSound.volume * a);
+        if ((a = Juice.amount(p, 'hurtSound')) > 0) A.hurt(p.hurtSound.volume * a);
         if ((a = Juice.amount(p, 'rumble')) > 0) A.rumble(p.rumble.weak * a, p.rumble.strong * a, p.rumble.time);
       }
     }
