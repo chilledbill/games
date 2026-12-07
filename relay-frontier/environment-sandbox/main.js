@@ -1,11 +1,14 @@
-// Relay Frontier environment sandbox: scene, fixed isometric camera and the
-// minimal sandbox UI. Environment construction lives in environment.js and
-// collision in collision.js; this file only shows them.
+// Relay Frontier environment sandbox: scene, cameras, the walkable test
+// character and the sandbox UI. Environment construction lives in
+// environment.js and collision.js; player movement lives in ../gameplay/.
 
 import { THREE as T, OrbitControls, EffectComposer, RenderPass, UnrealBloomPass, OutputPass } from '../tools/asset-viewer/vendor/engine.js';
 import { arenas } from './arenas.js';
 import { compileArena } from './layout.js';
 import { loadKit, buildEnvironment } from './environment.js';
+import { createController } from '../gameplay/controller.js';
+import { createPlayerView } from '../gameplay/player-view.js';
+import { createInput } from '../gameplay/input.js';
 import { createSpawnMarkers, createCollisionOverlay, createProbeMarker, disposeTree, scaleLabels } from './debug-layers.js';
 
 const $ = id => document.getElementById(id);
@@ -33,6 +36,7 @@ orbit.minDistance = 4;
 orbit.maxDistance = 120;
 orbit.enabled = false;
 const view = () => orbit.enabled ? freeCam : camera;
+const FOLLOW_VIEW = 14; // metres of arena visible across the short side when following
 
 scene.add(new T.HemisphereLight(0xdce8ff, 0x2a3550, 1.35));
 const sun = new T.DirectionalLight(0xfff3e6, 2.6);
@@ -62,25 +66,91 @@ composer.addPass(new OutputPass());
 const probeMarker = createProbeMarker();
 scene.add(probeMarker);
 
-const state = { kit: null, env: null, markers: null, overlay: null, index: 0, turn: 0, frame: 0 };
+const state = { kit: null, env: null, markers: null, overlay: null, index: 0, turn: 0, mode: 'follow', player: null };
+const playerView = createPlayerView();
+scene.add(playerView.root, playerView.shadow);
+const followAt = new T.Vector3();
+const input = createInput({ canvas, jumpButton: $('jump'), stickEl: $('stick'), enabled: () => state.mode !== 'orbit' });
 const toggles = { markers: $('t-markers'), collision: $('t-collision'), bloom: $('t-bloom') };
 toggles.bloom.checked = !coarse;
 
-function draw() {
-  if (state.frame) return;
-  state.frame = requestAnimationFrame(() => {
-    state.frame = 0;
-    renderPass.camera = view();
-    if (toggles.bloom.checked) composer.render();
-    else renderer.render(scene, view());
-  });
+// The scene renders every frame now that a character moves around.
+function draw() {}
+function render() {
+  renderPass.camera = view();
+  if (toggles.bloom.checked) composer.render();
+  else renderer.render(scene, view());
+}
+
+// Screen space panels on phones: fit content into the strip between them.
+function safeStrip() {
+  const w = canvas.clientWidth, h = canvas.clientHeight, narrow = w <= 760;
+  return {
+    w, h, narrow,
+    top: narrow ? $('arena-name').closest('.panel').getBoundingClientRect().bottom : 0,
+    bottom: narrow ? $('dock').getBoundingClientRect().top : h,
+  };
+}
+
+function cameraYaw() {
+  if (state.mode === 'orbit') return Math.atan2(freeCam.position.x - orbit.target.x, freeCam.position.z - orbit.target.z);
+  return Math.PI / 4 + state.turn * Math.PI / 2;
+}
+
+// Isometric camera that tracks the player at a fixed zoom.
+function followCamera(dt, snap) {
+  const s = state.player.state;
+  const k0 = 1 - Math.exp(-dt * 8);
+  if (snap) followAt.set(s.x, s.y, s.z); else followAt.lerp(new T.Vector3(s.x, s.y, s.z), k0);
+  const yaw = cameraYaw(), dist = 60;
+  camera.position.set(
+    followAt.x + Math.sin(yaw) * Math.cos(PITCH) * dist,
+    followAt.y + 0.7 + Math.sin(PITCH) * dist,
+    followAt.z + Math.cos(yaw) * Math.cos(PITCH) * dist);
+  camera.lookAt(followAt.x, followAt.y + 0.7, followAt.z);
+  const { w, h, top, bottom } = safeStrip();
+  const k = Math.min(w, bottom - top) / FOLLOW_VIEW; // pixels per metre
+  const cy = -(h / 2 - (top + bottom) / 2) / k;
+  Object.assign(camera, { left: -w / 2 / k, right: w / 2 / k, top: cy + h / 2 / k, bottom: cy - h / 2 / k });
+  camera.updateProjectionMatrix();
+  if (snap) scaleLabels(state.markers, k);
+}
+
+let last = performance.now(), hudAt = 0;
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (!state.player) return;
+  // Screen-relative stick → world direction for the current camera.
+  const i = input.read(), yaw = cameraYaw();
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  const before = { x: state.player.state.x, y: state.player.state.y, z: state.player.state.z };
+  const s = state.player.update(dt, { x: rx * i.x + fx * i.y, z: rz * i.x + fz * i.y, jump: i.jump });
+  playerView.sync(s, state.env.collision, dt);
+  if (state.mode === 'follow') followCamera(dt, false);
+  else if (state.mode === 'orbit') {
+    // Carry the orbit camera along with the player.
+    const d = new T.Vector3(s.x - before.x, s.y - before.y, s.z - before.z);
+    orbit.target.add(d); freeCam.position.add(d); orbit.update();
+  }
+  if (now - hudAt > 150) {
+    hudAt = now;
+    const floor = s.floor ? state.kit.pieces.get(s.floor.piece)?.name : 'none';
+    $('player-info').textContent = `Player · x ${s.x.toFixed(1)}, z ${s.z.toFixed(1)} · ` +
+      (s.grounded ? `on ${floor} at ${s.y.toFixed(2)} m` : `airborne at ${s.y.toFixed(2)} m`) +
+      (s.respawns ? ` · respawns ${s.respawns}` : '');
+  }
+  render();
 }
 
 // Fixed isometric view: 45° yaw (+ quarter turns), 35° tilt. The frustum is
 // fitted to the arena's box so every layout fills the screen.
 function frame() {
   const env = state.env;
+  document.body.style.setProperty('--dock-h', (canvas.clientHeight - $('dock').getBoundingClientRect().top) + 'px');
   if (!env) return;
+  if (state.mode === 'follow') { if (state.player) followCamera(0, true); return; }
   const { bounds } = env.arena;
   const cx = (bounds.minX + bounds.maxX) / 2, cz = (bounds.minZ + bounds.maxZ) / 2;
   const yaw = Math.PI / 4 + state.turn * Math.PI / 2, dist = 60;
@@ -97,9 +167,7 @@ function frame() {
   }
   // On narrow screens the panels stack above and below, so fit the arena
   // into the strip between them.
-  const w = canvas.clientWidth, h = canvas.clientHeight, narrow = w <= 760;
-  const top = narrow ? $('arena-name').closest('.panel').getBoundingClientRect().bottom : 0;
-  const bottom = narrow ? $('dock').getBoundingClientRect().top : h;
+  const { w, h, narrow, top, bottom } = safeStrip();
   const pad = narrow ? 1.04 : 1.1;
   const width = (box.max.x - box.min.x) * pad, height = (box.max.y - box.min.y) * pad;
   const k = Math.min(w / width, (bottom - top) / height); // pixels per metre
@@ -163,6 +231,8 @@ function showArena(index) {
   ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   const bad = [env.spawns.player, ...env.spawns.enemies].filter(sp => !sp.valid);
   if (bad.length) console.warn('Spawn markers off walkable floor:', bad.map(b => b.label));
+  state.player = createController(env.collision, env.spawns.player);
+  playerView.sync(state.player.state, env.collision, 1);
   if (orbit.enabled) resetFree();
   if (location.hash.slice(1) !== compiled.id) history.replaceState(null, '', '#' + compiled.id);
   frame();
@@ -196,7 +266,7 @@ canvas.addEventListener('pointerup', e => {
 });
 
 function rotate(step) {
-  if (orbit.enabled) setFree(false);
+  if (state.mode === 'orbit') setMode('follow');
   state.turn = (state.turn + step + 4) % 4; frame();
 }
 
@@ -205,8 +275,9 @@ function resetFree() {
   const { bounds } = state.env.arena;
   const span = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ);
   const yaw = Math.PI / 4 + state.turn * Math.PI / 2, pitch = 0.62;
-  const dist = span * 1.25 / Math.min(1, freeCam.aspect * 1.2); // back off on portrait screens
-  orbit.target.set((bounds.minX + bounds.maxX) / 2, 0.5, (bounds.minZ + bounds.maxZ) / 2);
+  const dist = span * 0.75 / Math.min(1, freeCam.aspect * 1.2); // back off on portrait screens
+  const s = state.player.state;
+  orbit.target.set(s.x, s.y + 0.7, s.z);
   freeCam.position.set(
     orbit.target.x + Math.sin(yaw) * Math.cos(pitch) * dist,
     orbit.target.y + Math.sin(pitch) * dist,
@@ -214,14 +285,14 @@ function resetFree() {
   orbit.update();
 }
 
-function setFree(on) {
+// follow: isometric camera on the player · overview: whole arena · orbit: free 3D
+function setMode(mode) {
+  state.mode = mode;
+  const on = mode === 'orbit';
   orbit.enabled = on;
-  $('v-free').setAttribute('aria-pressed', on);
-  $('v-iso').setAttribute('aria-pressed', !on);
-  if (on) resetFree();
-  if (on) scaleLabels(state.markers, Infinity); else frame();
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === mode));
+  if (on) { resetFree(); scaleLabels(state.markers, Infinity); } else frame();
   canvas.style.cursor = on ? 'grab' : 'crosshair';
-  draw();
 }
 
 async function start() {
@@ -235,8 +306,8 @@ async function start() {
   });
   $('rot-left').onclick = () => rotate(-1);
   $('rot-right').onclick = () => rotate(1);
-  $('v-free').onclick = () => setFree(true);
-  $('v-iso').onclick = () => setFree(false);
+  document.querySelectorAll('[data-view]').forEach(b => { b.onclick = () => setMode(b.dataset.view); });
+  $('respawn').onclick = () => state.player?.respawn();
   orbit.addEventListener('change', draw);
   toggles.markers.onchange = () => { state.markers.visible = toggles.markers.checked; draw(); };
   toggles.collision.onchange = () => { state.overlay.visible = toggles.collision.checked; draw(); };
@@ -247,7 +318,10 @@ async function start() {
     if (n >= 1 && n <= arenas.length) showArena(n - 1);
     else if (e.key === 'q' || e.key === 'Q') rotate(-1);
     else if (e.key === 'e' || e.key === 'E') rotate(1);
-    else if (e.key === 'v' || e.key === 'V') setFree(!orbit.enabled);
+    else if (e.key === 'f' || e.key === 'F') setMode('follow');
+    else if (e.key === 'o' || e.key === 'O') setMode('overview');
+    else if (e.key === 'v' || e.key === 'V') setMode(state.mode === 'orbit' ? 'follow' : 'orbit');
+    else if (e.key === 'r' || e.key === 'R') state.player?.respawn();
     else if (e.key === 'c' || e.key === 'C') { toggles.collision.click(); }
     else if (e.key === 'm' || e.key === 'M') { toggles.markers.click(); }
   });
@@ -262,8 +336,10 @@ async function start() {
   });
   status.textContent = '';
   document.body.classList.add('ready');
+  if (coarse) document.body.classList.add('touch');
+  requestAnimationFrame(tick);
   // Handy for console poking and automated checks.
-  window.relaySandbox = { get env() { return state.env; }, arenas, showArena, rotate };
+  window.relaySandbox = { get env() { return state.env; }, get player() { return state.player; }, input, arenas, showArena, rotate, setMode };
 }
 
 start().catch(err => {

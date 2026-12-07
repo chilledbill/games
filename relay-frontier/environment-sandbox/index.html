@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b121c">
 <title>Environment sandbox · Relay Frontier</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <canvas id="scene" aria-label="Isometric view of the arena. Tap or click to probe collision."></canvas>
@@ -24,8 +24,9 @@
 <div class="dock" id="dock">
 <nav class="panel views" aria-label="Camera">
   <span>Camera</span>
-  <button id="v-iso" aria-pressed="true" title="Fixed isometric gameplay camera">Isometric</button>
-  <button id="v-free" aria-pressed="false" title="Free perspective camera: drag to orbit, scroll or pinch to zoom (V)">3D orbit <kbd>V</kbd></button>
+  <button data-view="follow" aria-pressed="true" title="Isometric camera that follows the player (F)">Follow <kbd>F</kbd></button>
+  <button data-view="overview" aria-pressed="false" title="Isometric view of the whole arena (O)">Overview <kbd>O</kbd></button>
+  <button data-view="orbit" aria-pressed="false" title="Free perspective camera: drag to orbit, scroll or pinch to zoom (V)">3D orbit <kbd>V</kbd></button>
 </nav>
 <nav class="panel layouts" id="arenas" aria-label="Arena layout"></nav>
 
@@ -33,6 +34,7 @@
   <label><input type="checkbox" id="t-markers" checked> Markers <kbd>M</kbd></label>
   <label><input type="checkbox" id="t-collision"> Collision <kbd>C</kbd></label>
   <label><input type="checkbox" id="t-bloom"> Glow</label>
+  <button id="respawn" class="small" title="Back to the player spawn (R)">Respawn <kbd>R</kbd></button>
   <div class="rotate">
     <button id="rot-left" title="Rotate view 90° (Q)" aria-label="Rotate view left">⟲</button>
     <button id="rot-right" title="Rotate view 90° (E)" aria-label="Rotate view right">⟳</button>
@@ -46,12 +48,17 @@
     <li><i class="walk"></i>Walkable</li>
     <li><i class="block"></i>Blocking</li>
   </ul>
-  <p id="probe" role="status">Tap or click the arena to probe collision.</p>
-  <p class="hint">3D orbit view: drag to orbit, scroll or pinch to zoom, right-drag or two fingers to pan.</p>
+  <p id="probe" role="status">Click or tap a spot to probe collision.</p>
+  <p id="player-info"></p>
+  <p class="hint keys">Move: WASD or arrow keys · Jump: Space · Respawn: R · 3D orbit: drag to orbit, scroll to zoom</p>
+  <p class="hint touch-only">Drag on the left side to move · Jump button on the right</p>
 </footer>
 </div>
 
+<div id="stick" class="stick" hidden><i></i></div>
+<button id="jump" class="jump" aria-label="Jump">Jump</button>
+
 <p id="status" role="status">Loading terrain kit…</p>
-<script type="module" src="main.js?v=3"></script>
+<script type="module" src="main.js?v=4"></script>
 </body>
 </html>
