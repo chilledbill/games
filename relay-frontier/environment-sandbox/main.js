@@ -216,8 +216,8 @@ function resetFree() {
 
 function setFree(on) {
   orbit.enabled = on;
-  $('t-free').setAttribute('aria-pressed', on);
-  $('t-free').textContent = on ? 'Isometric view' : '3D orbit view';
+  $('v-free').setAttribute('aria-pressed', on);
+  $('v-iso').setAttribute('aria-pressed', !on);
   if (on) resetFree();
   if (on) scaleLabels(state.markers, Infinity); else frame();
   canvas.style.cursor = on ? 'grab' : 'crosshair';
@@ -235,7 +235,8 @@ async function start() {
   });
   $('rot-left').onclick = () => rotate(-1);
   $('rot-right').onclick = () => rotate(1);
-  $('t-free').onclick = () => setFree(!orbit.enabled);
+  $('v-free').onclick = () => setFree(true);
+  $('v-iso').onclick = () => setFree(false);
   orbit.addEventListener('change', draw);
   toggles.markers.onchange = () => { state.markers.visible = toggles.markers.checked; draw(); };
   toggles.collision.onchange = () => { state.overlay.visible = toggles.collision.checked; draw(); };

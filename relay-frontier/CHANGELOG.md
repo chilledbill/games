@@ -1,5 +1,10 @@
 # Relay Frontier changelog
 
+## 2026-12-07 · Camera switch moved to the top
+
+- Moved the camera choice to its own "Camera: Isometric | 3D orbit" switch under the layout buttons (above them on phones), so it's easy to find.
+- Added version tags to the sandbox's script and stylesheet links so browsers fetch the new files after an update.
+
 ## 2026-12-07 · Sandbox 3D orbit view
 
 - Added a "3D orbit view" button (key V) to the environment sandbox: a perspective camera you can orbit, zoom and pan to inspect the 3D models. "Isometric view" returns to the fixed gameplay camera.

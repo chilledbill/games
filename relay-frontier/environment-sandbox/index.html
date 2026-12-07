@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b121c">
 <title>Environment sandbox · Relay Frontier</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <canvas id="scene" aria-label="Isometric view of the arena. Tap or click to probe collision."></canvas>
@@ -22,13 +22,17 @@
 </header>
 
 <div class="dock" id="dock">
+<nav class="panel views" aria-label="Camera">
+  <span>Camera</span>
+  <button id="v-iso" aria-pressed="true" title="Fixed isometric gameplay camera">Isometric</button>
+  <button id="v-free" aria-pressed="false" title="Free perspective camera: drag to orbit, scroll or pinch to zoom (V)">3D orbit <kbd>V</kbd></button>
+</nav>
 <nav class="panel layouts" id="arenas" aria-label="Arena layout"></nav>
 
 <section class="panel tools" aria-label="View options">
   <label><input type="checkbox" id="t-markers" checked> Markers <kbd>M</kbd></label>
   <label><input type="checkbox" id="t-collision"> Collision <kbd>C</kbd></label>
   <label><input type="checkbox" id="t-bloom"> Glow</label>
-  <button id="t-free" class="free" aria-pressed="false" title="Switch between the fixed isometric camera and a free 3D camera (V)">3D orbit view</button>
   <div class="rotate">
     <button id="rot-left" title="Rotate view 90° (Q)" aria-label="Rotate view left">⟲</button>
     <button id="rot-right" title="Rotate view 90° (E)" aria-label="Rotate view right">⟳</button>
@@ -48,6 +52,6 @@
 </div>
 
 <p id="status" role="status">Loading terrain kit…</p>
-<script type="module" src="main.js"></script>
+<script type="module" src="main.js?v=3"></script>
 </body>
 </html>
