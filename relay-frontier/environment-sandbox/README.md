@@ -2,7 +2,7 @@
 
 Environment-only test scene for Relay Frontier. It builds three arenas from the 12 terrain GLBs in `../assets/models/`, with a fixed orthographic isometric camera, environment collision, and placeholder spawn markers. There is no player controller, enemy logic or combat.
 
-Open `index.html` from any static server (GitHub Pages works as is). Switch layouts with the buttons or keys 1–3, rotate the view in quarter turns with Q/E, toggle collision with C and spawn markers with M. Tap or click anywhere to probe the collision world at that spot. A URL hash picks the layout, for example `#split`.
+Open `index.html` from any static server (GitHub Pages works as is). Switch layouts with the buttons or keys 1–3, rotate the view in quarter turns with Q/E, switch to a free 3D orbit camera with V (drag to orbit, scroll or pinch to zoom), toggle collision with C and spawn markers with M. Tap or click anywhere to probe the collision world at that spot. A URL hash picks the layout, for example `#split`.
 
 ## Files
 

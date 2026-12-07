@@ -1,5 +1,9 @@
 # Relay Frontier changelog
 
+## 2026-12-07 · Sandbox 3D orbit view
+
+- Added a "3D orbit view" button (key V) to the environment sandbox: a perspective camera you can orbit, zoom and pan to inspect the 3D models. "Isometric view" returns to the fixed gameplay camera.
+
 ## 2026-12-07 · Environment sandbox
 
 - Added `environment-sandbox/`, an environment-only 2.5D test scene built from the 12 terrain GLBs.

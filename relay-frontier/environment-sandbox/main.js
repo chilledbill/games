@@ -2,7 +2,7 @@
 // minimal sandbox UI. Environment construction lives in environment.js and
 // collision in collision.js; this file only shows them.
 
-import { THREE as T, EffectComposer, RenderPass, UnrealBloomPass, OutputPass } from '../tools/asset-viewer/vendor/engine.js';
+import { THREE as T, OrbitControls, EffectComposer, RenderPass, UnrealBloomPass, OutputPass } from '../tools/asset-viewer/vendor/engine.js';
 import { arenas } from './arenas.js';
 import { compileArena } from './layout.js';
 import { loadKit, buildEnvironment } from './environment.js';
@@ -24,6 +24,15 @@ renderer.shadowMap.autoUpdate = false; // static world: redraw shadows only on r
 const scene = new T.Scene();
 scene.background = new T.Color(0x0b121c);
 const camera = new T.OrthographicCamera(-10, 10, 10, -10, 0.1, 200);
+// Free 3D camera for inspecting the models: perspective, orbit and zoom.
+const freeCam = new T.PerspectiveCamera(40, 1, 0.1, 300);
+const orbit = new OrbitControls(freeCam, canvas);
+orbit.enableDamping = false;
+orbit.maxPolarAngle = Math.PI * 0.49;
+orbit.minDistance = 4;
+orbit.maxDistance = 120;
+orbit.enabled = false;
+const view = () => orbit.enabled ? freeCam : camera;
 
 scene.add(new T.HemisphereLight(0xdce8ff, 0x2a3550, 1.35));
 const sun = new T.DirectionalLight(0xfff3e6, 2.6);
@@ -44,7 +53,8 @@ abyss.material.opacity = 0.55;
 scene.add(abyss);
 
 const composer = new EffectComposer(renderer, new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, samples: coarse ? 0 : 4 }));
-composer.addPass(new RenderPass(scene, camera));
+const renderPass = new RenderPass(scene, camera);
+composer.addPass(renderPass);
 const bloom = new UnrealBloomPass(new T.Vector2(1, 1), 0.32, 0.25, 0.85);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
@@ -60,8 +70,9 @@ function draw() {
   if (state.frame) return;
   state.frame = requestAnimationFrame(() => {
     state.frame = 0;
+    renderPass.camera = view();
     if (toggles.bloom.checked) composer.render();
-    else renderer.render(scene, camera);
+    else renderer.render(scene, view());
   });
 }
 
@@ -96,7 +107,7 @@ function frame() {
   const cy = oy - (h / 2 - (top + bottom) / 2) / k;
   Object.assign(camera, { left: ox - w / 2 / k, right: ox + w / 2 / k, top: cy + h / 2 / k, bottom: cy - h / 2 / k });
   camera.updateProjectionMatrix();
-  scaleLabels(state.markers, k);
+  if (!orbit.enabled) scaleLabels(state.markers, k);
   draw();
 }
 
@@ -105,6 +116,8 @@ function resize() {
   renderer.setSize(w, h, false);
   composer.setSize(w, h);
   bloom.setSize(w, h);
+  freeCam.aspect = w / h;
+  freeCam.updateProjectionMatrix();
   frame();
 }
 
@@ -150,6 +163,7 @@ function showArena(index) {
   ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   const bad = [env.spawns.player, ...env.spawns.enemies].filter(sp => !sp.valid);
   if (bad.length) console.warn('Spawn markers off walkable floor:', bad.map(b => b.label));
+  if (orbit.enabled) resetFree();
   if (location.hash.slice(1) !== compiled.id) history.replaceState(null, '', '#' + compiled.id);
   frame();
 }
@@ -162,7 +176,7 @@ canvas.addEventListener('pointerup', e => {
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6 || !state.env) return;
   const rect = canvas.getBoundingClientRect();
   pointer.set((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1);
-  ray.setFromCamera(pointer, camera);
+  ray.setFromCamera(pointer, view());
   const hit = ray.intersectObjects(state.env.meshes, false)[0];
   let point = hit?.point;
   if (!point) point = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), new T.Vector3());
@@ -181,7 +195,34 @@ canvas.addEventListener('pointerup', e => {
   draw();
 });
 
-function rotate(step) { state.turn = (state.turn + step + 4) % 4; frame(); }
+function rotate(step) {
+  if (orbit.enabled) setFree(false);
+  state.turn = (state.turn + step + 4) % 4; frame();
+}
+
+// Start the free camera from the current isometric angle, in perspective.
+function resetFree() {
+  const { bounds } = state.env.arena;
+  const span = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ);
+  const yaw = Math.PI / 4 + state.turn * Math.PI / 2, pitch = 0.62;
+  const dist = span * 1.25 / Math.min(1, freeCam.aspect * 1.2); // back off on portrait screens
+  orbit.target.set((bounds.minX + bounds.maxX) / 2, 0.5, (bounds.minZ + bounds.maxZ) / 2);
+  freeCam.position.set(
+    orbit.target.x + Math.sin(yaw) * Math.cos(pitch) * dist,
+    orbit.target.y + Math.sin(pitch) * dist,
+    orbit.target.z + Math.cos(yaw) * Math.cos(pitch) * dist);
+  orbit.update();
+}
+
+function setFree(on) {
+  orbit.enabled = on;
+  $('t-free').setAttribute('aria-pressed', on);
+  $('t-free').textContent = on ? 'Isometric view' : '3D orbit view';
+  if (on) resetFree();
+  if (on) scaleLabels(state.markers, Infinity); else frame();
+  canvas.style.cursor = on ? 'grab' : 'crosshair';
+  draw();
+}
 
 async function start() {
   const nav = $('arenas');
@@ -194,6 +235,8 @@ async function start() {
   });
   $('rot-left').onclick = () => rotate(-1);
   $('rot-right').onclick = () => rotate(1);
+  $('t-free').onclick = () => setFree(!orbit.enabled);
+  orbit.addEventListener('change', draw);
   toggles.markers.onchange = () => { state.markers.visible = toggles.markers.checked; draw(); };
   toggles.collision.onchange = () => { state.overlay.visible = toggles.collision.checked; draw(); };
   toggles.bloom.onchange = draw;
@@ -203,6 +246,7 @@ async function start() {
     if (n >= 1 && n <= arenas.length) showArena(n - 1);
     else if (e.key === 'q' || e.key === 'Q') rotate(-1);
     else if (e.key === 'e' || e.key === 'E') rotate(1);
+    else if (e.key === 'v' || e.key === 'V') setFree(!orbit.enabled);
     else if (e.key === 'c' || e.key === 'C') { toggles.collision.click(); }
     else if (e.key === 'm' || e.key === 'M') { toggles.markers.click(); }
   });
