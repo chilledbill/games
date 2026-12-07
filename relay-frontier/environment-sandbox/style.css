@@ -1,0 +1,53 @@
+:root{color-scheme:dark;--bg:#0b121c;--panel:#0f1a26e6;--line:#2b3a4a;--muted:#9fb0bf;--accent:#5ff0e0;--player:#4dffc3;--enemy:#ff5a6e;--walk:#46f0b0;--block:#ffa13d;
+  font:14px/1.4 "DM Sans",Inter,system-ui,sans-serif;color:#eaf2f6;background:var(--bg)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.title{position:fixed;top:16px;left:16px;padding:14px 18px;max-width:340px}
+.brand{display:flex;align-items:center;gap:9px;color:#fff;text-decoration:none;font-weight:700;letter-spacing:-.03em;font-size:16px}
+.brand svg{width:24px;color:var(--accent)}
+.title small{display:block;margin-top:8px;font:11px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{margin:2px 0 4px;font-size:24px;letter-spacing:-.04em}
+#arena-summary{margin:0 0 10px;color:var(--muted);font-size:13px}
+#stats{display:grid;grid-template-columns:repeat(3,auto);gap:6px 16px;margin:0}
+#stats dt{font:10px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+#stats dd{margin:0;font:13px ui-monospace,monospace}
+.layouts{position:fixed;top:16px;right:16px;display:flex;gap:4px;padding:4px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.layouts button{padding:9px 14px;border-radius:8px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.layouts button[aria-pressed=true]{background:#1f3a44;color:#fff;box-shadow:inset 0 0 0 1px #3f6f74}
+.layouts button:hover{color:#fff}
+kbd{font:10px ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:1px 4px;color:var(--muted)}
+.dock{position:fixed;left:16px;right:16px;bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;pointer-events:none}
+.dock>*{pointer-events:auto}
+.tools{order:2;padding:10px 14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.tools label{display:flex;gap:6px;align-items:center;cursor:pointer;white-space:nowrap}
+.tools input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.rotate{display:flex;gap:4px}
+.rotate button{width:34px;height:34px;border-radius:8px;background:#1b2a37;font-size:18px}
+.rotate button:hover{background:#25394a}
+.readout{order:1;padding:10px 14px;max-width:560px;min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;margin:0 0 6px;padding:0;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.legend .player{background:var(--player)}.legend .enemy{background:var(--enemy)}.legend .walk{background:var(--walk);border-radius:2px}.legend .block{border:2px solid var(--block);border-radius:2px}
+#probe{margin:0;font:12px ui-monospace,monospace}
+#status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:10px 16px;border-radius:8px;background:var(--panel);color:var(--accent)}
+#status:empty{display:none}
+@media (max-width:760px){
+  .title{top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;max-width:none;padding:10px 12px}
+  .title small{display:none}
+  h1{font-size:19px;margin-top:4px}
+  #arena-summary{display:none}
+  #stats{grid-template-columns:repeat(3,auto);gap:2px 12px}
+  #stats div:nth-child(n+4){display:none}
+  .dock{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));flex-direction:column;align-items:stretch;gap:6px}
+  .layouts{position:static;order:0;justify-content:space-between}
+  .layouts button{flex:1;justify-content:center;padding:8px 6px}
+  .layouts kbd{display:none}
+  .tools{order:1;padding:6px 10px;gap:10px;justify-content:space-between;flex-wrap:nowrap}
+  .tools kbd{display:none}
+  .rotate button{width:30px;height:30px}
+  .readout{order:2;max-width:none;padding:8px 10px}
+  .legend{display:none}
+}

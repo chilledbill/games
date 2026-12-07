@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b121c">
+<title>Environment sandbox · Relay Frontier</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene" aria-label="Isometric view of the arena. Tap or click to probe collision."></canvas>
+
+<header class="panel title">
+  <a class="brand" href="../../" aria-label="Games index">
+    <svg viewBox="0 0 34 32" aria-hidden="true"><path d="m2 9 15-8 15 8-15 9zm0 6 15 8 15-8v5l-15 8-15-8z" fill="currentColor"/></svg>
+    Relay Frontier
+  </a>
+  <small>Environment sandbox</small>
+  <h1 id="arena-name">Loading…</h1>
+  <p id="arena-summary"></p>
+  <dl id="stats"></dl>
+</header>
+
+<div class="dock" id="dock">
+<nav class="panel layouts" id="arenas" aria-label="Arena layout"></nav>
+
+<section class="panel tools" aria-label="View options">
+  <label><input type="checkbox" id="t-markers" checked> Markers <kbd>M</kbd></label>
+  <label><input type="checkbox" id="t-collision"> Collision <kbd>C</kbd></label>
+  <label><input type="checkbox" id="t-bloom"> Glow</label>
+  <div class="rotate">
+    <button id="rot-left" title="Rotate view 90° (Q)" aria-label="Rotate view left">⟲</button>
+    <button id="rot-right" title="Rotate view 90° (E)" aria-label="Rotate view right">⟳</button>
+  </div>
+</section>
+
+<footer class="panel readout">
+  <ul class="legend">
+    <li><i class="player"></i>Player spawn</li>
+    <li><i class="enemy"></i>Enemy spawn</li>
+    <li><i class="walk"></i>Walkable</li>
+    <li><i class="block"></i>Blocking</li>
+  </ul>
+  <p id="probe" role="status">Tap or click the arena to probe collision.</p>
+</footer>
+</div>
+
+<p id="status" role="status">Loading terrain kit…</p>
+<script type="module" src="main.js"></script>
+</body>
+</html>
