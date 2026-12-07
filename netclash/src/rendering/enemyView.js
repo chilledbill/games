@@ -1,0 +1,81 @@
+import { T, scene, camera, mat, flat, box } from "./scene.js";
+import { clamp } from "../core/math.js";
+import { syncWarning, clearWarning } from "./telegraph.js";
+import { drop } from "./effects.js";
+export function makeEnemyView(enemy) {
+  const d = enemy.config,
+    { x, z } = enemy.pose;
+  const g = new T.Group(),
+    m = mat(d.color, 0.2),
+    s = enemy.collider.radius / 0.45;
+  const inner = new T.Group();
+  inner.scale.setScalar(s);
+  g.add(inner);
+  if (d.visual === "hover") {
+    const core = new T.Mesh(new T.OctahedronGeometry(0.5), m);
+    core.position.y = 0.95;
+    core.castShadow = true;
+    inner.add(core);
+    inner.add(box(0.18, 0.18, 0.5, mat(0x200c20), 0, 0.95, 0.45));
+  } else {
+    inner.add(
+      box(0.7, 0.7, 0.6, m, 0, 0.55, 0),
+      box(0.45, 0.35, 0.4, m, 0, 1.08, 0),
+      box(0.32, 0.09, 0.05, mat(0xffffff, 1), 0, 1.1, 0.22),
+    );
+    inner.add(
+      box(0.2, 0.5, 0.25, m, -0.52, 0.5, 0.1),
+      box(0.2, 0.5, 0.25, m, 0.52, 0.5, 0.1),
+    );
+  }
+  const bar = new T.Group();
+  const bg = new T.Mesh(new T.PlaneGeometry(1, 0.1), flat(0x000000, 0.7));
+  const fillGeo = new T.PlaneGeometry(1, 0.1);
+  fillGeo.translate(0.5, 0, 0);
+  const fill = new T.Mesh(fillGeo, flat(d.color));
+  fill.position.set(-0.5, 0, 0.01);
+  bar.add(bg, fill);
+  bar.position.y = 1.8 * s;
+  g.add(bar);
+  g.position.set(x, 0, z);
+  scene.add(g);
+  const marker = new T.Mesh(
+    new T.RingGeometry(enemy.collider.radius, enemy.collider.radius + 0.18, 24),
+    flat(d.color, 0.9),
+  );
+  marker.rotation.x = -Math.PI / 2;
+  marker.position.set(x, 0.04, z);
+  scene.add(marker);
+  inner.visible = false;
+  bar.visible = false;
+  return {
+    g,
+    inner,
+    bar,
+    fill,
+    m,
+    marker,
+    visual: d.visual,
+    color: d.color,
+    radius: enemy.collider.radius,
+  };
+}
+export function drawEnemy(v, e) {
+  const { pose, brain, config } = e;
+  v.inner.visible = v.bar.visible = brain.mode !== "spawn";
+  v.marker.visible = !v.inner.visible;
+  v.marker.position.set(pose.x, 0.04, pose.z);
+  v.marker.scale.setScalar(1 + Math.max(0, brain.remaining) * 1.2);
+  v.g.position.set(pose.x, 0, pose.z);
+  v.inner.rotation.y = pose.a;
+  v.m.emissive.setHex(e.flash > 0 ? 0xffffff : config.color);
+  v.m.emissiveIntensity = e.flash > 0 ? 0.9 : 0.2;
+  v.fill.scale.x = clamp(e.health.current / e.health.max, 0.001, 1);
+  v.bar.quaternion.copy(camera.quaternion);
+  syncWarning(v, e);
+}
+export function dropEnemy(v) {
+  clearWarning(v);
+  drop(v.g);
+  drop(v.marker);
+}

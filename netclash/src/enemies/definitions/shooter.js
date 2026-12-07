@@ -1,0 +1,33 @@
+import { createBehavior } from "../behaviors/shooter.js";
+export default {
+  id: "shooter",
+  createBehavior,
+  config: {
+    visual: "hover",
+    color: 0xffa53d,
+    hp: 30,
+    speed: 2.4,
+    radius: 0.45,
+    spawnTime: 0.9,
+    drag: 8,
+    knockbackScale: 1,
+    stagger: 0.35,
+    preferredDistance: 5.5,
+    retreatDistance: 3.5,
+    lockTime: 0.25,
+    engageRatio: 1,
+    attack: {
+      shape: "projectile",
+      range: 7,
+      windup: 0.8,
+      damage: 9,
+      recovery: 1.7,
+      cooldown: 0.15,
+      offset: 0.7,
+      speed: 9,
+      lifetime: 2.2,
+      hitRadius: 0.6,
+    },
+    warning: { visible: true, color: 0xffa53d },
+  },
+};

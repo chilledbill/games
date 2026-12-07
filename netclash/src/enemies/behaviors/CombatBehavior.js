@@ -1,0 +1,60 @@
+import { release } from "../../combat/attack.js";
+
+export class CombatBehavior {
+  mode = "spawn";
+  remaining = 0;
+  init(enemy) {
+    this.remaining = enemy.config.spawnTime;
+  }
+  enter(mode, seconds) {
+    this.mode = mode;
+    this.remaining = seconds;
+  }
+  onHit(enemy) {
+    if (enemy.config.stagger > 0 && ["chase", "windup"].includes(this.mode))
+      this.enter("stun", enemy.config.stagger);
+  }
+  direction(distance, config) {
+    return distance > config.attack.range * config.approachRatio ? 1 : 0;
+  }
+  aimDuringWindup() {
+    return false;
+  }
+  update(enemy, game, dt) {
+    const { config, pose } = enemy,
+      p = game.player.pose;
+    this.remaining -= dt;
+    const dx = p.x - pose.x,
+      dz = p.z - pose.z,
+      distance = Math.hypot(dx, dz) || 1,
+      angle = Math.atan2(dx, dz);
+
+    switch (this.mode) {
+      case "spawn":
+        if (this.remaining <= 0) this.enter("chase", 0);
+        break;
+      case "chase": {
+        pose.a = angle;
+        const dir = this.direction(distance, config);
+        enemy.locomotion.steer(enemy, dx, dz, distance, dir);
+        if (
+          distance < config.attack.range * config.engageRatio &&
+          this.remaining <= 0
+        )
+          this.enter("windup", config.attack.windup);
+        break;
+      }
+      case "windup":
+        if (this.aimDuringWindup(config)) pose.a = angle;
+        if (this.remaining <= 0) {
+          release(game, enemy);
+          this.enter("recover", config.attack.recovery);
+        }
+        break;
+      case "recover":
+      case "stun":
+        if (this.remaining <= 0) this.enter("chase", config.attack.cooldown);
+        break;
+    }
+  }
+}

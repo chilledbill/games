@@ -1,0 +1,250 @@
+:root {
+  --bg: #070b18;
+  --fg: #eaf6ff;
+  --cy: #35e6ff;
+  --pk: #ff4d8d;
+  --ye: #ffd24a;
+  --sl: env(safe-area-inset-left, 0px);
+  --sr: env(safe-area-inset-right, 0px);
+  --st: env(safe-area-inset-top, 0px);
+  --sb: env(safe-area-inset-bottom, 0px);
+}
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  font:
+    600 14px system-ui,
+    sans-serif;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+canvas {
+  display: block;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+#hud {
+  position: fixed;
+  left: calc(12px + var(--sl));
+  right: calc(12px + var(--sr));
+  top: calc(10px + var(--st));
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  pointer-events: none;
+  z-index: 3;
+}
+#bars {
+  width: min(46vw, 240px);
+}
+.bar {
+  height: 12px;
+  border: 1px solid #ffffff55;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #0008;
+  margin-bottom: 5px;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left;
+}
+#hp {
+  background: var(--pk);
+}
+#en {
+  background: var(--ye);
+}
+#en.full {
+  background: #fff;
+}
+#info {
+  flex: 1;
+  text-align: right;
+  line-height: 1.35;
+  text-shadow: 0 1px 3px #000;
+}
+#mute {
+  pointer-events: auto;
+  background: #0007;
+  color: var(--fg);
+  border: 1px solid #ffffff44;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 12px;
+}
+#banner {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 22%;
+  text-align: center;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s;
+  text-shadow: 0 0 14px var(--cy);
+  z-index: 3;
+}
+
+#stickZone {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 50%;
+  height: 75%;
+  z-index: 2;
+}
+#base,
+#knob {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+#base {
+  width: 128px;
+  height: 128px;
+  border: 2px solid #35e6ff77;
+  background: #35e6ff14;
+}
+#knob {
+  width: 58px;
+  height: 58px;
+  background: #35e6ffbb;
+  box-shadow: 0 0 16px var(--cy);
+}
+.btn {
+  position: fixed;
+  z-index: 3;
+  border-radius: 50%;
+  border: 2px solid;
+  background: #0a1226cc;
+  color: var(--fg);
+  font:
+    800 13px system-ui,
+    sans-serif;
+  touch-action: none;
+  overflow: hidden;
+}
+.btn.down {
+  transform: scale(0.9);
+  background: #ffffff33;
+}
+.btn span {
+  position: relative;
+}
+.btn i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0;
+  background: #ffffff2e;
+}
+#bAtk {
+  width: 92px;
+  height: 92px;
+  right: calc(20px + var(--sr));
+  bottom: calc(30px + var(--sb));
+  border-color: var(--cy);
+  font-size: 15px;
+}
+#bDash {
+  width: 68px;
+  height: 68px;
+  right: calc(126px + var(--sr));
+  bottom: calc(24px + var(--sb));
+  border-color: #8dff9e;
+}
+#bBurst {
+  width: 68px;
+  height: 68px;
+  right: calc(28px + var(--sr));
+  bottom: calc(138px + var(--sb));
+  border-color: var(--ye);
+  opacity: 0.5;
+}
+#bBurst.ready {
+  opacity: 1;
+  box-shadow: 0 0 18px var(--ye);
+}
+
+#fx {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+.num {
+  position: absolute;
+  font-weight: 900;
+  font-size: 18px;
+  text-shadow: 0 2px 3px #000;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+#over {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #050813cc;
+  padding: 20px;
+  text-align: center;
+}
+#card {
+  max-width: 340px;
+}
+#card h1 {
+  font-size: 30px;
+  margin-bottom: 12px;
+  text-shadow: 0 0 14px var(--cy);
+}
+#card p {
+  font-weight: 500;
+  line-height: 1.6;
+  margin-bottom: 18px;
+}
+#go {
+  font:
+    800 17px system-ui,
+    sans-serif;
+  padding: 14px 40px;
+  border-radius: 30px;
+  border: 0;
+  background: var(--cy);
+  color: #04101c;
+}
