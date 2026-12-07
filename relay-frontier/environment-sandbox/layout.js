@@ -137,6 +137,7 @@ export function compileArena(def) {
     id: def.id, name: def.name, summary: def.summary, cols, rows, cellSize: CELL,
     cells, placements, warnings,
     bounds: { minX: -half.x, maxX: half.x, minZ: -half.z, maxZ: half.z },
+    interactables: (def.interactables || []).map(i => ({ ...toWorld(i.cell), label: i.label })),
     spawns: {
       player: { ...toWorld(def.spawns.player), label: 'Player' },
       enemies: def.spawns.enemies.map((s, i) => ({ ...toWorld(s), label: 'E' + (i + 1) })),

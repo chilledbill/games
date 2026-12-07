@@ -1,5 +1,21 @@
 # Relay Frontier changelog
 
+## 2026-12-07 · Gameplay screen and HUD
+
+- New gameplay screen at `game/` (the old sandbox URL now redirects there). The game fills the whole viewport, puts landscape first, respects safe areas and cutouts, blocks page scroll, text selection and browser gestures, and offers fullscreen from the menu.
+- Controller-first input: Gamepad API with Xbox and PlayStation glyphs, plus keyboard as a fallback (WASD, Space, J/K/L/I chips, Q/E select, Esc menu). The only touch control is a small menu button.
+- HUD (HTML/CSS overlay, placeholder data):
+  - Upper left: HP and bar, custom gauge, reserved status-effect slots.
+  - Upper right: menu button.
+  - Bottom centre: 4 battle chips with button glyphs, a selected indicator, uses and a cooldown sweep.
+  - Enemy HP bars appear over engaged enemies. The boss bar appears only during a boss encounter (toggle in the developer panel). Interaction prompts appear near the relay node.
+  - Combat-only parts of the HUD hide during peaceful exploration.
+- Camera: fixed orthographic isometric view with smooth player follow and slight look-ahead, no rotation, and Close/Medium/Far zoom (Medium by default). Tall geometry between the camera and the player fades out.
+- Original pixel-art sprites: the player (a 4-frame walk with front and back facings) and placeholder training drones at the enemy spawns, each with a contact shadow. The 3D placeholder character was removed.
+- New Combat Room arena for combat testing. Existing arenas are unchanged.
+- Pause menu (Resume, Fullscreen, Controls, Developer panel), navigable with a controller.
+- Developer panel, closed by default: arena, camera mode, zoom, collision, spawn markers, glow, occluder fade, forced combat HUD, boss encounter, sample status effects, respawn, and stats (FPS, frame time, draw calls, triangles, player coordinates).
+
 ## 2026-12-07 · Walkable character controller
 
 - New `gameplay/` folder, kept separate from the environment code:

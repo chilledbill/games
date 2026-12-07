@@ -26,8 +26,37 @@
 //     counter-clockwise on the map (1 = N+E, 2 = W+N, 3 = S+W).
 //
 // spawns: suggested positions only, in cells (fractions allowed).
+// interactables: optional [{cell:[col,row], label}] spots that show a prompt.
 
 export const arenas = [
+  {
+    id: 'combat',
+    name: 'Combat Room',
+    summary: 'Test room for combat: open centre ring, two perches, two pillars, low cover and a relay node.',
+    map: [
+      '~........~',
+      '..........',
+      '.D......B.',
+      '........S.',
+      '...cccc...',
+      '...chhc...',
+      '...cccc...',
+      '.S........',
+      '.B......D.',
+      '~........~',
+    ],
+    props: [
+      { wall: 'edge', cell: [2, 3], at: 'X' },
+      { wall: 'broken', cell: [7, 6], at: 'X' },
+      { wall: 'edge', cell: [6, 1], at: 'Z' },
+      { wall: 'edge', cell: [3, 8], at: 'Z' },
+    ],
+    interactables: [{ cell: [4.5, 5], label: 'Access relay node' }],
+    spawns: {
+      player: [4.5, 8],
+      enemies: [[3, 1.5], [6.5, 2.5], [4.5, 0.5]],
+    },
+  },
   {
     id: 'open',
     name: 'Open Arena',

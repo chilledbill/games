@@ -2,63 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b121c">
-<title>Environment sandbox · Relay Frontier</title>
-<link rel="stylesheet" href="style.css?v=4">
+<title>Relay Frontier</title>
+<meta http-equiv="refresh" content="0; url=../game/">
+<script>location.replace('../game/' + location.hash);</script>
 </head>
-<body>
-<canvas id="scene" aria-label="Isometric view of the arena. Tap or click to probe collision."></canvas>
-
-<header class="panel title">
-  <a class="brand" href="../../" aria-label="Games index">
-    <svg viewBox="0 0 34 32" aria-hidden="true"><path d="m2 9 15-8 15 8-15 9zm0 6 15 8 15-8v5l-15 8-15-8z" fill="currentColor"/></svg>
-    Relay Frontier
-  </a>
-  <small>Environment sandbox</small>
-  <h1 id="arena-name">Loading…</h1>
-  <p id="arena-summary"></p>
-  <dl id="stats"></dl>
-</header>
-
-<div class="dock" id="dock">
-<nav class="panel views" aria-label="Camera">
-  <span>Camera</span>
-  <button data-view="follow" aria-pressed="true" title="Isometric camera that follows the player (F)">Follow <kbd>F</kbd></button>
-  <button data-view="overview" aria-pressed="false" title="Isometric view of the whole arena (O)">Overview <kbd>O</kbd></button>
-  <button data-view="orbit" aria-pressed="false" title="Free perspective camera: drag to orbit, scroll or pinch to zoom (V)">3D orbit <kbd>V</kbd></button>
-</nav>
-<nav class="panel layouts" id="arenas" aria-label="Arena layout"></nav>
-
-<section class="panel tools" aria-label="View options">
-  <label><input type="checkbox" id="t-markers" checked> Markers <kbd>M</kbd></label>
-  <label><input type="checkbox" id="t-collision"> Collision <kbd>C</kbd></label>
-  <label><input type="checkbox" id="t-bloom"> Glow</label>
-  <button id="respawn" class="small" title="Back to the player spawn (R)">Respawn <kbd>R</kbd></button>
-  <div class="rotate">
-    <button id="rot-left" title="Rotate view 90° (Q)" aria-label="Rotate view left">⟲</button>
-    <button id="rot-right" title="Rotate view 90° (E)" aria-label="Rotate view right">⟳</button>
-  </div>
-</section>
-
-<footer class="panel readout">
-  <ul class="legend">
-    <li><i class="player"></i>Player spawn</li>
-    <li><i class="enemy"></i>Enemy spawn</li>
-    <li><i class="walk"></i>Walkable</li>
-    <li><i class="block"></i>Blocking</li>
-  </ul>
-  <p id="probe" role="status">Click or tap a spot to probe collision.</p>
-  <p id="player-info"></p>
-  <p class="hint keys">Move: WASD or arrow keys · Jump: Space · Respawn: R · 3D orbit: drag to orbit, scroll to zoom</p>
-  <p class="hint touch-only">Drag on the left side to move · Jump button on the right</p>
-</footer>
-</div>
-
-<div id="stick" class="stick" hidden><i></i></div>
-<button id="jump" class="jump" aria-label="Jump">Jump</button>
-
-<p id="status" role="status">Loading terrain kit…</p>
-<script type="module" src="main.js?v=4"></script>
-</body>
+<body><p>The sandbox is now the gameplay screen: <a href="../game/">open Relay Frontier</a>. Its tools are in Menu → Developer panel.</p></body>
 </html>

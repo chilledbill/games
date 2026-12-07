@@ -61,6 +61,7 @@ export function buildEnvironment(kit, arena, { shadows = true } = {}) {
 
   let triangles = 0, drawCalls = 0;
   const instanced = [];
+  const slots = new Map(); // placement -> [{mesh, index, matrix}] for fading
   for (const { piece, bare, list } of groups.values()) {
     if (!piece) throw Error('Missing terrain piece for ' + list[0].piece);
     for (const part of piece.parts) {
@@ -71,6 +72,8 @@ export function buildEnvironment(kit, arena, { shadows = true } = {}) {
         _q.setFromAxisAngle(_up, p.turn * Math.PI / 2);
         _m.compose(_p.set(p.x, p.y, p.z), _q, _s).multiply(part.matrix);
         mesh.setMatrixAt(i, _m);
+        if (!slots.has(p)) slots.set(p, []);
+        slots.get(p).push({ mesh, index: i, matrix: _m.clone() });
       });
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
@@ -92,11 +95,45 @@ export function buildEnvironment(kit, arena, { shadows = true } = {}) {
   };
   const spawns = { player: settle(arena.spawns.player), enemies: arena.spawns.enemies.map(settle) };
 
+  // Fading: a faded placement's instances are collapsed and replaced by
+  // plain meshes with see-through copies of the materials. Used to keep the
+  // player visible behind tall geometry.
+  const ZERO = new T.Matrix4().makeScale(0, 0, 0);
+  const fadeMats = new Map(), faded = new Map();
+  const fadeMat = m => {
+    if (!fadeMats.has(m)) {
+      const c = m.clone();
+      Object.assign(c, { transparent: true, opacity: 0.22, depthWrite: false });
+      fadeMats.set(m, c);
+    }
+    return fadeMats.get(m);
+  };
+  function setFaded(set) {
+    let changed = false;
+    for (const [p, group] of faded) {
+      if (set.has(p)) continue;
+      for (const s of slots.get(p)) { s.mesh.setMatrixAt(s.index, s.matrix); s.mesh.instanceMatrix.needsUpdate = true; }
+      group.removeFromParent(); faded.delete(p); changed = true;
+    }
+    for (const p of set) {
+      if (faded.has(p) || !slots.has(p)) continue;
+      const group = new T.Group();
+      for (const s of slots.get(p)) {
+        s.mesh.setMatrixAt(s.index, ZERO); s.mesh.instanceMatrix.needsUpdate = true;
+        const m = new T.Mesh(s.mesh.geometry, fadeMat(s.mesh.material));
+        m.matrixAutoUpdate = false; m.matrix.copy(s.matrix); m.renderOrder = 6;
+        group.add(m);
+      }
+      root.add(group); faded.set(p, group); changed = true;
+    }
+    return changed;
+  }
+
   return {
-    arena, root, collision, spawns, meshes: instanced,
+    arena, root, collision, spawns, meshes: instanced, setFaded,
     stats: { placements: arena.placements.length, pieces: groups.size, drawCalls, triangles, colliders: boxes.length },
     // Instanced meshes share the kit's geometry and materials, so only the
     // per-instance buffers are released here.
-    dispose() { instanced.forEach(m => m.dispose()); root.removeFromParent(); },
+    dispose() { instanced.forEach(m => m.dispose()); fadeMats.forEach(m => m.dispose()); root.removeFromParent(); },
   };
 }

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Relay Frontier</title>
+<link rel="stylesheet" href="style.css?v=5">
+</head>
+<body>
+<canvas id="scene" aria-label="Relay Frontier game view"></canvas>
+
+<div id="hud" class="hud">
+  <!-- Upper left: player status -->
+  <section class="status frame" aria-label="Player status">
+    <div class="status-head">
+      <span class="name">RUNNER</span>
+      <span class="hp-num"><b id="hp">180</b><small>/<span id="hp-max">200</span></small></span>
+    </div>
+    <div class="bar hp-bar"><i id="hp-fill"></i><i id="hp-lag" class="lag"></i></div>
+    <div class="gauge-row combat-only">
+      <span class="tag">CUSTOM</span>
+      <div class="bar gauge-bar"><i id="gauge-fill"></i></div>
+      <span id="gauge-ready" class="gready">READY</span>
+    </div>
+    <ul class="effects" id="effects" aria-label="Status effects">
+      <li></li><li></li><li></li><li></li>
+    </ul>
+  </section>
+
+  <!-- Upper right: menu -->
+  <button id="menu-btn" class="menu-btn frame" aria-label="Menu">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6"/></svg>
+    <kbd id="menu-glyph" class="glyph">Esc</kbd>
+  </button>
+
+  <!-- Top centre: boss bar (boss encounters only) -->
+  <section id="boss" class="boss frame" hidden aria-label="Boss">
+    <div class="boss-head"><span id="boss-name">FIREWALL WARDEN</span><small>PLACEHOLDER</small></div>
+    <div class="bar boss-bar"><i id="boss-fill"></i></div>
+  </section>
+
+  <!-- Bottom centre: battle chips -->
+  <section id="chips" class="chips frame combat-only" aria-label="Battle chips">
+    <kbd class="glyph shoulder" data-glyph="prev">LB</kbd>
+    <ol id="chip-list"></ol>
+    <kbd class="glyph shoulder" data-glyph="next">RB</kbd>
+  </section>
+
+  <!-- World-anchored: enemy bars, interaction prompts -->
+  <div id="world-ui" class="world-ui"></div>
+
+  <p id="toast" class="toast frame" hidden></p>
+  <p id="hint" class="hint"></p>
+</div>
+
+<!-- Pause menu -->
+<div id="pause" class="overlay" hidden>
+  <nav class="pause frame" aria-label="Pause menu">
+    <h2>PAUSED</h2>
+    <button data-nav data-act="resume">Resume</button>
+    <button data-nav data-act="fullscreen" id="fs-btn">Fullscreen</button>
+    <button data-nav data-act="controls">Controls</button>
+    <button data-nav data-act="dev">Developer panel</button>
+    <section id="controls-card" class="controls-card" hidden></section>
+    <p class="foot"><kbd class="glyph" data-glyph="confirm">A</kbd> Select <kbd class="glyph" data-glyph="back">B</kbd> Back</p>
+  </nav>
+</div>
+
+<!-- Developer panel (closed by default) -->
+<aside id="dev" class="dev frame" hidden aria-label="Developer panel">
+  <header><h2>DEVELOPER</h2><button data-nav data-act="close-dev" aria-label="Close developer panel">✕</button></header>
+  <div class="group"><h3>Arena</h3><div class="seg" id="dev-arenas"></div></div>
+  <div class="group"><h3>Camera</h3><div class="seg" id="dev-camera">
+    <button data-nav data-cam="follow">Follow</button><button data-nav data-cam="overview">Overview</button><button data-nav data-cam="orbit">3D orbit</button>
+  </div></div>
+  <div class="group"><h3>Zoom</h3><div class="seg" id="dev-zoom">
+    <button data-nav data-zoom="close">Close</button><button data-nav data-zoom="medium">Medium</button><button data-nav data-zoom="far">Far</button>
+  </div></div>
+  <div class="group toggles">
+    <label data-nav><input type="checkbox" id="d-collision"> Collision</label>
+    <label data-nav><input type="checkbox" id="d-markers"> Spawn markers</label>
+    <label data-nav><input type="checkbox" id="d-glow"> Glow</label>
+    <label data-nav><input type="checkbox" id="d-fade" checked> Fade occluders</label>
+    <label data-nav><input type="checkbox" id="d-combat"> Force combat HUD</label>
+    <label data-nav><input type="checkbox" id="d-boss"> Boss encounter</label>
+    <label data-nav><input type="checkbox" id="d-effects"> Sample status effects</label>
+  </div>
+  <div class="group"><button data-nav data-act="respawn" class="wide">Respawn player</button></div>
+  <div class="group"><h3>Stats</h3><dl id="dev-stats"></dl></div>
+</aside>
+
+<div id="rotate" class="rotate-note" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 15a9 9 0 0 0 9 7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+  Turn your device to landscape
+</div>
+
+<p id="loading" class="loading">Loading relay network…</p>
+<script type="module" src="main.js?v=5"></script>
+</body>
+</html>
