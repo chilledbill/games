@@ -1,0 +1,11 @@
+{
+  "frame": {"color":"#242f59","metal":0.42,"rough":0.48},
+  "recess": {"color":"#121a34","metal":0.25,"rough":0.62},
+  "armor": {"color":"#344372","metal":0.4,"rough":0.48},
+  "deck": {"color":"#506ec0","metal":0.28,"rough":0.48},
+  "rim": {"color":"#879bdc","metal":0.52,"rough":0.37},
+  "cyan": {"color":"#29edff","emission":"#12dffa"},
+  "teal": {"color":"#239bac","emission":"#168899"},
+  "amber": {"color":"#ffc044","emission":"#ac680b"},
+  "glass": {"color":"#72edff","emission":"#0a3546","alpha":0.27}
+}
