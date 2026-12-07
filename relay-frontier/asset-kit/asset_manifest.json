@@ -1,0 +1,1208 @@
+{
+  "schema_version": 1,
+  "units": "meters",
+  "axis": "X width, Y up, Z depth",
+  "dimensions_status": "proposed target envelopes; references are concept images, not measured drawings",
+  "assets": [
+    {
+      "id": "01-01",
+      "name": "Standard data floor tile",
+      "slug": "data_floor",
+      "category": "01_terrain",
+      "sheet": "reference_sheets/01_terrain.png",
+      "reference": "individual_references/01_terrain/01-01_data_floor.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 1
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        0.3,
+        2
+      ],
+      "geometry_description": "Square navy deck with four inset blue panels, thin cyan cross seam, silver-blue bevels and four corner caps; cyan side strips.",
+      "implementation_notes": "Flat walkable top; square edges must snap without overlapping.",
+      "output": "models/01-01_data_floor.glb"
+    },
+    {
+      "id": "01-02",
+      "name": "Reinforced data floor tile",
+      "slug": "reinforced_floor",
+      "category": "01_terrain",
+      "sheet": "reference_sheets/01_terrain.png",
+      "reference": "individual_references/01_terrain/01-02_reinforced_floor.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 2
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        0.3,
+        2
+      ],
+      "geometry_description": "Same deck as base tile; reinforced border, cyan corner sockets, amber warning rectangles.",
+      "implementation_notes": "Same collision and snap points as standard floor.",
+      "output": "models/01-02_reinforced_floor.glb"
+    },
+    {
+      "id": "01-03",
+      "name": "Transparent hard-light floor",
+      "slug": "hardlight_floor",
+      "category": "01_terrain",
+      "sheet": "reference_sheets/01_terrain.png",
+      "reference": "individual_references/01_terrain/01-03_hardlight_floor.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 3
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        0.3,
+        2
+      ],
+      "geometry_description": "Rigid dark base with transparent luminous surface and grid lines; recolor reference purple to cyan for healthy network.",
+      "implementation_notes": "Solid walkable collider despite translucency; separate emissive surface.",
+      "output": "models/01-03_hardlight_floor.glb"
+    },
+    {
+      "id": "01-04",
+      "name": "Circuit-pattern floor",
+      "slug": "circuit_floor",
+      "category": "01_terrain",
+      "sheet": "reference_sheets/01_terrain.png",
+      "reference": "individual_references/01_terrain/01-04_circuit_floor.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 4
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        0.3,
+        2
+      ],
+      "geometry_description": "Flat deck with branching cyan traces and central chip-shaped motif; bevels and dark side panels.",
+      "implementation_notes": "Keep traces flush using texture, decals or thin emission mesh.",
+      "output": "models/01-04_circuit_floor.glb"
+    },
+    {
+      "id": "01-05",
+      "name": "Outer platform edge",
+      "slug": "platform_edge",
+      "category": "01_terrain",
+      "sheet": "reference_sheets/01_terrain.png",
+      "reference": "individual_references/01_terrain/01-05_platform_edge.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 1
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        1,
+        0.25
+      ],
+      "geometry_description": "Straight dark parapet with silver-blue end caps, amber top markings and cyan vertical strips.",
+      "implementation_notes": "Reference depicts a raised edge/parapet; use as blocking border, not a floor tile.",
+      "output": "models/01-05_platform_edge.glb"
+    },
+    {
+      "id": "01-06",
+      "name": "Inner platform corner",
+      "slug": "platform_inner_corner",
+      "category": "01_terrain",
+      "sheet": "reference_sheets/01_terrain.png",
+      "reference": "individual_references/01_terrain/01-06_platform_inner_corner.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 2
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        1,
+        2
+      ],
+      "geometry_description": "Concave L-shaped parapet, two matching arms, small visible floor section in reference.",
+      "implementation_notes": "Build connected edge arms; include floor only as optional separate component.",
+      "output": "models/01-06_platform_inner_corner.glb"
+    },
+    {
+      "id": "01-07",
+      "name": "Outer platform corner",
+      "slug": "platform_outer_corner",
+      "category": "01_terrain",
+      "sheet": "reference_sheets/01_terrain.png",
+      "reference": "individual_references/01_terrain/01-07_platform_outer_corner.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 3
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        1,
+        2
+      ],
+      "geometry_description": "Convex L-shaped edge with joined corner cap and cyan seams.",
+      "implementation_notes": "Match wall thickness and edge connections.",
+      "output": "models/01-07_platform_outer_corner.glb"
+    },
+    {
+      "id": "01-08",
+      "name": "Half-width platform",
+      "slug": "half_floor",
+      "category": "01_terrain",
+      "sheet": "reference_sheets/01_terrain.png",
+      "reference": "individual_references/01_terrain/01-08_half_floor.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 4
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        0.3,
+        1
+      ],
+      "geometry_description": "Half-depth rectangular deck with two inset panels and matching capped edges.",
+      "implementation_notes": "Snap to half-grid increments.",
+      "output": "models/01-08_half_floor.glb"
+    },
+    {
+      "id": "01-09",
+      "name": "Elevated platform block",
+      "slug": "raised_block",
+      "category": "01_terrain",
+      "sheet": "reference_sheets/01_terrain.png",
+      "reference": "individual_references/01_terrain/01-09_raised_block.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 1
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        1.5,
+        2
+      ],
+      "geometry_description": "Square deck over a tall structural base, cyan vertical struts, dark inset side plates.",
+      "implementation_notes": "Top at +1.5 m above base walk level; separate walking and blocking colliders.",
+      "output": "models/01-09_raised_block.glb"
+    },
+    {
+      "id": "01-10",
+      "name": "Double-height platform block",
+      "slug": "double_raised_block",
+      "category": "01_terrain",
+      "sheet": "reference_sheets/01_terrain.png",
+      "reference": "individual_references/01_terrain/01-10_double_raised_block.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 2
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        3,
+        2
+      ],
+      "geometry_description": "Two stacked structural levels with repeated cyan struts and top deck.",
+      "implementation_notes": "Top at +3 m; repeat the 1.5 m height step.",
+      "output": "models/01-10_double_raised_block.glb"
+    },
+    {
+      "id": "01-11",
+      "name": "Broken platform edge",
+      "slug": "broken_edge",
+      "category": "01_terrain",
+      "sheet": "reference_sheets/01_terrain.png",
+      "reference": "individual_references/01_terrain/01-11_broken_edge.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 3
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        1,
+        0.25
+      ],
+      "geometry_description": "Same straight parapet with jagged opening, glowing broken inner faces, detached cube fragments.",
+      "implementation_notes": "Split intact sides and debris; leave opening passable if wide enough.",
+      "output": "models/01-11_broken_edge.glb"
+    },
+    {
+      "id": "01-12",
+      "name": "Floating platform",
+      "slug": "floating_platform",
+      "category": "01_terrain",
+      "sheet": "reference_sheets/01_terrain.png",
+      "reference": "individual_references/01_terrain/01-12_floating_platform.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 4
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        0.5,
+        2
+      ],
+      "geometry_description": "Square deck with stepped underside and cyan thruster-like light panel.",
+      "implementation_notes": "Solid deck collider; underside glow is decorative; optional motion controlled by engine.",
+      "output": "models/01-12_floating_platform.glb"
+    },
+    {
+      "id": "02-01",
+      "name": "Short ascending ramp",
+      "slug": "short_ramp",
+      "category": "02_traversal",
+      "sheet": "reference_sheets/02_traversal.png",
+      "reference": "individual_references/02_traversal/02-01_short_ramp.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 1
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        1.5,
+        2
+      ],
+      "geometry_description": "Straight beveled slope with two cyan seams, matching rails, solid side supports, amber landing stripe.",
+      "implementation_notes": "Continuous ramp collider from 0 to +1.5 m; no raised lip.",
+      "output": "models/02-01_short_ramp.glb"
+    },
+    {
+      "id": "02-02",
+      "name": "Long ascending ramp",
+      "slug": "long_ramp",
+      "category": "02_traversal",
+      "sheet": "reference_sheets/02_traversal.png",
+      "reference": "individual_references/02_traversal/02-02_long_ramp.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 2
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        1.5,
+        4
+      ],
+      "geometry_description": "Longer gentler slope using repeated deck panels and side supports.",
+      "implementation_notes": "Connect same elevations with longer run; continuous collider.",
+      "output": "models/02-02_long_ramp.glb"
+    },
+    {
+      "id": "02-03",
+      "name": "Staircase",
+      "slug": "stairs",
+      "category": "02_traversal",
+      "sheet": "reference_sheets/02_traversal.png",
+      "reference": "individual_references/02_traversal/02-03_stairs.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 3
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        1.5,
+        2
+      ],
+      "geometry_description": "Five or six visible steps with cyan nosing and capped edges.",
+      "implementation_notes": "Use invisible smooth ramp collision for character controller.",
+      "output": "models/02-03_stairs.glb"
+    },
+    {
+      "id": "02-04",
+      "name": "Narrow hard-light bridge",
+      "slug": "narrow_light_bridge",
+      "category": "02_traversal",
+      "sheet": "reference_sheets/02_traversal.png",
+      "reference": "individual_references/02_traversal/02-04_narrow_light_bridge.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 4
+      },
+      "nominal_dimensions_m_XYZ": [
+        1,
+        1.5,
+        4
+      ],
+      "geometry_description": "Thin cyan translucent grid deck suspended between two dark relay posts.",
+      "implementation_notes": "Walkable plane; separate optional end posts; deck aligned to +1.5 m.",
+      "output": "models/02-04_narrow_light_bridge.glb"
+    },
+    {
+      "id": "02-05",
+      "name": "Wide hard-light bridge",
+      "slug": "wide_light_bridge",
+      "category": "02_traversal",
+      "sheet": "reference_sheets/02_traversal.png",
+      "reference": "individual_references/02_traversal/02-05_wide_light_bridge.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 1
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        1.5,
+        4
+      ],
+      "geometry_description": "Wider cyan grid span between reinforced paired end supports.",
+      "implementation_notes": "Same landing elevation as narrow bridge; solid walkable deck.",
+      "output": "models/02-05_wide_light_bridge.glb"
+    },
+    {
+      "id": "02-06",
+      "name": "Bridge support",
+      "slug": "bridge_support",
+      "category": "02_traversal",
+      "sheet": "reference_sheets/02_traversal.png",
+      "reference": "individual_references/02_traversal/02-06_bridge_support.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 2
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        1.5,
+        0.5
+      ],
+      "geometry_description": "Two capped legs, crossbeam with amber stripes and diagonal braces.",
+      "implementation_notes": "Support prop; avoid blocking routes below unintentionally.",
+      "output": "models/02-06_bridge_support.glb"
+    },
+    {
+      "id": "02-07",
+      "name": "Elevated walkway",
+      "slug": "elevated_walkway",
+      "category": "02_traversal",
+      "sheet": "reference_sheets/02_traversal.png",
+      "reference": "individual_references/02_traversal/02-07_elevated_walkway.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 3
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        1.5,
+        4
+      ],
+      "geometry_description": "Opaque blue deck with repeatable panels, amber side trims and dark support legs.",
+      "implementation_notes": "Flat top at +1.5 m; split supports from deck for reuse.",
+      "output": "models/02-07_elevated_walkway.glb"
+    },
+    {
+      "id": "02-08",
+      "name": "Walkway corner",
+      "slug": "walkway_corner",
+      "category": "02_traversal",
+      "sheet": "reference_sheets/02_traversal.png",
+      "reference": "individual_references/02_traversal/02-08_walkway_corner.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 4
+      },
+      "nominal_dimensions_m_XYZ": [
+        4,
+        1.5,
+        4
+      ],
+      "geometry_description": "L-shaped elevated deck with matching panel grid and support columns.",
+      "implementation_notes": "Two 2 m wide connection ends at right angles.",
+      "output": "models/02-08_walkway_corner.glb"
+    },
+    {
+      "id": "02-09",
+      "name": "Modular railing",
+      "slug": "railing",
+      "category": "02_traversal",
+      "sheet": "reference_sheets/02_traversal.png",
+      "reference": "individual_references/02_traversal/02-09_railing.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 1
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        0.65,
+        0.15
+      ],
+      "geometry_description": "Low dark rail with cyan circuit-like panel and amber cap.",
+      "implementation_notes": "Snap to deck border; separate blocking collider if required.",
+      "output": "models/02-09_railing.glb"
+    },
+    {
+      "id": "02-10",
+      "name": "Vertical platform support",
+      "slug": "vertical_support",
+      "category": "02_traversal",
+      "sheet": "reference_sheets/02_traversal.png",
+      "reference": "individual_references/02_traversal/02-10_vertical_support.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 2
+      },
+      "nominal_dimensions_m_XYZ": [
+        0.65,
+        1.5,
+        0.65
+      ],
+      "geometry_description": "Square pillar with wide cap, inset blue faces and vertical cyan light bars.",
+      "implementation_notes": "Top connector matches elevated modules; nonwalkable prop.",
+      "output": "models/02-10_vertical_support.glb"
+    },
+    {
+      "id": "02-11",
+      "name": "Moving platform",
+      "slug": "moving_platform",
+      "category": "02_traversal",
+      "sheet": "reference_sheets/02_traversal.png",
+      "reference": "individual_references/02_traversal/02-11_moving_platform.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 3
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        0.5,
+        2
+      ],
+      "geometry_description": "Compact deck with amber edge marks, cylindrical side details and optional guide track.",
+      "implementation_notes": "Separate deck, guide rail, and any moving components; implement movement in engine.",
+      "output": "models/02-11_moving_platform.glb"
+    },
+    {
+      "id": "02-12",
+      "name": "Launch pad",
+      "slug": "launch_pad",
+      "category": "02_traversal",
+      "sheet": "reference_sheets/02_traversal.png",
+      "reference": "individual_references/02_traversal/02-12_launch_pad.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 4
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        0.3,
+        2
+      ],
+      "geometry_description": "Square floor-compatible base, recessed octagonal center with luminous chevrons.",
+      "implementation_notes": "Trigger volume on top; animated glow separate from base.",
+      "output": "models/02-12_launch_pad.glb"
+    },
+    {
+      "id": "03-01",
+      "name": "Solid full-height data wall",
+      "slug": "full_wall",
+      "category": "03_security",
+      "sheet": "reference_sheets/03_security.png",
+      "reference": "individual_references/03_security/03-01_full_wall.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 1
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        2,
+        0.25
+      ],
+      "geometry_description": "Tall navy wall with recessed panel geometry, beveled caps, cyan stripes and amber top rail.",
+      "implementation_notes": "Opaque collision and projectile blocker; straight snap ends.",
+      "output": "models/03-01_full_wall.glb"
+    },
+    {
+      "id": "03-02",
+      "name": "Half-height cover wall",
+      "slug": "half_wall",
+      "category": "03_security",
+      "sheet": "reference_sheets/03_security.png",
+      "reference": "individual_references/03_security/03-02_half_wall.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 2
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        1,
+        0.25
+      ],
+      "geometry_description": "Short wall using same cross section and material palette.",
+      "implementation_notes": "Cover height; collision separate from rendering.",
+      "output": "models/03-02_half_wall.glb"
+    },
+    {
+      "id": "03-03",
+      "name": "Wall corner",
+      "slug": "wall_corner",
+      "category": "03_security",
+      "sheet": "reference_sheets/03_security.png",
+      "reference": "individual_references/03_security/03-03_wall_corner.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 3
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        1,
+        2
+      ],
+      "geometry_description": "Right-angle L-shaped wall with shared corner cap.",
+      "implementation_notes": "Match half-wall height; arms run along grid lines.",
+      "output": "models/03-03_wall_corner.glb"
+    },
+    {
+      "id": "03-04",
+      "name": "Wall intersection",
+      "slug": "wall_cross",
+      "category": "03_security",
+      "sheet": "reference_sheets/03_security.png",
+      "reference": "individual_references/03_security/03-04_wall_cross.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 4
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        1,
+        2
+      ],
+      "geometry_description": "Four-way cross junction with one central cap.",
+      "implementation_notes": "Four wall connection points; avoid overlapping central meshes.",
+      "output": "models/03-04_wall_cross.glb"
+    },
+    {
+      "id": "03-05",
+      "name": "Transparent firewall barrier",
+      "slug": "firewall",
+      "category": "03_security",
+      "sheet": "reference_sheets/03_security.png",
+      "reference": "individual_references/03_security/03-05_firewall.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 1
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        2,
+        0.25
+      ],
+      "geometry_description": "Two dark posts support cyan translucent rectangular shield plane with subtle grid and shield symbol.",
+      "implementation_notes": "Separate posts and energy mesh; barrier state toggleable.",
+      "output": "models/03-05_firewall.glb"
+    },
+    {
+      "id": "03-06",
+      "name": "Destructible code wall",
+      "slug": "breakable_wall",
+      "category": "03_security",
+      "sheet": "reference_sheets/03_security.png",
+      "reference": "individual_references/03_security/03-06_breakable_wall.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 2
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        2,
+        0.25
+      ],
+      "geometry_description": "Dark wall with magenta fractured central blocks and scattered fragments.",
+      "implementation_notes": "Intact and broken state meshes; removable blocker; fragments optional.",
+      "output": "models/03-06_breakable_wall.glb"
+    },
+    {
+      "id": "03-07",
+      "name": "Server pillar",
+      "slug": "server_pillar",
+      "category": "03_security",
+      "sheet": "reference_sheets/03_security.png",
+      "reference": "individual_references/03_security/03-07_server_pillar.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 3
+      },
+      "nominal_dimensions_m_XYZ": [
+        0.75,
+        2,
+        0.75
+      ],
+      "geometry_description": "Tall rectangular server stack with cyan horizontal slots, small indicator lights and cap socket.",
+      "implementation_notes": "Simple box collision; keep small indicator details material-based.",
+      "output": "models/03-07_server_pillar.glb"
+    },
+    {
+      "id": "03-08",
+      "name": "Reinforced security pillar",
+      "slug": "security_pillar",
+      "category": "03_security",
+      "sheet": "reference_sheets/03_security.png",
+      "reference": "individual_references/03_security/03-08_security_pillar.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 4
+      },
+      "nominal_dimensions_m_XYZ": [
+        1,
+        2,
+        1
+      ],
+      "geometry_description": "Heavy angular pillar with faceted top, tall cyan strips and amber base details.",
+      "implementation_notes": "Simple convex collision.",
+      "output": "models/03-08_security_pillar.glb"
+    },
+    {
+      "id": "03-09",
+      "name": "Open access gate",
+      "slug": "access_gate_open",
+      "category": "03_security",
+      "sheet": "reference_sheets/03_security.png",
+      "reference": "individual_references/03_security/03-09_access_gate_open.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 1
+      },
+      "nominal_dimensions_m_XYZ": [
+        3,
+        2.6,
+        0.45
+      ],
+      "geometry_description": "Two dark posts and chunky overhead crossbeam with cyan forward arrows; unobstructed opening.",
+      "implementation_notes": "2 m nominal clear passage; posts block, opening passable.",
+      "output": "models/03-09_access_gate_open.glb"
+    },
+    {
+      "id": "03-10",
+      "name": "Closed access gate",
+      "slug": "access_gate_closed",
+      "category": "03_security",
+      "sheet": "reference_sheets/03_security.png",
+      "reference": "individual_references/03_security/03-10_access_gate_closed.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 2
+      },
+      "nominal_dimensions_m_XYZ": [
+        3,
+        2.6,
+        0.45
+      ],
+      "geometry_description": "Same frame as open gate, with cyan segmented door planes.",
+      "implementation_notes": "Reuse frame from open variant; separate door and switchable collider.",
+      "output": "models/03-10_access_gate_closed.glb"
+    },
+    {
+      "id": "03-11",
+      "name": "Retractable energy fence",
+      "slug": "energy_fence",
+      "category": "03_security",
+      "sheet": "reference_sheets/03_security.png",
+      "reference": "individual_references/03_security/03-11_energy_fence.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 3
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        1.2,
+        0.25
+      ],
+      "geometry_description": "Two posts linked by three horizontal cyan beams.",
+      "implementation_notes": "Separate beams and posts; allow beam visibility and collision to toggle.",
+      "output": "models/03-11_energy_fence.glb"
+    },
+    {
+      "id": "03-12",
+      "name": "Defensive barricade",
+      "slug": "barricade",
+      "category": "03_security",
+      "sheet": "reference_sheets/03_security.png",
+      "reference": "individual_references/03_security/03-12_barricade.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 4
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        0.8,
+        0.55
+      ],
+      "geometry_description": "Angled low wedge obstacle with bold amber diagonal stripes and cyan side slots.",
+      "implementation_notes": "Grounded cover object; simple convex collider.",
+      "output": "models/03-12_barricade.glb"
+    },
+    {
+      "id": "04-01",
+      "name": "Security relay generator",
+      "slug": "relay_generator",
+      "category": "04_infrastructure",
+      "sheet": "reference_sheets/04_infrastructure.png",
+      "reference": "individual_references/04_infrastructure/04-01_relay_generator.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 1
+      },
+      "nominal_dimensions_m_XYZ": [
+        1.5,
+        2.1,
+        1.5
+      ],
+      "geometry_description": "Square relay base, server-like tower, cyan light slots, luminous floating ring and orb.",
+      "implementation_notes": "Separate ring and orb; support active/off/destroyed visual states.",
+      "output": "models/04-01_relay_generator.glb"
+    },
+    {
+      "id": "04-02",
+      "name": "Automated defense turret",
+      "slug": "defense_turret",
+      "category": "04_infrastructure",
+      "sheet": "reference_sheets/04_infrastructure.png",
+      "reference": "individual_references/04_infrastructure/04-02_defense_turret.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 2
+      },
+      "nominal_dimensions_m_XYZ": [
+        1.25,
+        1.3,
+        1.25
+      ],
+      "geometry_description": "Rotatable blocky gun assembly on circular mount, amber top and cyan muzzle.",
+      "implementation_notes": "Separate base, yaw pivot, pitch pivot and muzzle marker; no baked firing effects.",
+      "output": "models/04-02_defense_turret.glb"
+    },
+    {
+      "id": "04-03",
+      "name": "Network transfer gate",
+      "slug": "transfer_gate",
+      "category": "04_infrastructure",
+      "sheet": "reference_sheets/04_infrastructure.png",
+      "reference": "individual_references/04_infrastructure/04-03_transfer_gate.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 3
+      },
+      "nominal_dimensions_m_XYZ": [
+        2.5,
+        2.6,
+        0.75
+      ],
+      "geometry_description": "Angular portal frame with illuminated vertical accents and translucent cyan data plane.",
+      "implementation_notes": "Separate portal surface and frame; trigger centered at opening.",
+      "output": "models/04-03_transfer_gate.glb"
+    },
+    {
+      "id": "04-04",
+      "name": "Recovery terminal",
+      "slug": "recovery_terminal",
+      "category": "04_infrastructure",
+      "sheet": "reference_sheets/04_infrastructure.png",
+      "reference": "individual_references/04_infrastructure/04-04_recovery_terminal.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 4
+      },
+      "nominal_dimensions_m_XYZ": [
+        1.5,
+        2,
+        1.5
+      ],
+      "geometry_description": "Compact booth with glowing cyan medical cross and floor pad.",
+      "implementation_notes": "Separate indicator and interaction marker; optional occupied state.",
+      "output": "models/04-04_recovery_terminal.glb"
+    },
+    {
+      "id": "04-05",
+      "name": "Permission control switch",
+      "slug": "permission_switch",
+      "category": "04_infrastructure",
+      "sheet": "reference_sheets/04_infrastructure.png",
+      "reference": "individual_references/04_infrastructure/04-05_permission_switch.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 1
+      },
+      "nominal_dimensions_m_XYZ": [
+        0.8,
+        0.9,
+        0.8
+      ],
+      "geometry_description": "Small square pedestal with angled amber lever/button and cyan base strips.",
+      "implementation_notes": "Separate moving control; off/on indicators; interaction collider.",
+      "output": "models/04-05_permission_switch.glb"
+    },
+    {
+      "id": "04-06",
+      "name": "Memory cache container",
+      "slug": "memory_cache",
+      "category": "04_infrastructure",
+      "sheet": "reference_sheets/04_infrastructure.png",
+      "reference": "individual_references/04_infrastructure/04-06_memory_cache.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 2
+      },
+      "nominal_dimensions_m_XYZ": [
+        1,
+        0.8,
+        1
+      ],
+      "geometry_description": "Compact beveled dark box with cyan storage/database symbol, amber and cyan indicator strips.",
+      "implementation_notes": "Separate lid if opening animation desired; intact/looted states.",
+      "output": "models/04-06_memory_cache.glb"
+    },
+    {
+      "id": "04-07",
+      "name": "Explosive energy cell",
+      "slug": "explosive_cell",
+      "category": "04_infrastructure",
+      "sheet": "reference_sheets/04_infrastructure.png",
+      "reference": "individual_references/04_infrastructure/04-07_explosive_cell.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 3
+      },
+      "nominal_dimensions_m_XYZ": [
+        0.7,
+        1.2,
+        0.7
+      ],
+      "geometry_description": "Cylindrical amber luminous cell inside angular navy protective frame, lightning motif.",
+      "implementation_notes": "Separate emissive core; intact/damaged/destroyed states.",
+      "output": "models/04-07_explosive_cell.glb"
+    },
+    {
+      "id": "04-08",
+      "name": "Data stream conveyor tile",
+      "slug": "data_conveyor",
+      "category": "04_infrastructure",
+      "sheet": "reference_sheets/04_infrastructure.png",
+      "reference": "individual_references/04_infrastructure/04-08_data_conveyor.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 4
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        0.3,
+        2
+      ],
+      "geometry_description": "Floor-compatible rectangular lane with large cyan forward chevrons and amber edge strips.",
+      "implementation_notes": "Walkable collider; direction marker; animate material in engine.",
+      "output": "models/04-08_data_conveyor.glb"
+    },
+    {
+      "id": "04-09",
+      "name": "Magnetic field generator",
+      "slug": "magnet_generator",
+      "category": "04_infrastructure",
+      "sheet": "reference_sheets/04_infrastructure.png",
+      "reference": "individual_references/04_infrastructure/04-09_magnet_generator.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 1
+      },
+      "nominal_dimensions_m_XYZ": [
+        1.5,
+        1.8,
+        1.5
+      ],
+      "geometry_description": "Twin semicircular angular arms surrounding floating cyan energy sphere.",
+      "implementation_notes": "Separate arms and orb; radius effect generated in engine.",
+      "output": "models/04-09_magnet_generator.glb"
+    },
+    {
+      "id": "04-10",
+      "name": "Central processor core",
+      "slug": "processor_core",
+      "category": "04_infrastructure",
+      "sheet": "reference_sheets/04_infrastructure.png",
+      "reference": "individual_references/04_infrastructure/04-10_processor_core.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 2
+      },
+      "nominal_dimensions_m_XYZ": [
+        1.8,
+        2.3,
+        1.8
+      ],
+      "geometry_description": "Octagonal or square server base with layered armor, cyan slots, hovering wireframe cube.",
+      "implementation_notes": "Separate hovering cube; active/off and damage states.",
+      "output": "models/04-10_processor_core.glb"
+    },
+    {
+      "id": "04-11",
+      "name": "Holographic control terminal",
+      "slug": "control_terminal",
+      "category": "04_infrastructure",
+      "sheet": "reference_sheets/04_infrastructure.png",
+      "reference": "individual_references/04_infrastructure/04-11_control_terminal.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 3
+      },
+      "nominal_dimensions_m_XYZ": [
+        1.4,
+        1.6,
+        0.8
+      ],
+      "geometry_description": "Angled console with physical controls and broad cyan holographic display.",
+      "implementation_notes": "Display plane separate; keep text/symbols on replaceable material.",
+      "output": "models/04-11_control_terminal.glb"
+    },
+    {
+      "id": "04-12",
+      "name": "Rotating signal relay",
+      "slug": "signal_relay",
+      "category": "04_infrastructure",
+      "sheet": "reference_sheets/04_infrastructure.png",
+      "reference": "individual_references/04_infrastructure/04-12_signal_relay.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 4
+      },
+      "nominal_dimensions_m_XYZ": [
+        1.4,
+        1.8,
+        1.4
+      ],
+      "geometry_description": "Faceted parabolic dish on swivel mount, cyan feed orb, amber rim accents.",
+      "implementation_notes": "Separate yaw and tilt pivots; optional continuous rotation.",
+      "output": "models/04-12_signal_relay.glb"
+    },
+    {
+      "id": "05-01",
+      "name": "Corrupted floor tile",
+      "slug": "corrupted_floor",
+      "category": "05_corruption",
+      "sheet": "reference_sheets/05_corruption.png",
+      "reference": "individual_references/05_corruption/05-01_corrupted_floor.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 1
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        0.3,
+        2
+      ],
+      "geometry_description": "Base floor with magenta branching cracks, dark pixel-like missing patches and intact cyan side strips.",
+      "implementation_notes": "Maintain flat walkable top; damage effect configurable.",
+      "output": "models/05-01_corrupted_floor.glb"
+    },
+    {
+      "id": "05-02",
+      "name": "Cracked data platform",
+      "slug": "cracked_floor",
+      "category": "05_corruption",
+      "sheet": "reference_sheets/05_corruption.png",
+      "reference": "individual_references/05_corruption/05-02_cracked_floor.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 2
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        0.3,
+        2
+      ],
+      "geometry_description": "Reinforced deck split by jagged cracks with cyan interior glow.",
+      "implementation_notes": "Intact/cracked/collapsed states share footprint; avoid physical gaps before collapse.",
+      "output": "models/05-02_cracked_floor.glb"
+    },
+    {
+      "id": "05-03",
+      "name": "Partially disintegrated platform",
+      "slug": "disintegrating_floor",
+      "category": "05_corruption",
+      "sheet": "reference_sheets/05_corruption.png",
+      "reference": "individual_references/05_corruption/05-03_disintegrating_floor.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 3
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        0.3,
+        2
+      ],
+      "geometry_description": "Base deck with one side breaking into floating magenta voxel fragments.",
+      "implementation_notes": "Separate fragment meshes; collision follows actual intended walkable area.",
+      "output": "models/05-03_disintegrating_floor.glb"
+    },
+    {
+      "id": "05-04",
+      "name": "Unstable platform",
+      "slug": "unstable_floor",
+      "category": "05_corruption",
+      "sheet": "reference_sheets/05_corruption.png",
+      "reference": "individual_references/05_corruption/05-04_unstable_floor.png",
+      "sheet_cell": {
+        "row": 1,
+        "column": 4
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        0.3,
+        2
+      ],
+      "geometry_description": "Base deck with pulsing magenta target square and vertical glitch slivers.",
+      "implementation_notes": "Separate warning effect; active and inactive collider states.",
+      "output": "models/05-04_unstable_floor.glb"
+    },
+    {
+      "id": "05-05",
+      "name": "Corrupted server pillar",
+      "slug": "corrupted_pillar",
+      "category": "05_corruption",
+      "sheet": "reference_sheets/05_corruption.png",
+      "reference": "individual_references/05_corruption/05-05_corrupted_pillar.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 1
+      },
+      "nominal_dimensions_m_XYZ": [
+        0.75,
+        2,
+        0.75
+      ],
+      "geometry_description": "Server pillar with magenta voxel infection patches, retaining cyan light slots.",
+      "implementation_notes": "Reuse healthy pillar geometry wherever possible.",
+      "output": "models/05-05_corrupted_pillar.glb"
+    },
+    {
+      "id": "05-06",
+      "name": "Corrupted firewall",
+      "slug": "corrupted_firewall",
+      "category": "05_corruption",
+      "sheet": "reference_sheets/05_corruption.png",
+      "reference": "individual_references/05_corruption/05-06_corrupted_firewall.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 2
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        2,
+        0.25
+      ],
+      "geometry_description": "Firewall posts with magenta transparent barrier and interrupted pixel-grid sections.",
+      "implementation_notes": "Separate energy surface; animated corruption material.",
+      "output": "models/05-06_corrupted_firewall.glb"
+    },
+    {
+      "id": "05-07",
+      "name": "Electrical discharge tile",
+      "slug": "electric_floor",
+      "category": "05_corruption",
+      "sheet": "reference_sheets/05_corruption.png",
+      "reference": "individual_references/05_corruption/05-07_electric_floor.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 3
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        0.3,
+        2
+      ],
+      "geometry_description": "Reinforced tile with bright cyan electrical arcs across surface.",
+      "implementation_notes": "Arcs separate from model; hazard timing controlled in engine.",
+      "output": "models/05-07_electric_floor.glb"
+    },
+    {
+      "id": "05-08",
+      "name": "Damaging corruption pool",
+      "slug": "corruption_pool",
+      "category": "05_corruption",
+      "sheet": "reference_sheets/05_corruption.png",
+      "reference": "individual_references/05_corruption/05-08_corruption_pool.png",
+      "sheet_cell": {
+        "row": 2,
+        "column": 4
+      },
+      "nominal_dimensions_m_XYZ": [
+        2,
+        0.3,
+        2
+      ],
+      "geometry_description": "Low framed basin with dark violet luminous pool and rising rectangular particles.",
+      "implementation_notes": "Separate liquid surface; hazard trigger over top; avoid relying on particle collision.",
+      "output": "models/05-08_corruption_pool.glb"
+    },
+    {
+      "id": "05-09",
+      "name": "Glitched transfer gate",
+      "slug": "glitch_gate",
+      "category": "05_corruption",
+      "sheet": "reference_sheets/05_corruption.png",
+      "reference": "individual_references/05_corruption/05-09_glitch_gate.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 1
+      },
+      "nominal_dimensions_m_XYZ": [
+        2.5,
+        2.6,
+        0.75
+      ],
+      "geometry_description": "Healthy portal frame with broken magenta sections, distorted portal plane and floating fragments.",
+      "implementation_notes": "Reuse transfer gate frame; separate animated portal and fragments.",
+      "output": "models/05-09_glitch_gate.glb"
+    },
+    {
+      "id": "05-10",
+      "name": "Broken network relay",
+      "slug": "broken_relay",
+      "category": "05_corruption",
+      "sheet": "reference_sheets/05_corruption.png",
+      "reference": "individual_references/05_corruption/05-10_broken_relay.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 2
+      },
+      "nominal_dimensions_m_XYZ": [
+        1.5,
+        2.1,
+        1.5
+      ],
+      "geometry_description": "Shattered relay ring with displaced angular segments, exposed magenta cables, cyan base.",
+      "implementation_notes": "Separate loose components; inactive base collider.",
+      "output": "models/05-10_broken_relay.glb"
+    },
+    {
+      "id": "05-11",
+      "name": "Fragmented hard-light bridge",
+      "slug": "fragmented_bridge",
+      "category": "05_corruption",
+      "sheet": "reference_sheets/05_corruption.png",
+      "reference": "individual_references/05_corruption/05-11_fragmented_bridge.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 3
+      },
+      "nominal_dimensions_m_XYZ": [
+        1,
+        1.5,
+        4
+      ],
+      "geometry_description": "Narrow bridge posts with intermittent floating magenta grid panels and scattered voxels.",
+      "implementation_notes": "Separate bridge segments; each can independently activate or disappear.",
+      "output": "models/05-11_fragmented_bridge.glb"
+    },
+    {
+      "id": "05-12",
+      "name": "Digital corruption crystal cluster",
+      "slug": "corruption_crystals",
+      "category": "05_corruption",
+      "sheet": "reference_sheets/05_corruption.png",
+      "reference": "individual_references/05_corruption/05-12_corruption_crystals.png",
+      "sheet_cell": {
+        "row": 3,
+        "column": 4
+      },
+      "nominal_dimensions_m_XYZ": [
+        1.5,
+        1.8,
+        1.5
+      ],
+      "geometry_description": "Cluster of faceted luminous magenta crystals growing from small dark cubes.",
+      "implementation_notes": "Simple convex collision; separate crystal material and optional breakable pieces.",
+      "output": "models/05-12_corruption_crystals.glb"
+    }
+  ]
+}
