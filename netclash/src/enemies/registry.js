@@ -6,12 +6,13 @@ import brute from "./definitions/brute.js";
 import mettaur from "./definitions/mettaur.js";
 import canodumb from "./definitions/canodumb.js";
 import swordy from "./definitions/swordy.js";
+import classicMettaur from "./definitions/classicMettaur.js";
 import { Entity } from "../entities/Entity.js";
 import { Transform, attachBody } from "../components/body.js";
 import { spawnPoint } from "../world/arena.js";
 // Only entries here can be spawned.
 export const registry = new Map(
-  [mettaur, canodumb, swordy].map((def) => [def.id, def]),
+  [mettaur, canodumb, swordy, classicMettaur].map((def) => [def.id, def]),
 );
 // RETIRED generic enemies. Kept for their regression tests, never registered.
 export const retired = [chaser, shooter, brute];

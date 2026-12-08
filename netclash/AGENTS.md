@@ -40,7 +40,7 @@ Each encounter reads balance values from `game.tuning` (a copy made by `config/t
 
 ## Enemy implementation and tuning
 
-A registry entry contains a stable `id`, a `createBehavior()` factory, a plain-data `config` and a `params` list that builds its lab controls. Return an independent brain for every spawn. The playable roster is Mettaur, Canodumb and Swordy. Their brains extend `EnemyBrain`, which supplies `immune(enemy)`, `telegraph(enemy, game)`, `debugAreas(enemy, game)` and `cancel()`. Models live in `rendering/models/`. Chaser, shooter and brute are retired: they stay in `retired`, never in `registry`, and only the tests register them. Keep type checks out of the game loop, player and locomotion.
+A registry entry contains a stable `id`, a `createBehavior()` factory, a plain-data `config` and a `params` list that builds its lab controls. Return an independent brain for every spawn. The playable roster is Mettaur, Canodumb and Swordy; Classic Mettaur is lab-only until it is added to a wave. Their brains extend `EnemyBrain`, which supplies `immune(enemy)`, `telegraph(enemy, game)`, `debugAreas(enemy, game)` and `cancel()`. Models live in `rendering/models/`. Chaser, shooter and brute are retired: they stay in `retired`, never in `registry`, and only the tests register them. Keep type checks out of the game loop, player and locomotion.
 
 Each brain keeps `mode` and `remaining` and implements `step(enemy, game, dt, toPlayer)`. `EnemyBrain` handles spawn-in, optional stun and `restMode`. Use `enemy.locomotion.steer(...)` for pursuit, or move the pose with `collide` for a fast committed dash.
 

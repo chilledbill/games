@@ -5,7 +5,8 @@ import { drop } from "./effects.js";
 import * as mettaur from "./models/mettaur.js";
 import * as cannon from "./models/cannon.js";
 import * as swordy from "./models/swordy.js";
-const models = { mettaur, cannon, swordy };
+const classicMettaur = { build: mettaur.build, animate: mettaur.animateClassic };
+const models = { mettaur, cannon, swordy, classicMettaur };
 export function makeEnemyView(enemy) {
   const d = enemy.config,
     { x, z } = enemy.pose;

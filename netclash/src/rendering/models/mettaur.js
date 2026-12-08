@@ -44,3 +44,9 @@ export function animate(parts, enemy) {
   // Pickaxe goes back during the warning and slams down on impact.
   parts.pick.rotation.x = mode === "warning" ? -0.9 : 1.5;
 }
+// The classic one never hides: the hat stays on its head.
+export function animateClassic(parts, enemy) {
+  parts.helmet.position.set(0, 0.52, 0);
+  parts.pick.rotation.x = enemy.brain.mode === "warning" ? -0.9 : 0.3;
+  if (enemy.brain.mode === "recover") parts.pick.rotation.x = 1.5;
+}

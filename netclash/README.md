@@ -1,6 +1,6 @@
 # Netclash
 
-An isometric combat prototype with a three-hit sword combo, a dodge with a perfect-dash window, and a charged area burst. The enemy roster is Mettaur, Canodumb and Swordy; the earlier generic enemies are retired.
+An isometric combat prototype with a three-hit sword combo, a dodge with a perfect-dash window, and a charged area burst. The enemy roster is Mettaur, Canodumb and Swordy, plus a lab-only Classic Mettaur that slides to line up and sends a travelling shockwave; the earlier generic enemies are retired.
 
 ## Play locally
 

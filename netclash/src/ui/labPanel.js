@@ -29,7 +29,8 @@ function el(tag, props = {}, ...children) {
 const button = (text, onclick, className = "") =>
   el("button", { type: "button", textContent: text, onclick, className });
 const title = (text) => el("h3", { textContent: text });
-const name = (id) => id[0].toUpperCase() + id.slice(1);
+const name = (id) =>
+  registry.get(id)?.label ?? id[0].toUpperCase() + id.slice(1);
 const format = (v) => String(Math.round(v * 100) / 100);
 
 export function createLabPanel(game, { onToggle, notify, openChips }) {

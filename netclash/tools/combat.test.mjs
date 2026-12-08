@@ -808,7 +808,7 @@ test("roster instances are independent and retune live", () => {
   assert.equal(g.tuning.enemies.mettaur.immunity.warning, true);
 });
 test("every preset is repeatable", () => {
-  assert.equal(presets.length, 10);
+  assert.equal(presets.length, 11);
   const g = lab(),
     snapshot = () => g.enemies.map((e) => [e.type, e.pose.x, e.pose.z]);
   presets.forEach((preset, i) => {
@@ -827,7 +827,7 @@ test("retired enemies are absent from every playable spawn path", () => {
   const ids = retired.map((d) => d.id);
   for (const id of ids) registry.delete(id);
   try {
-    const roster = ["mettaur", "canodumb", "swordy"];
+    const roster = ["mettaur", "canodumb", "swordy", "classicMettaur"];
     assert.deepEqual([...registry.keys()], roster);
     const g = lab();
     for (const id of ids) {
@@ -1136,4 +1136,54 @@ test("8BitDo Ultimate 2C over Bluetooth: X and Y are moved to their standard slo
   // the 2.4G receiver and other controllers are untouched
   assert.deepEqual(slots(pad("8BitDo Ultimate 2C (Vendor: 2dc8 Product: 301c)", "", 3)), [3]);
   assert.deepEqual(slots(pad("Xbox Wireless Controller", "standard", 3)), [3]);
+});
+
+test("Classic Mettaur: never guards, lines up, and its shockwave hits once", () => {
+  const [g, e] = duel("classicMettaur", { x: 3, z: 6 });
+  assert.equal(applyDamage(g, e, g.player.pose, { damage: 5 }), true);
+  for (let i = 0; i < 600 && e.brain.mode !== "warning"; i++) g.tick(DT, idle);
+  assert.equal(e.brain.mode, "warning");
+  assert.ok(Math.abs(e.pose.x) <= 0.3, `lined up at ${e.pose.x}`);
+  assert.equal(e.pose.a, Math.PI);
+  assert.equal(hp(g), 100);
+  for (let i = 0; i < 60 && !g.shots.length; i++) g.tick(DT, idle);
+  assert.equal(g.shots.length, 1);
+  assert.equal(hp(g), 100, "the wave has to travel first");
+  for (let i = 0; i < 90; i++) g.tick(DT, idle);
+  assert.equal(hp(g), 90);
+  assert.equal(g.shots.length, 0);
+});
+test("Classic Mettaur: sidestepping the wave avoids it", () => {
+  const [g, e] = duel("classicMettaur", { x: 0, z: 6 });
+  for (let i = 0; i < 300 && !g.shots.length; i++) g.tick(DT, idle);
+  place(g, 2, 0);
+  for (let i = 0; i < 90; i++) g.tick(DT, idle);
+  assert.equal(hp(g), 100);
+  assert.equal(e.type, "classicMettaur");
+});
+test("Classic Mettaur: does not attack through a pillar or out of sight", () => {
+  for (const [point, player, overrides] of [
+    [{ x: 5, z: 9 }, { x: 5, z: 1 }, {}],
+    [{ x: 0, z: 6 }, { x: 0, z: 0 }, { sightRange: 3 }],
+  ]) {
+    const [g, e] = duel("classicMettaur", point, overrides);
+    place(g, player.x, player.z);
+    for (let i = 0; i < 300; i++) e.update(g, DT);
+    assert.equal(e.brain.mode, "track");
+    assert.equal(g.shots.length, 0);
+  }
+});
+test("Classic Mettaur: only one of a group attacks at a time", () => {
+  const g = lab();
+  g.playerDamage = false;
+  g.spawn("classicMettaur", {}, { x: 0, z: 6 });
+  g.spawn("classicMettaur", {}, { x: 6, z: 0 });
+  let attacks = 0;
+  for (let i = 0; i < 900; i++) {
+    g.tick(DT, idle);
+    const busy = g.enemies.filter((e) => e.brain.attacking()).length;
+    assert.ok(busy <= 1);
+    attacks += busy;
+  }
+  assert.ok(attacks > 0);
 });

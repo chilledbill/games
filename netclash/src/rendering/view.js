@@ -51,16 +51,19 @@ export function draw(game, dt, moving) {
     if (s.destroyed) continue;
     if (!shots.has(s)) {
       const m = new T.Mesh(
-        new T.SphereGeometry(
-          s.look?.size ?? (s.faction === "player" ? 0.13 : 0.22),
-          10,
-          8,
-        ),
+        s.look?.wave
+          ? new T.BoxGeometry(s.look.width, 0.4, 0.3)
+          : new T.SphereGeometry(
+              s.look?.size ?? (s.faction === "player" ? 0.13 : 0.22),
+              10,
+              8,
+            ),
         new T.MeshBasicMaterial({
           color:
             s.look?.color ?? (s.faction === "player" ? 0x9ffcff : 0xffd24a),
         }),
       );
+      m.rotation.y = s.pose.a;
       scene.add(m);
       shots.set(s, m);
     }

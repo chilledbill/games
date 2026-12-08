@@ -37,4 +37,5 @@ export const presets = [
   preset("Mettaur + Swordy", [M, A], [S, B]),
   preset("Canodumb + Swordy", [C, A], [S, B]),
   preset("Mettaur + Canodumb + Swordy", [M, A], [C, B], [S, D]),
+  preset("Classic Mettaur", ["classicMettaur", A]),
 ];
