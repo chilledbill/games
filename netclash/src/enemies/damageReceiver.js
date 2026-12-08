@@ -1,4 +1,3 @@
-import { playerStats } from "../config/player.js";
 export class EnemyDamageReceiver {
   accepts(enemy) {
     return enemy.brain.mode !== "spawn";
@@ -7,7 +6,7 @@ export class EnemyDamageReceiver {
   onHit(enemy, game, damage, charge) {
     enemy.flash = 0.12;
     enemy.brain.onHit?.(enemy);
-    if (charge) game.charge(damage * playerStats.energyPerDamage);
+    if (charge) game.charge(damage * game.tuning.player.energyPerDamage);
     game.emit(
       "number",
       enemy.pose,
@@ -21,7 +20,7 @@ export class EnemyDamageReceiver {
     game.emit("particles", enemy.pose, enemy.config.color, 18);
     game.removeEnemy(enemy);
     game.kos++;
-    game.player.health.heal(playerStats.healPerKill);
+    game.player.health.heal(game.tuning.player.healPerKill);
     game.emit("sound", 220, 0.2, "triangle", 0.09, 0.25);
   }
 }

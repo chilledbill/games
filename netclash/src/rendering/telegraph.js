@@ -3,7 +3,7 @@ import { sector, drop } from "./effects.js";
 import { enemyArea } from "../combat/geometry.js";
 import { clamp } from "../core/math.js";
 
-export function syncWarning(view, enemy) {
+export function syncWarning(view, enemy, arena) {
   const { config, pose, brain } = enemy;
   if (
     brain.mode !== "windup" ||
@@ -14,7 +14,7 @@ export function syncWarning(view, enemy) {
     clearWarning(view);
     return;
   }
-  const area = enemyArea(enemy),
+  const area = enemyArea(enemy, arena),
     color = config.warning.color;
   const key = [area.shape, area.range, area.arc, area.radius, color].join(",");
   if (view.warningKey !== key) {

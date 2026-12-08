@@ -1,0 +1,218 @@
+:root {
+  --drawer: 0px;
+}
+[hidden] {
+  display: none !important;
+}
+.hudButton {
+  pointer-events: auto;
+  background: #0007;
+  color: var(--fg);
+  border: 1px solid #35e6ff99;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 12px;
+}
+#modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+#goLab,
+#toMenu {
+  font:
+    800 17px system-ui,
+    sans-serif;
+  padding: 14px 24px;
+  border-radius: 30px;
+  border: 2px solid var(--cy);
+  background: none;
+  color: var(--fg);
+}
+#modes button:disabled {
+  opacity: 0.5;
+}
+/* The menu card scrolls on short landscape screens. */
+#over {
+  overflow: auto;
+  touch-action: pan-y;
+}
+#card {
+  margin: auto;
+}
+body.pad button:focus,
+body.pad input:focus,
+body.pad select:focus {
+  outline: 3px solid var(--ye);
+  outline-offset: 1px;
+}
+
+#lab {
+  position: fixed;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  background: #0a1226eb;
+  border: 1px solid #35e6ff55;
+  /* Portrait: a sheet under the health bars that leaves the thumbs clear. */
+  left: calc(8px + var(--sl));
+  right: calc(8px + var(--sr));
+  top: calc(58px + var(--st));
+  max-height: 42vh;
+  border-radius: 10px;
+  font-size: 13px;
+}
+#lab nav {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+}
+#lab nav button {
+  flex: 1;
+}
+#lab nav button:last-child {
+  flex: 0 0 36px;
+}
+#lab nav button.active {
+  background: var(--cy);
+  color: #04101c;
+}
+#lab button,
+#lab select {
+  min-height: 34px;
+  background: #1b2a4d;
+  color: var(--fg);
+  border: 1px solid #ffffff33;
+  border-radius: 7px;
+  font: 700 13px system-ui, sans-serif;
+  padding: 4px 8px;
+}
+#lab .body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 0 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+#lab .body > * {
+  flex-shrink: 0;
+}
+#lab h3 {
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--cy);
+  margin-top: 6px;
+}
+#lab p {
+  font-weight: 500;
+  opacity: 0.8;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.row input {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 30px;
+  touch-action: pan-y;
+  accent-color: var(--cy);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+.check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--cy);
+}
+#lab textarea {
+  width: 100%;
+  background: #050813;
+  color: var(--fg);
+  border: 1px solid #ffffff33;
+  border-radius: 7px;
+  padding: 6px;
+  font: 11px ui-monospace, monospace;
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+  touch-action: pan-y;
+}
+#states {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+.state {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  white-space: nowrap;
+  font: 700 11px ui-monospace, monospace;
+  background: #000a;
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+
+@media (orientation: landscape) {
+  #lab {
+    left: auto;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: calc(min(290px, 40vw) + var(--sr));
+    padding-right: var(--sr);
+    max-height: none;
+    border-radius: 0;
+  }
+  /* Keep the HUD and action buttons beside the open drawer. */
+  body.lab-open #hud {
+    right: calc(var(--drawer) + 8px);
+  }
+  body.lab-open #bAtk {
+    right: calc(var(--drawer) + 12px);
+  }
+  body.lab-open #bDash {
+    right: calc(var(--drawer) + 112px);
+  }
+  body.lab-open #bBurst {
+    right: calc(var(--drawer) + 20px);
+  }
+  body.lab-open #bars {
+    width: min(24vw, 200px);
+  }
+  body.lab-open #banner {
+    right: var(--drawer);
+  }
+}
+
+#info,
+#mute {
+  white-space: nowrap;
+}
+@media (orientation: portrait) {
+  #hud {
+    gap: 6px;
+  }
+  #bars {
+    width: 26vw;
+  }
+  #hud button {
+    padding: 8px 7px;
+  }
+}

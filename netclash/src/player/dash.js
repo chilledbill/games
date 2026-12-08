@@ -1,6 +1,6 @@
-import { dash } from "../config/player.js";
 export function beginDash(game, mv) {
-  const p = game.player;
+  const p = game.player,
+    { dash } = game.tuning;
   if (p.dashCd > 0) return;
   if (mv.len > 0.2) p.pose.a = Math.atan2(mv.x, mv.z);
   p.atk = null;
@@ -13,5 +13,5 @@ export function beginDash(game, mv) {
 export function updateDash(game, dt) {
   game.player.dashT -= dt;
   game.emit("ghost", game.player.pose);
-  return dash.speed;
+  return game.tuning.dash.speed;
 }

@@ -1,4 +1,6 @@
-import { T, scene, renderer, camera, camOff } from "./scene.js";
+import { T, scene, renderer, camera, camOff, buildArena } from "./scene.js";
+import { drawDebug } from "./debugView.js";
+import { drawStateLabels } from "./stateLabels.js";
 import { drawPlayer } from "./playerView.js";
 import { makeEnemyView, drawEnemy, dropEnemy } from "./enemyView.js";
 import { drop, clearEffects } from "./effects.js";
@@ -19,6 +21,7 @@ export function resetView() {
   shots.clear();
 }
 export function draw(game, dt, moving) {
+  buildArena(game.arena);
   for (const [e, v] of enemies)
     if (e.destroyed) {
       dropEnemy(v);
@@ -35,7 +38,7 @@ export function draw(game, dt, moving) {
       if (previous) dropEnemy(previous);
       enemies.set(e, makeEnemyView(e));
     }
-    drawEnemy(enemies.get(e), e);
+    drawEnemy(enemies.get(e), e, game.arena);
   }
   for (const [s, m] of shots)
     if (s.destroyed) {
@@ -62,5 +65,8 @@ export function draw(game, dt, moving) {
   camera.lookAt(look);
   camera.position.x += rand(-shake, shake) * 0.6;
   camera.position.y += rand(-shake, shake) * 0.6;
+  drawDebug(game);
+  camera.updateMatrixWorld();
+  drawStateLabels(game);
   renderer.render(scene, camera);
 }

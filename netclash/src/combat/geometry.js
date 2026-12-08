@@ -1,4 +1,4 @@
-import { HALF, pillars } from "../world/arena.js";
+import { defaultArena } from "../world/arena.js";
 import { angDiff } from "../core/math.js";
 export function sector(range, arc) {
   return { shape: "sector", range, arc };
@@ -18,19 +18,19 @@ export function contains(area, origin, target, padding = 0, closeHit = 0) {
   );
 }
 // Distance along the locked firing direction until the projectile center meets scenery.
-export function shotPath(pose, attack, half, pillars) {
+export function shotPath(pose, attack, arena = defaultArena) {
   const dx = Math.sin(pose.a),
     dz = Math.cos(pose.a);
   const x = pose.x + dx * attack.offset,
     z = pose.z + dz * attack.offset;
   let length = attack.speed * attack.lifetime;
-  for (const [start, dir] of [
-    [x, dx],
-    [z, dz],
+  for (const [start, dir, half] of [
+    [x, dx, arena.halfX],
+    [z, dz, arena.halfZ],
   ])
     if (dir)
       length = Math.min(length, ((dir > 0 ? half : -half) - start) / dir);
-  for (const p of pillars) {
+  for (const p of arena.pillars) {
     const px = p.x - x,
       pz = p.z - z,
       along = px * dx + pz * dz,
@@ -49,10 +49,10 @@ export function shotPath(pose, attack, half, pillars) {
     radius: attack.hitRadius,
   };
 }
-export function enemyArea(enemy) {
+export function enemyArea(enemy, arena = defaultArena) {
   const attack = enemy.config.attack;
   if (attack.shape === "projectile")
-    return shotPath(enemy.pose, attack, HALF, pillars);
+    return shotPath(enemy.pose, attack, arena);
   return sector(
     attack.range + attack.rangeMargin,
     Math.min(Math.PI, attack.arc + attack.arcMargin),

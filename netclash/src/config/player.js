@@ -1,7 +1,7 @@
 export const combo = [
   {
-    duration: 0.28,
     hitTime: 0.09,
+    recovery: 0.19,
     range: 2.0,
     arc: 1.1,
     damage: 12,
@@ -11,8 +11,8 @@ export const combo = [
     to: -1.6,
   },
   {
-    duration: 0.28,
     hitTime: 0.09,
+    recovery: 0.19,
     range: 2.0,
     arc: 1.1,
     damage: 14,
@@ -22,8 +22,8 @@ export const combo = [
     to: 1.6,
   },
   {
-    duration: 0.46,
     hitTime: 0.18,
+    recovery: 0.28,
     range: 2.6,
     arc: 1.7,
     damage: 28,
@@ -50,7 +50,9 @@ export const sword = {
   buffer: 0.25,
   holdBuffer: 0.05,
   comboWindow: 0.4,
+  assist: true,
   assistRange: 1.4,
+  assistAngle: Math.PI, // half-angle around the intended direction
   closeHit: 0.6,
 };
 export const dash = {

@@ -1,19 +1,30 @@
 import { createPlayer, updatePlayer } from "../player/controller.js";
 import { createEnemy } from "../enemies/registry.js";
 import { encounter } from "../config/encounters.js";
-import { playerStats } from "../config/player.js";
+import { createTuning } from "../config/tuning.js";
+import { createArena, defaultArena } from "../world/arena.js";
+import { createLabState } from "../lab/settings.js";
 export class Game {
   constructor(emit = () => {}) {
     this.emit = emit;
     this.playerDamage = true;
+    this.labState = createLabState();
     this.reset();
     this.state = "menu";
   }
-  reset() {
+  // `mode` is "survival" (the original rules) or "lab". Lab values never carry
+  // into survival: each survival reset takes a fresh default copy.
+  reset(mode = this.mode ?? "survival") {
     for (const e of [...(this.enemies ?? []), ...(this.shots ?? [])])
       e.destroy();
     this.player?.destroy();
-    this.player = createPlayer();
+    this.mode = mode;
+    this.lab = mode === "lab" ? this.labState : null;
+    this.tuning = this.lab ? this.lab.tuning : createTuning();
+    this.arena = this.lab
+      ? createArena(this.lab.width, this.lab.depth)
+      : defaultArena;
+    this.player = createPlayer(this.tuning.player);
     this.enemies = [];
     this.shots = [];
     this.wave = 0;
@@ -25,7 +36,14 @@ export class Game {
     this.emit("reset");
   }
   spawn(id, overrides, point) {
-    const e = createEnemy(id, this.player.pose, overrides, point);
+    const e = createEnemy(
+      id,
+      this.player.pose,
+      overrides,
+      point,
+      this.arena,
+      this.tuning.enemies[id],
+    );
     this.enemies.push(e);
     return e;
   }
@@ -37,7 +55,7 @@ export class Game {
   }
   charge(amount) {
     this.player.energy = Math.min(
-      playerStats.energyMax,
+      this.tuning.player.energyMax,
       this.player.energy + amount,
     );
   }
@@ -50,7 +68,7 @@ export class Game {
     this.slowmo -= dt;
     const enemyDt = this.slowmo > 0 ? dt * 0.3 : dt;
     updatePlayer(this, dt, movement, held);
-    if (!this.enemies.length) {
+    if (!this.lab && !this.enemies.length) {
       this.waveDelay -= dt;
       if (this.waveDelay <= 0) {
         const { title, groups } = encounter(++this.wave);
@@ -60,7 +78,11 @@ export class Game {
         this.waveDelay = 1.4;
       }
     }
-    for (const enemy of this.enemies) enemy.update(this, enemyDt);
+    for (const enemy of this.enemies) {
+      // Paused AI keeps physics and knockback; spawn-in still completes.
+      const frozen = this.lab?.aiPaused && enemy.brain.mode !== "spawn";
+      enemy.update(this, enemyDt, frozen ? "brain" : undefined);
+    }
     for (const shot of this.shots)
       if (!shot.destroyed) shot.update(this, enemyDt);
     this.shots = this.shots.filter((s) => !s.destroyed);

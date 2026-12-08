@@ -27,7 +27,7 @@ export function strikeArea(
   return hit;
 }
 export function release(game, enemy) {
-  const area = enemyArea(enemy),
+  const area = enemyArea(enemy, game.arena),
     attack = enemy.config.attack;
   if (area.shape === "path") {
     game.shots.push(new Projectile(area, attack));

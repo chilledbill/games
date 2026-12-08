@@ -1,12 +1,12 @@
-import { pillars, collide } from "../world/arena.js";
+import { defaultArena, collide } from "../world/arena.js";
 export class EnemyLocomotion {
   vx = 0;
   vz = 0;
-  steer(enemy, dx, dz, distance, dir) {
+  steer(enemy, dx, dz, distance, dir, arena = defaultArena) {
     const { pose, config } = enemy;
     this.vx = (dx / distance) * config.speed * dir;
     this.vz = (dz / distance) * config.speed * dir;
-    for (const pillar of pillars) {
+    for (const pillar of arena.pillars) {
       const px = pose.x - pillar.x,
         pz = pose.z - pillar.z,
         pd = Math.hypot(px, pz);
@@ -35,7 +35,7 @@ export class EnemyLocomotion {
         pose.z += (sz / sd) * push;
       }
     }
-    collide(pose, enemy.collider.radius);
+    collide(pose, enemy.collider.radius, game.arena);
     const pd = Math.hypot(pose.x - p.x, pose.z - p.z),
       min = enemy.collider.radius + 0.35;
     if (
@@ -46,7 +46,7 @@ export class EnemyLocomotion {
     ) {
       pose.x = p.x + ((pose.x - p.x) / pd) * min;
       pose.z = p.z + ((pose.z - p.z) / pd) * min;
-      collide(pose, enemy.collider.radius);
+      collide(pose, enemy.collider.radius, game.arena);
     }
   }
 }

@@ -8,11 +8,19 @@ From the repository root, run `python3 -m http.server 3000` and visit `http://lo
 
 | Action | Keyboard | Standard gamepad | Touch |
 | --- | --- | --- | --- |
-| Start or retry | Focus the button and press Enter | South face button or Start | Start or Retry |
+| Choose a mode, retry | Focus a button and press Enter | D-pad, then south face button | Survival, Combat Lab or Retry |
 | Move | WASD or arrows | Left stick | Drag the left side |
 | Sword combo | Tap or hold J | Tap or hold south or west face button | Tap or hold Attack |
 | Dash | K or Space | East face button or right bumper | Dash |
 | Burst at full energy | L | North face button or right trigger | Burst |
+| Open or close the lab panel | Escape | Select or Start (east also closes) | Lab, or the panel's ✕ |
+| Return to the main menu | Menu button | Select in survival | Menu |
+
+With the lab panel open, the D-pad moves between controls and changes values, and the south face button activates. Movement and attacks from the controller resume when the panel closes.
+
+## Combat lab
+
+Choose Combat Lab on the main menu. It has no waves: spawn enemies yourself, adjust player and enemy values, and compare against Survival, which always uses the default values. Lab settings last until the page reloads, so export them to keep them.
 
 ## Develop and verify
 

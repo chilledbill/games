@@ -1,8 +1,8 @@
-import { burst, playerStats } from "../config/player.js";
 import { circle } from "../combat/geometry.js";
 import { strikeArea } from "../combat/attack.js";
 export function beginBurst(game) {
-  const p = game.player;
+  const p = game.player,
+    { burst, player: playerStats } = game.tuning;
   if (p.energy < playerStats.energyMax) return;
   p.energy = 0;
   p.atk = null;

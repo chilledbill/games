@@ -1,8 +1,7 @@
 import { angDiff } from "../core/math.js";
-import { combo, sword } from "../config/player.js";
 import { strikeArea } from "../combat/attack.js";
 import { sector } from "../combat/geometry.js";
-function nearest(game, max, angle) {
+function nearest(game, max, angle, cone) {
   let best = null,
     score = Infinity;
   const p = game.player.pose;
@@ -12,7 +11,8 @@ function nearest(game, max, angle) {
       dz = e.pose.z - p.z,
       d = Math.hypot(dx, dz) - e.collider.radius;
     const s = d + Math.abs(angDiff(Math.atan2(dx, dz), angle)) * 1.2;
-    if (d <= max && s < score) {
+    const inCone = Math.abs(angDiff(Math.atan2(dx, dz), angle)) <= cone + 1e-6;
+    if (d <= max && inCone && s < score) {
       score = s;
       best = e;
     }
@@ -21,10 +21,13 @@ function nearest(game, max, angle) {
 }
 export function beginSword(game, mv) {
   const p = game.player,
+    { combo, sword } = game.tuning,
     i = p.comboT > 0 ? p.combo % combo.length : 0,
     c = combo[i];
   const want = mv.len > 0.2 ? Math.atan2(mv.x, mv.z) : p.pose.a,
-    e = nearest(game, c.range + sword.assistRange, want);
+    e = sword.assist
+      ? nearest(game, c.range + sword.assistRange, want, sword.assistAngle)
+      : null;
   const dx = e ? e.pose.x - p.pose.x : 0,
     dz = e ? e.pose.z - p.pose.z : 0;
   p.pose.a = e ? Math.atan2(dx, dz) : want;
@@ -52,7 +55,7 @@ export function updateSword(game, dt) {
     if (
       strikeArea(game, p, game.enemies, area, c, {
         collider: true,
-        closeHit: sword.closeHit,
+        closeHit: game.tuning.sword.closeHit,
         gain: true,
       })
     ) {
@@ -61,9 +64,9 @@ export function updateSword(game, dt) {
       game.emit("sound", finisher ? 110 : 170, 0.12, "square", 0.07);
     }
   }
-  if (a.t >= c.duration) {
+  if (a.t >= c.hitTime + c.recovery) {
     p.atk = null;
-    p.comboT = a.i === 2 ? 0 : sword.comboWindow;
+    p.comboT = a.i === 2 ? 0 : game.tuning.sword.comboWindow;
   }
   return a.t < c.hitTime ? a.lunge : 0;
 }

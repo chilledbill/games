@@ -1,9 +1,10 @@
 import { $ } from "../ui/dom.js";
 import { unlock } from "../audio/sound.js";
-export function createControls(press, start, playing) {
+// `ui.menu()` returns the container that currently owns the gamepad, if any.
+export function createControls(press, start, playing, ui) {
   const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 },
     keys = {},
-    pad = { x: 0, y: 0, prev: [] };
+    pad = { x: 0, y: 0, prev: [], repeatAt: {} };
   const R = 52;
   function homeStick() {
     const x =
@@ -87,9 +88,18 @@ export function createControls(press, start, playing) {
     b.addEventListener("pointercancel", up);
     b.addEventListener("lostpointercapture", up);
   }
-  addEventListener("contextmenu", (e) => e.preventDefault());
+  addEventListener("contextmenu", (e) => {
+    // Long-press must still offer Paste in the configuration box.
+    if (!e.target.closest?.("textarea")) e.preventDefault();
+  });
   addEventListener("keydown", (e) => {
     const k = e.key.toLowerCase();
+    if (k === "escape") ui.toggle();
+    // Text entry keeps every key; sliders and lists keep only the arrows.
+    if (e.target.closest?.("textarea")) return;
+    if (k.startsWith("arrow") && e.target.closest?.("input, select")) return;
+    // Enter and Space activate a focused button rather than also dashing.
+    if ((k === " " || k === "enter") && e.target.closest?.("button")) return;
     if (!e.repeat) {
       if (k === "j") press("atk");
       if (k === "k" || k === " ") press("dash");
@@ -118,20 +128,42 @@ export function createControls(press, start, playing) {
       pad.prev = [];
       return;
     }
-    if (Math.hypot(g.axes[0], g.axes[1]) > 0.18) {
-      pad.x = g.axes[0];
-      pad.y = g.axes[1];
-    }
+    document.body.classList.add("pad");
     const b = (i) => !!(g.buttons[i] && g.buttons[i].pressed),
       edge = (i) => b(i) && !pad.prev[i];
-    if (!playing()) {
-      if (edge(0) || edge(9)) start();
+    // D-pad presses repeat while held, for moving through long slider lists.
+    const repeat = (i) => {
+      const now = performance.now();
+      if (edge(i)) pad.repeatAt[i] = now + 350;
+      else if (b(i) && now >= pad.repeatAt[i]) pad.repeatAt[i] = now + 90;
+      else return false;
+      return true;
+    };
+    const menu = ui.menu();
+    if (menu) {
+      if (menu.id === "over") ui.ensure(menu);
+      if (repeat(12)) ui.move(menu, -1);
+      if (repeat(13)) ui.move(menu, 1);
+      if (repeat(14)) ui.adjust(-1);
+      if (repeat(15)) ui.adjust(1);
+      if (edge(0)) ui.activate(menu);
+      if (edge(1) || edge(8) || edge(9)) ui.back(edge(9));
     } else {
-      if (edge(0) || edge(2)) press("atk");
-      if (edge(1) || edge(5)) press("dash");
-      if (edge(3) || edge(7)) press("burst");
+      if (Math.hypot(g.axes[0], g.axes[1]) > 0.18) {
+        pad.x = g.axes[0];
+        pad.y = g.axes[1];
+      }
+      if (edge(8)) ui.secondary();
+      if (!playing()) {
+        if (edge(0) || edge(9)) start();
+      } else {
+        if (edge(9)) ui.start();
+        if (edge(0) || edge(2)) press("atk");
+        if (edge(1) || edge(5)) press("dash");
+        if (edge(3) || edge(7)) press("burst");
+        pad.atk = b(0) || b(2);
+      }
     }
-    pad.atk = b(0) || b(2);
     pad.prev = g.buttons.map((x) => x.pressed);
   }
   // screen-space stick -> world direction for the isometric camera

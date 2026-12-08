@@ -9,9 +9,11 @@ export class Entity {
     component.init?.(this);
     return component;
   }
-  update(game, dt) {
-    for (const part of this.components.values()) {
+  // `skip` names one slot to leave frozen for this tick.
+  update(game, dt, skip) {
+    for (const [name, part] of this.components) {
       if (this.destroyed) break;
+      if (name === skip) continue;
       part.update?.(this, game, dt);
     }
   }

@@ -3,18 +3,18 @@ import { Entity } from "../entities/Entity.js";
 import { Transform, attachBody } from "../components/body.js";
 import { angDiff } from "../core/math.js";
 import { collide } from "../world/arena.js";
-import { playerStats, sword } from "../config/player.js";
+import { playerStats as defaults } from "../config/player.js";
 import { beginSword, updateSword } from "./sword.js";
 import { beginDash, updateDash } from "./dash.js";
 import { beginBurst } from "./burst.js";
-export function createPlayer() {
+export function createPlayer(stats = defaults) {
   const p = new Entity();
   p.attach("receiver", new PlayerDamageReceiver());
   attachBody(
     p,
     new Transform(0, 0, Math.PI / 4),
-    playerStats.hp,
-    playerStats.radius,
+    stats.hp,
+    stats.radius,
   );
   return Object.assign(p, {
     energy: 0,
@@ -31,12 +31,13 @@ export function createPlayer() {
 }
 export function act(game, action, movement) {
   if (game.state !== "play") return;
-  if (action === "atk") game.player.buffer = sword.buffer;
+  if (action === "atk") game.player.buffer = game.tuning.sword.buffer;
   if (action === "dash") beginDash(game, movement);
   if (action === "burst") beginBurst(game);
 }
 export function updatePlayer(game, dt, mv, held) {
-  const p = game.player;
+  const p = game.player,
+    { player: playerStats, sword } = game.tuning;
   p.inv -= dt;
   p.dashCd -= dt;
   p.buffer -= dt;
@@ -58,6 +59,6 @@ export function updatePlayer(game, dt, mv, held) {
     p.walk += dt * 13 * mv.len;
   }
   p.motion.advance(p.pose, vx, vz, dt, playerStats.drag);
-  collide(p.pose, p.collider.radius);
+  collide(p.pose, p.collider.radius, game.arena);
   p.update(game, dt);
 }

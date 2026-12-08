@@ -9,6 +9,19 @@ import { release } from "../src/combat/attack.js";
 import { registry, configureEnemy } from "../src/enemies/registry.js";
 import { encounter } from "../src/config/encounters.js";
 import { collide } from "../src/world/arena.js";
+import { advance } from "../src/core/advance.js";
+import {
+  MAX_ENEMIES,
+  spawnEnemies,
+  clearEncounter,
+  resetEncounter,
+  restoreHealth,
+  resizeArena,
+  applyTuning,
+  resetDefaults,
+} from "../src/lab/actions.js";
+import { allParams } from "../src/lab/params.js";
+import { exportConfig, importConfig } from "../src/lab/configFile.js";
 
 const idle = { x: 0, z: 0, len: 0 };
 function arena() {
@@ -238,4 +251,149 @@ test("arena collisions and wave composition retain prototype dimensions and coun
     ["shooter", 4],
     ["brute", 2],
   ]);
+});
+
+// Combat laboratory
+function lab() {
+  const g = new Game();
+  g.reset("lab");
+  return g;
+}
+test("lab never starts waves; spawn, reset, clear and restore", () => {
+  const g = lab();
+  frames(g, 300);
+  assert.equal(g.enemies.length, 0);
+  assert.equal(spawnEnemies(g, "chaser", 3), 3);
+  spawnEnemies(g, "shooter", 1);
+  const start = g.enemies.map((e) => [e.type, e.pose.x, e.pose.z]);
+  frames(g, 200);
+  g.player.health.damage(500);
+  g.state = "over";
+  restoreHealth(g);
+  assert.equal(g.state, "play");
+  assert.equal(g.player.health.current, 100);
+  resetEncounter(g);
+  assert.deepEqual(
+    g.enemies.map((e) => [e.type, e.pose.x, e.pose.z]),
+    start,
+  );
+  release(g, g.enemies[3]);
+  clearEncounter(g);
+  assert.deepEqual([g.enemies.length, g.shots.length], [0, 0]);
+  assert.equal(spawnEnemies(g, "brute", 99), MAX_ENEMIES);
+});
+test("invulnerability blocks damage but keeps the perfect dash", () => {
+  const g = lab(),
+    e = ready(g, "chaser");
+  g.lab.invulnerable = true;
+  assert.equal(applyDamage(g, g.player, e.pose, { damage: 50 }), false);
+  assert.equal(g.player.health.current, 100);
+  act(g, "dash", idle);
+  applyDamage(g, g.player, e.pose, { damage: 50 });
+  assert.equal(g.player.energy, 20);
+  g.reset("survival");
+  assert.equal(applyDamage(g, g.player, e.pose, { damage: 5 }), true);
+});
+test("paused AI freezes decisions but not spawn-in or knockback", () => {
+  const g = lab(),
+    e = g.spawn("chaser", {}, { x: 0, z: 3 });
+  g.lab.aiPaused = true;
+  frames(g, 60);
+  assert.equal(e.brain.mode, "chase");
+  const { x, z } = e.pose,
+    timer = e.brain.remaining;
+  frames(g, 60);
+  assert.deepEqual([e.pose.x, e.pose.z, e.brain.remaining], [x, z, timer]);
+  applyDamage(g, e, g.player.pose, { damage: 1, knockback: 5 });
+  frames(g, 10);
+  assert.ok(e.pose.z > z);
+  assert.equal(g.shots.length, 0);
+});
+test("simulation speed scales time in stable steps", () => {
+  for (const speed of [0.25, 1, 2]) {
+    const g = lab(),
+      e = g.spawn("chaser", {}, { x: 0, z: 6 });
+    g.lab.speed = speed;
+    advance(g, 1 / 60, idle, false);
+    assert.ok(Math.abs(0.9 - e.brain.remaining - speed / 60) < 1e-9);
+  }
+});
+test("arena size drives collisions, shot paths and survives reset", () => {
+  const g = lab(),
+    e = ready(g, "shooter", { x: 0, z: 1 });
+  resizeArena(g, 14, 30);
+  const pose = { x: 50, z: 50 };
+  collide(pose, 0.4, g.arena);
+  assert.deepEqual(pose, { x: 6.5, z: 14.5 });
+  e.pose.a = Math.PI / 2;
+  assert.ok(Math.abs(enemyArea(e, g.arena).length - (7 - 0.7)) < 1e-8);
+  resetEncounter(g);
+  assert.deepEqual([g.arena.halfX, g.arena.halfZ], [7, 15]);
+});
+test("tuning applies live and never reaches survival", () => {
+  const g = lab(),
+    e = ready(g, "chaser");
+  const set = (key, value) => {
+    allParams(g.lab.tuning)
+      .find((p) => p.key === key)
+      .set(g.lab.tuning, value);
+    applyTuning(g);
+  };
+  set("sword.hit1.damage", 33);
+  set("enemies.chaser.knockbackResistance", 1);
+  set("enemies.chaser.hitstun", 1.5);
+  set("enemies.chaser.cooldown", 2);
+  set("enemies.chaser.health", 400);
+  frames(g, 12, true);
+  assert.equal(e.health.current, 367);
+  assert.deepEqual([e.motion.vx, e.motion.vz], [0, 0]);
+  assert.equal(e.brain.mode, "stun");
+  assert.ok(e.brain.remaining > 1.2);
+  frames(g, 100);
+  assert.equal(e.brain.mode, "chase");
+  assert.ok(e.brain.remaining > 1.5);
+  g.reset("survival");
+  assert.equal(g.tuning.combo[0].damage, 12);
+  assert.equal(ready(g, "chaser").health.max, 40);
+  assert.equal(registry.get("chaser").config.hp, 40);
+});
+test("targeting assist can be disabled or narrowed", () => {
+  for (const [assist, cone, turns] of [
+    [true, Math.PI, true],
+    [false, Math.PI, false],
+    [true, 0.2, false],
+  ]) {
+    const g = lab();
+    ready(g, "chaser", { x: 2, z: 0 });
+    g.player.pose.a = 0;
+    Object.assign(g.tuning.sword, { assist, assistAngle: cone });
+    act(g, "atk", idle);
+    frames(g, 1);
+    assert.equal(Math.abs(g.player.pose.a - Math.PI / 2) < 1e-6, turns);
+  }
+});
+test("configuration round-trips, clamps bad values and rejects junk", () => {
+  const g = lab();
+  const initial = exportConfig(g.lab);
+  const data = JSON.parse(initial);
+  assert.equal(data.sword.hit1.angleDeg > 120, true);
+  data.dash.cooldown = 1.25;
+  data.enemies.brute.health = 1e9;
+  data.player.moveSpeed = "fast";
+  data.arena.width = 18;
+  ready(g, "brute");
+  const result = importConfig(g, JSON.stringify(data));
+  assert.equal(result.adjusted, 2);
+  assert.equal(g.tuning.dash.cooldown, 1.25);
+  assert.equal(g.tuning.player.speed, 5.6);
+  assert.equal(g.enemies[0].health.max, 1000);
+  assert.equal(g.arena.halfX, 9);
+  const before = exportConfig(g.lab);
+  for (const junk of ["{", "null", "[]", '{"format":"other"}'])
+    assert.throws(() => importConfig(g, junk));
+  assert.equal(exportConfig(g.lab), before);
+  resetDefaults(g);
+  assert.equal(exportConfig(g.lab), initial);
+  importConfig(g, initial);
+  assert.equal(exportConfig(g.lab), initial);
 });

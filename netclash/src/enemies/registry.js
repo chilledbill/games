@@ -33,11 +33,19 @@ export function configureEnemy(enemy, changes) {
   enemy.config = config;
   return config;
 }
-export function createEnemy(id, playerPose, overrides = {}, point) {
+// `base` is the encounter's tuned copy of the definition, when it has one.
+export function createEnemy(
+  id,
+  playerPose,
+  overrides = {},
+  point,
+  arena,
+  base,
+) {
   const def = registry.get(id);
   if (!def) throw new Error("Unknown enemy: " + id);
-  const config = mergedConfig(def.config, overrides);
-  const pos = point ?? spawnPoint(playerPose, config.radius);
+  const config = mergedConfig(base ?? def.config, overrides);
+  const pos = point ?? spawnPoint(playerPose, config.radius, arena);
   const enemy = new Entity();
   enemy.type = id;
   enemy.config = config;

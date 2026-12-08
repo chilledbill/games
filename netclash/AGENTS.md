@@ -15,6 +15,7 @@ Keep the static entry point functional at a nested GitHub Pages path. Use relati
 | `combat/` | Shape queries, attack execution, projectile flight and damage resolution. |
 | `config/`, `world/` | Player and encounter tuning, arena bounds, pillars, spawn placement and collision. |
 | `rendering/` | Three.js scene, models, camera, telegraphs and transient effects. |
+| `lab/` | Lab state, encounter actions, the parameter table and JSON import and export. No browser globals. |
 | `input/`, `audio/`, `ui/` | Device mappings, sound, menus, HUD and browser controls. |
 
 ## Ownership and update order
@@ -34,6 +35,8 @@ Use `entity.attach(name, component)` to install a fresh component under a unique
 3. If the wave delay expires in an empty arena, spawn the configured encounter. Each enemy brain runs before its locomotion component. Locomotion consumes this frame's desired velocity, adds knockback, resolves enemy separation, and collides against scenery and the player.
 4. Advance shots, including shots released this tick, and prune expired ones. Perfect dash scales enemy and projectile time to 30 percent.
 5. Advance eligible effects, synchronize actor and warning views, update camera and HUD, then schedule the next frame. `Game.tick(dt, movement, held)` can run without any browser globals.
+
+Each encounter reads balance values from `game.tuning` (a copy made by `config/tuning.js`) and geometry from `game.arena`. Read them from `game`, not from the config modules, so lab edits apply and survival stays at defaults. To expose a new value in the lab, add one entry to `lab/params.js`; it drives the slider, export and import validation.
 
 ## Enemy implementation and tuning
 

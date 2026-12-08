@@ -1,4 +1,4 @@
-import { playerStats, dash } from "../config/player.js";
+import { playerStats } from "../config/player.js";
 
 export class PlayerDamageReceiver {
   get defaultKnockback() {
@@ -7,11 +7,15 @@ export class PlayerDamageReceiver {
 
   accepts(player, game) {
     if (game.state !== "play" || !game.playerDamage) return false;
-    if (player.inv <= 0) return true;
+    if (player.inv <= 0) {
+      if (!game.lab?.invulnerable) return true;
+      game.emit("number", player.pose, "BLOCKED", "#9fc4ff");
+      return false;
+    }
     if (player.dashT > 0 && !player.perfect) {
       player.perfect = true;
-      game.slowmo = dash.slowmo;
-      game.charge(dash.perfectEnergy);
+      game.slowmo = game.tuning.dash.slowmo;
+      game.charge(game.tuning.dash.perfectEnergy);
       game.emit("number", player.pose, "PERFECT", "#8dff9e");
       game.emit("sound", 900, 0.25, "sine", 0.08, 1.8);
     }

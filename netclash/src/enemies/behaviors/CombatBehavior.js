@@ -36,7 +36,7 @@ export class CombatBehavior {
       case "chase": {
         pose.a = angle;
         const dir = this.direction(distance, config);
-        enemy.locomotion.steer(enemy, dx, dz, distance, dir);
+        enemy.locomotion.steer(enemy, dx, dz, distance, dir, game.arena);
         if (
           distance < config.attack.range * config.engageRatio &&
           this.remaining <= 0

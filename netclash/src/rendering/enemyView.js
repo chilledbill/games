@@ -60,7 +60,7 @@ export function makeEnemyView(enemy) {
     radius: enemy.collider.radius,
   };
 }
-export function drawEnemy(v, e) {
+export function drawEnemy(v, e, arena) {
   const { pose, brain, config } = e;
   v.inner.visible = v.bar.visible = brain.mode !== "spawn";
   v.marker.visible = !v.inner.visible;
@@ -72,7 +72,7 @@ export function drawEnemy(v, e) {
   v.m.emissiveIntensity = e.flash > 0 ? 0.9 : 0.2;
   v.fill.scale.x = clamp(e.health.current / e.health.max, 0.001, 1);
   v.bar.quaternion.copy(camera.quaternion);
-  syncWarning(v, e);
+  syncWarning(v, e, arena);
 }
 export function dropEnemy(v) {
   clearWarning(v);
