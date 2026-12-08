@@ -49,8 +49,10 @@ export function draw(game, dt, moving) {
     if (s.destroyed) continue;
     if (!shots.has(s)) {
       const m = new T.Mesh(
-        new T.SphereGeometry(0.22, 10, 8),
-        new T.MeshBasicMaterial({ color: 0xffd24a }),
+        new T.SphereGeometry(s.faction === "player" ? 0.13 : 0.22, 10, 8),
+        new T.MeshBasicMaterial({
+          color: s.faction === "player" ? 0x9ffcff : 0xffd24a,
+        }),
       );
       scene.add(m);
       shots.set(s, m);

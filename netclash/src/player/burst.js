@@ -11,7 +11,8 @@ export function beginBurst(game) {
   strikeArea(game, p, game.enemies, circle(burst.range), burst, {
     collider: true,
   });
-  for (const shot of game.shots) shot.destroy();
+  for (const shot of game.shots)
+    if (shot.faction === "enemy") shot.destroy();
   game.hitstop = 0.12;
   game.emit("shake", 0.45);
   game.emit("sound", 80, 0.5, "sawtooth", 0.12, 6);

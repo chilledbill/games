@@ -179,6 +179,13 @@ canvas {
   border-color: var(--cy);
   font-size: 15px;
 }
+#bShot {
+  width: 68px;
+  height: 68px;
+  right: calc(112px + var(--sr));
+  bottom: calc(108px + var(--sb));
+  border-color: #6fb4ff;
+}
 #bDash {
   width: 68px;
   height: 68px;

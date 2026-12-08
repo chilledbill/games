@@ -63,9 +63,11 @@ export function createControls(press, start, playing, ui) {
   zone.addEventListener("pointercancel", endStick);
   zone.addEventListener("lostpointercapture", endStick);
 
-  let atkHeld = false;
+  let atkHeld = false,
+    shotHeld = false;
   for (const [id, act] of [
     ["bAtk", "atk"],
+    ["bShot", "shot"],
     ["bDash", "dash"],
     ["bBurst", "burst"],
   ]) {
@@ -78,11 +80,13 @@ export function createControls(press, start, playing, ui) {
         b.setPointerCapture(e.pointerId);
       } catch (err) {}
       if (act === "atk") atkHeld = true;
+      if (act === "shot") shotHeld = true;
       press(act);
     });
     const up = () => {
       b.classList.remove("down");
       if (act === "atk") atkHeld = false;
+      if (act === "shot") shotHeld = false;
     };
     b.addEventListener("pointerup", up);
     b.addEventListener("pointercancel", up);
@@ -102,6 +106,7 @@ export function createControls(press, start, playing, ui) {
     if ((k === " " || k === "enter") && e.target.closest?.("button")) return;
     if (!e.repeat) {
       if (k === "j") press("atk");
+      if (k === "i") press("shot");
       if (k === "k" || k === " ") press("dash");
       if (k === "l") press("burst");
     }
@@ -112,13 +117,13 @@ export function createControls(press, start, playing, ui) {
   });
   addEventListener("blur", () => {
     for (const k in keys) keys[k] = false;
-    atkHeld = false;
+    atkHeld = shotHeld = false;
     endStick();
   });
 
   function readPad() {
     pad.x = pad.y = 0;
-    pad.atk = false;
+    pad.atk = pad.shot = false;
     let list = [];
     try {
       list = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -139,6 +144,8 @@ export function createControls(press, start, playing, ui) {
       else return false;
       return true;
     };
+    // Left bumper summons a wave, with the lab panel open or closed.
+    if (edge(4)) ui.wave();
     const menu = ui.menu();
     if (menu) {
       if (menu.id === "over") ui.ensure(menu);
@@ -158,10 +165,12 @@ export function createControls(press, start, playing, ui) {
         if (edge(0) || edge(9)) start();
       } else {
         if (edge(9)) ui.start();
-        if (edge(0) || edge(2)) press("atk");
+        if (edge(0)) press("atk");
+        if (edge(2)) press("shot");
         if (edge(1) || edge(5)) press("dash");
         if (edge(3) || edge(7)) press("burst");
-        pad.atk = b(0) || b(2);
+        pad.atk = b(0);
+        pad.shot = b(2);
       }
     }
     pad.prev = g.buttons.map((x) => x.pressed);
@@ -192,5 +201,6 @@ export function createControls(press, start, playing, ui) {
     poll: readPad,
     movement: input,
     attackHeld: () => atkHeld || pad.atk || keys.j,
+    shotHeld: () => shotHeld || pad.shot || keys.i,
   };
 }

@@ -10,7 +10,9 @@ From the repository root, run `python3 -m http.server 3000` and visit `http://lo
 | --- | --- | --- | --- |
 | Choose a mode, retry | Focus a button and press Enter | D-pad, then south face button | Survival, Combat Lab or Retry |
 | Move | WASD or arrows | Left stick | Drag the left side |
-| Sword combo | Tap or hold J | Tap or hold south or west face button | Tap or hold Attack |
+| Sword combo | Tap or hold J | Tap or hold south face button | Tap or hold Attack |
+| Blaster | Tap or hold I | Tap or hold west face button | Tap or hold Blast |
+| Summon the next wave (lab) | none | Left bumper | none |
 | Dash | K or Space | East face button or right bumper | Dash |
 | Burst at full energy | L | North face button or right trigger | Burst |
 | Open or close the lab panel | Escape | Select or Start (east also closes) | Lab, or the panel's ✕ |

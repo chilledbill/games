@@ -16,35 +16,54 @@ class Flight {
       dz = Math.cos(path.a);
     shot.pose.x = path.x + dx * this.travelled;
     shot.pose.z = path.z + dz * this.travelled;
-
+    const origin = {
+      x: shot.pose.x - dx * attack.speed * 0.1,
+      z: shot.pose.z - dz * attack.speed * 0.1,
+    };
+    const along = (target) =>
+      (target.pose.x - path.x) * dx + (target.pose.z - path.z) * dz;
     // Sweep the same rounded corridor that the windup displays, including its end caps.
-    const player = game.player.pose;
-    const along = (player.x - path.x) * dx + (player.z - path.z) * dz;
-    const nearest = Math.max(start, Math.min(this.travelled, along));
-    if (
-      path.length > 0 &&
-      Math.hypot(
-        player.x - path.x - dx * nearest,
-        player.z - path.z - dz * nearest,
-      ) < path.radius
-    ) {
-      applyDamage(
-        game,
-        game.player,
-        {
-          x: shot.pose.x - dx * attack.speed * 0.1,
-          z: shot.pose.z - dz * attack.speed * 0.1,
-        },
-        attack,
+    const touches = (target, padding) => {
+      const nearest = Math.max(start, Math.min(this.travelled, along(target)));
+      return (
+        path.length > 0 &&
+        Math.hypot(
+          target.pose.x - path.x - dx * nearest,
+          target.pose.z - path.z - dz * nearest,
+        ) <
+          path.radius + padding
       );
-      if (game.player.dashT <= 0) shot.destroy();
+    };
+
+    // Enemy shots test the player's centre; other targets add their body radius.
+    const targets = [];
+    if (shot.faction === "enemy" && touches(game.player, 0))
+      targets.push(game.player);
+    // Player shots, or enemy shots with friendly fire, can strike enemies.
+    if (shot.faction === "player" || game.tuning.rules.friendlyFire)
+      targets.push(
+        ...game.enemies.filter(
+          (e) => e !== shot.owner && touches(e, e.collider.radius),
+        ),
+      );
+    // The first target along the path takes the shot.
+    for (const target of targets.sort((a, b) => along(a) - along(b))) {
+      const hit = applyDamage(game, target, origin, attack);
+      // A dashing player lets the shot pass through.
+      if (target === game.player ? target.dashT <= 0 : hit) {
+        shot.destroy();
+        break;
+      }
     }
     if (this.travelled >= path.length) shot.destroy();
   }
 }
 export class Projectile extends Entity {
-  constructor(path, attack) {
+  // `faction` decides who can be hit; the owner is never hit by its own shot.
+  constructor(path, attack, { faction = "enemy", owner = null } = {}) {
     super();
+    this.faction = faction;
+    this.owner = owner;
     this.attach("pose", new Transform(path.x, path.z, path.a));
     this.attach("flight", new Flight(path, attack));
   }

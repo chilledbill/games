@@ -1,6 +1,7 @@
 import { collide, createArena } from "../world/arena.js";
 import { configureEnemy } from "../enemies/registry.js";
 import { createTuning } from "../config/tuning.js";
+import { encounter } from "../config/encounters.js";
 
 export const MAX_ENEMIES = 20;
 
@@ -18,6 +19,17 @@ export function clearEncounter(game) {
   for (const shot of game.shots) shot.destroy();
   game.shots = [];
   game.lab.roster = [];
+  game.lab.wave = 0;
+}
+// Adds the next survival wave on top of whatever is already there.
+export function summonWave(game) {
+  if (game.enemies.length >= MAX_ENEMIES) {
+    game.emit("banner", "ENEMY LIMIT");
+    return;
+  }
+  const { title, groups } = encounter(++game.lab.wave);
+  for (const [id, count] of groups) spawnEnemies(game, id, count);
+  game.emit("banner", title);
 }
 // Fresh player; the same enemies return to the same starting points.
 export function resetEncounter(game) {

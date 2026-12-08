@@ -3,9 +3,9 @@ export class EnemyDamageReceiver {
     return enemy.brain.mode !== "spawn";
   }
 
-  onHit(enemy, game, damage, charge) {
+  onHit(enemy, game, damage, charge, attack) {
     enemy.flash = 0.12;
-    enemy.brain.onHit?.(enemy);
+    if (attack?.interrupts !== false) enemy.brain.onHit?.(enemy);
     if (charge) game.charge(damage * game.tuning.player.energyPerDamage);
     game.emit(
       "number",

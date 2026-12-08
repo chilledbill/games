@@ -14,7 +14,7 @@ import {
 } from "../ui/hud.js";
 import { createLabPanel } from "../ui/labPanel.js";
 import * as padNav from "../ui/padNav.js";
-import { resetEncounter } from "../lab/actions.js";
+import { resetEncounter, summonWave } from "../lab/actions.js";
 import { draw, addShake, resetView } from "../rendering/view.js";
 import { effectsByName, updateFx } from "../rendering/effects.js";
 import { setViewInset } from "../rendering/scene.js";
@@ -88,6 +88,9 @@ export function startApp() {
     start() {
       if (game.lab) panel.setOpen(true);
     },
+    wave() {
+      if (game.lab && !overlayShown()) summonWave(game);
+    },
     toggle() {
       if (game.lab && !overlayShown()) panel.toggle();
     },
@@ -116,7 +119,13 @@ export function startApp() {
     last = now;
     controls.poll();
     const movement = controls.movement();
-    const effectsTime = advance(game, dt, movement, controls.attackHeld());
+    const effectsTime = advance(
+      game,
+      dt,
+      movement,
+      controls.attackHeld(),
+      controls.shotHeld(),
+    );
     if (effectsTime) updateFx(effectsTime);
     draw(game, dt, movement.len);
     drawHud(game, dt);

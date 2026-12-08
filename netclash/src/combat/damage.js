@@ -14,7 +14,7 @@ export function applyDamage(game, target, origin, attack, gain = false) {
     origin,
     strength * (target.config?.knockbackScale ?? 1),
   );
-  receiver.onHit(target, game, damage, gain);
+  receiver.onHit(target, game, damage, gain, attack);
   if (!target.health.current) receiver.onDeath(target, game);
   return true;
 }

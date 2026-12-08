@@ -30,7 +30,7 @@ export function release(game, enemy) {
   const area = enemyArea(enemy, game.arena),
     attack = enemy.config.attack;
   if (area.shape === "path") {
-    game.shots.push(new Projectile(area, attack));
+    game.shots.push(new Projectile(area, attack, { owner: enemy }));
     game.emit("sound", 520, 0.15, "sawtooth", 0.03);
   } else {
     strikeArea(game, enemy, [game.player], area, attack);

@@ -187,6 +187,9 @@ body.pad select:focus {
   body.lab-open #bAtk {
     right: calc(var(--drawer) + 12px);
   }
+  body.lab-open #bShot {
+    right: calc(var(--drawer) + 100px);
+  }
   body.lab-open #bDash {
     right: calc(var(--drawer) + 112px);
   }

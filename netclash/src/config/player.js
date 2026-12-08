@@ -69,3 +69,17 @@ export const burst = {
   knockback: 15,
   invulnerability: 0.5,
 };
+export const blaster = {
+  damage: 3,
+  fireRate: 4,
+  speed: 18,
+  range: 7,
+  hitRadius: 0.2,
+  offset: 0.6,
+  knockback: 0,
+  interrupts: false, // otherwise rapid fire would stun-lock
+  moveMultiplier: 0.5,
+  assist: true,
+  assistAngle: Math.PI / 12, // half-angle: a 30 degree cone
+};
+export const rules = { friendlyFire: false };

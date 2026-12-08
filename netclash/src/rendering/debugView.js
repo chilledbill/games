@@ -71,6 +71,9 @@ export function drawDebug(game) {
     ring(p.pose, sword.closeHit, "#35e6ff", 0.45);
     if (sword.assist)
       ring(p.pose, next.range + sword.assistRange, "#ffffff", 0.18);
+    const { blaster } = game.tuning;
+    if (blaster.assist)
+      cone(p.pose, blaster.range, blaster.assistAngle, "#8dff9e", 0.25);
     for (const e of game.enemies) {
       ring(e.pose, e.collider.radius, "#ffd24a");
       const area = enemyArea(e, game.arena),
@@ -80,7 +83,11 @@ export function drawDebug(game) {
     }
     for (const shot of game.shots)
       if (!shot.destroyed)
-        ring(shot.pose, shot.flight.path.radius, "#ff6b6b");
+        ring(
+          shot.pose,
+          shot.flight.path.radius,
+          shot.faction === "player" ? "#8dff9e" : "#ff6b6b",
+        );
     for (const pillar of game.arena.pillars)
       ring(pillar, pillar.r, "#b45cff", 0.6);
   }

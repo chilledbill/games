@@ -19,6 +19,7 @@ import {
   resizeArena,
   applyTuning,
   resetDefaults,
+  summonWave,
 } from "../src/lab/actions.js";
 import { allParams } from "../src/lab/params.js";
 import { exportConfig, importConfig } from "../src/lab/configFile.js";
@@ -396,4 +397,107 @@ test("configuration round-trips, clamps bad values and rejects junk", () => {
   assert.equal(exportConfig(g.lab), initial);
   importConfig(g, initial);
   assert.equal(exportConfig(g.lab), initial);
+});
+
+// Blaster, factions and summoned waves
+function range(point, overrides = {}) {
+  const g = lab(),
+    e = ready(g, "chaser", point, { speed: 0, ...overrides });
+  g.lab.aiPaused = true;
+  g.player.pose.a = 0;
+  return [g, e];
+}
+const fire = (g, n, held = true) => {
+  for (let i = 0; i < n; i++) g.tick(1 / 60, idle, false, held);
+};
+test("blaster respects fire rate, damage and range", () => {
+  const [g, e] = range({ x: 0, z: 5 }, { hp: 100 });
+  fire(g, 60);
+  fire(g, 40, false);
+  assert.equal(e.health.current, 100 - 4 * 3);
+  e.pose.z = 8.5;
+  fire(g, 1);
+  fire(g, 60, false);
+  assert.equal(e.health.current, 88);
+});
+test("a tap fires once, and the sword takes priority", () => {
+  const [g] = range({ x: 8, z: 8 });
+  act(g, "shot", idle);
+  fire(g, 1, false);
+  assert.equal(g.shots.length, 1);
+  assert.equal(g.shots[0].faction, "player");
+  fire(g, 30, false);
+  act(g, "atk", idle);
+  fire(g, 2);
+  assert.equal(g.shots.length, 0);
+});
+test("aim assist bends only within its cone and never behind", () => {
+  for (const [degrees, assist, hit] of [
+    [10, true, true],
+    [10, false, false],
+    [40, true, false],
+    [180, true, false],
+  ]) {
+    const a = (degrees * Math.PI) / 180;
+    const [g, e] = range({ x: Math.sin(a) * 5, z: Math.cos(a) * 5 });
+    g.tuning.blaster.assist = assist;
+    fire(g, 1);
+    fire(g, 40, false);
+    assert.equal(e.health.current < 40, hit);
+  }
+});
+test("blaster hits do not interrupt or charge energy unless enabled", () => {
+  for (const interrupts of [false, true]) {
+    const [g, e] = range({ x: 0, z: 3 });
+    g.tuning.blaster.interrupts = interrupts;
+    e.brain.enter("windup", 5);
+    fire(g, 1);
+    fire(g, 20, false);
+    assert.equal(e.brain.mode, interrupts ? "stun" : "windup");
+    assert.equal(g.player.energy, 0);
+  }
+});
+test("movement slows only while firing", () => {
+  for (const [multiplier, held] of [
+    [0.5, true],
+    [0, true],
+    [0.5, false],
+  ]) {
+    const g = lab();
+    g.tuning.blaster.moveMultiplier = multiplier;
+    g.tick(0.02, { x: 0, z: 1, len: 1 }, false, held);
+    const expected = 5.6 * 0.02 * (held ? multiplier : 1);
+    assert.ok(Math.abs(g.player.pose.z - expected) < 1e-9);
+  }
+});
+test("shots stop on the first enemy; friendly fire is opt-in", () => {
+  const [g, near] = range({ x: 0, z: 3 }),
+    far = ready(g, "chaser", { x: 0, z: 5 }, { speed: 0 });
+  fire(g, 1);
+  fire(g, 40, false);
+  assert.deepEqual([near.health.current, far.health.current], [37, 40]);
+  for (const friendly of [false, true]) {
+    const h = lab(),
+      shooter = ready(h, "shooter", { x: 0, z: 6 }),
+      ally = ready(h, "chaser", { x: 0, z: 3 });
+    h.tuning.rules.friendlyFire = friendly;
+    shooter.pose.a = Math.PI;
+    release(h, shooter);
+    h.shots[0].update(h, 1);
+    assert.equal(ally.health.current, friendly ? 31 : 40);
+    assert.equal(shooter.health.current, 30);
+    assert.equal(h.player.health.current, friendly ? 100 : 91);
+  }
+});
+test("summoned waves stack in order, and Clear starts over", () => {
+  const g = lab();
+  summonWave(g);
+  assert.equal(g.enemies.length, 3);
+  summonWave(g);
+  assert.equal(g.enemies.length, 8);
+  clearEncounter(g);
+  summonWave(g);
+  assert.equal(g.enemies.length, 3);
+  for (let i = 0; i < 12; i++) summonWave(g);
+  assert.equal(g.enemies.length, MAX_ENEMIES);
 });

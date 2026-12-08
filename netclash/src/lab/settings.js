@@ -11,5 +11,6 @@ export function createLabState() {
     hitboxes: false,
     states: true,
     roster: [],
+    wave: 0, // last wave summoned
   };
 }

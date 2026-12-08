@@ -11,16 +11,26 @@ const plain = (key, label, min, max, step, target, field) => ({
   set: (t, v) => (target(t)[field] = v),
 });
 // Simulation arcs are half-angles in radians; the lab shows the full cone.
-const angle = (key, label, min, target, field) => ({
+const angle = (key, label, min, target, field, max = 360) => ({
   key,
   label,
   min,
-  max: 360,
+  max,
   step: 1,
   get: (t) => target(t)[field] * 2 * DEG,
   set: (t, v) => (target(t)[field] = v / 2 / DEG),
 });
 
+const toggle = (key, label, target, field) => ({
+  key,
+  label,
+  type: "toggle",
+  get: (t) => target(t)[field],
+  set: (t, v) => (target(t)[field] = v),
+});
+
+const blaster = (t) => t.blaster,
+  rules = (t) => t.rules;
 const player = (t) => t.player,
   sword = (t) => t.sword,
   dash = (t) => t.dash;
@@ -58,6 +68,30 @@ export const playerGroups = [
       },
       plain("assist.extraReach", "Extra reach", 0, 6, 0.1, sword, "assistRange"),
       angle("assist.angleDeg", "Assist cone °", 0, sword, "assistAngle"),
+    ],
+  },
+  {
+    title: "Blaster",
+    params: [
+      plain("blaster.damage", "Damage", 0, 50, 0.5, blaster, "damage"),
+      plain("blaster.fireRate", "Shots per s", 0.5, 12, 0.5, blaster, "fireRate"),
+      plain("blaster.shotSpeed", "Shot speed", 5, 40, 1, blaster, "speed"),
+      plain("blaster.range", "Range", 2, 20, 0.5, blaster, "range"),
+      plain("blaster.hitRadius", "Shot radius", 0.05, 1, 0.05, blaster, "hitRadius"),
+      plain(
+        "blaster.moveWhileFiring",
+        "Move while firing ×",
+        0,
+        1,
+        0.05,
+        blaster,
+        "moveMultiplier",
+      ),
+      toggle("blaster.aimAssist", "Aim assist", blaster, "assist"),
+      // Capped well below a full circle: no omnidirectional targeting.
+      angle("blaster.assistAngleDeg", "Assist cone °", 0, blaster, "assistAngle", 90),
+      toggle("blaster.interrupts", "Shots interrupt enemies", blaster, "interrupts"),
+      toggle("rules.friendlyFire", "Enemy friendly fire", rules, "friendlyFire"),
     ],
   },
   {
