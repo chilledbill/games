@@ -6,6 +6,8 @@ import { drawStateLabels } from "./stateLabels.js";
 import { drawPlayer } from "./playerView.js";
 import { makeEnemyView, drawEnemy, dropEnemy } from "./enemyView.js";
 import { drop, clearEffects } from "./effects.js";
+import { drawTerrain } from "./terrainView.js";
+import { buildAnchor } from "./models/ballast.js";
 import { rand } from "../core/math.js";
 const enemies = new Map(),
   shots = new Map(),
@@ -47,6 +49,7 @@ function chipShot(s, core) {
 }
 export function draw(game, dt, moving) {
   buildArena(game.arena);
+  drawTerrain(game.arena);
   for (const [e, v] of enemies)
     if (e.destroyed) {
       dropEnemy(v);
@@ -87,12 +90,22 @@ export function draw(game, dt, moving) {
         }),
       );
       if (s.look?.chip) m = chipShot(s, m);
+      if (s.look?.anchor) {
+        // Flies flat, crown first.
+        drop(m);
+        const anchor = buildAnchor();
+        anchor.scale.setScalar(2.2);
+        anchor.rotation.x = -Math.PI / 2;
+        m = new T.Group();
+        m.add(anchor);
+      }
       m.rotation.y = s.pose.a;
       scene.add(m);
       shots.set(s, m);
     }
     shots.get(s).position.set(s.pose.x, s.height ?? 0.9, s.pose.z);
     if (s.look?.chip === "minibomb") shots.get(s).rotation.x += dt * 11;
+    if (s.look?.anchor) shots.get(s).children[0].rotation.z += dt * 18;
   }
   const P = game.player;
   drawPlayer(P, moving && !P.atk && game.state === "play", game.tuning.chips);

@@ -28,6 +28,19 @@ The chip menu pauses combat. Add any of the eight chips any number of times, reo
 
 Damage defaults are Mega Man Battle Network 6's original values; geometry and timing are Netclash's own and adjustable in the lab's Chips tab. For a new chip, use its BN6 damage, or its original game's value with the source noted in `src/config/chips.js`.
 
+## Boss: Ballast
+
+Combat Lab, Test tab, **Fight Ballast**. A walking diving bell with an anchor, fought alone.
+
+| Attack | From phase | Windup | Damage | Notes |
+| --- | --- | --- | --- | --- |
+| Shockwave | 1 | 0.7 s | 15 | Travels along the floor; holes and pillars stop it |
+| Anchor Swing | 1 | 0.45 s | 25 | Wide close hit, heavy knockback |
+| Deep Slam | 2 | 1.2 s | 20 | Cracks up to 7 cells, 24 damaged cells at most |
+| Anchor Throw | 3 | 0.6 s | 22 | Flies over holes |
+
+Phase 2 starts at 70% health and phase 3 below 40%, where recovery is 20% shorter. Cracked ground holds until you step off it, then becomes a hole. A wave stops entirely if any part of its width reaches a hole. A cell of ground along each wall and around each pillar never breaks, so lab arenas smaller than 18 cannot crack at all.
+
 ## Combat lab
 
 Choose Combat Lab on the main menu. It has no automatic waves: load one of the ten preset fights or spawn enemies yourself, adjust player and enemy values, and compare against Survival, which always uses the default values. Lab settings last until the page reloads, so export them to keep them.

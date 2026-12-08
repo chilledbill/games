@@ -1,4 +1,4 @@
-// Routing around pillars, the only obstacles inside the walls. They are circles,
+// Routing around obstacles. Holes are handled by the terrain. Pillars are circles,
 // so heading for the edge of the first one in the way is enough to get round it.
 import { angDiff } from "../core/math.js";
 
@@ -25,6 +25,26 @@ export function blocker(from, to, radius, arena) {
 // Unit direction to walk now. `memory` keeps the chosen side of a pillar, so a
 // body directly behind one does not dither between left and right.
 export function route(from, to, radius, arena, memory) {
+  // With holes about, pillar steering could press into one, so anything in the
+  // way is routed round over the cells instead.
+  const terrain = arena.terrain;
+  if (
+    terrain?.count("hole") &&
+    (terrain.blocks(from, to) || blocker(from, to, radius, arena))
+  ) {
+    const step = terrain.waypoint(
+      from,
+      to,
+      radius,
+      // A little slack, so a body grazing a pillar can still head past it.
+      (p) => !blocker(from, p, radius - 0.15, arena),
+    );
+    if (step) {
+      const length = Math.hypot(step.x - from.x, step.z - from.z) || 1;
+      memory.pillar = null;
+      return { x: (step.x - from.x) / length, z: (step.z - from.z) / length };
+    }
+  }
   const target = Math.atan2(to.x - from.x, to.z - from.z);
   const pillar = blocker(from, to, radius + MARGIN, arena);
   let heading = target;

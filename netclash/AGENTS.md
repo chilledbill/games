@@ -56,6 +56,10 @@ Use world units for distances, seconds for timings, world units per second for s
 
 For a variant, pass overrides as the second argument to `game.spawn`. The factory copies every nested settings group per instance. During an encounter use `configureEnemy(enemy, changes)` from the registry module. It preserves health fraction and relative windup progress and updates the collider. In-flight shots keep their launch configuration. For a headless tuning session, inspect `registry.keys()`, `enemy.brain.mode`, `enemy.collider.radius` and `enemy.brain.debugAreas(enemy, game)`. Set `game.playerDamage = false` to suppress incoming player hits. Export `enemy.config` as JSON. Spawn multiple instances or call `game.reset()` between experiments.
 
+## Bosses and destructible ground
+
+A boss definition sets `boss: true` (kept out of the lab's spawn grid) and its brain sets `boss = true` (HUD health bar and phase through `phaseOf(enemy)`). Ballast is lab-only. `world/terrain.js` holds cracked cells and holes on `arena.terrain`; any enemy can call `crack(...)`. `collide` keeps bodies out of holes and `route` walks around them. A `GroundWave` is stopped by holes; an ordinary `Projectile` flies over them. A telegraph may carry an `origin` for an area centred away from the attacker.
+
 ## Attack execution and damage
 
 Use `strikeArea(game, source, targets, area, attack, options)` for instant sectors and circles. The caller supplies eligible targets, the origin's facing, and any target collider padding. The sword uses a close-contact allowance and requests energy gain on hit. Burst uses a full circle. Each enemy brain resolves its own attack, then owns its recovery. Sword timings and restrictions live in its ability, including one strike per swing.

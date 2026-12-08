@@ -1,4 +1,5 @@
 import { clamp, rand } from "../core/math.js";
+import { Terrain } from "./terrain.js";
 // Width and depth are full dimensions. Pillars keep their relative positions.
 export function createArena(width = 24, depth = 24) {
   const halfX = width / 2,
@@ -9,7 +10,9 @@ export function createArena(width = 24, depth = 24) {
     [-5, 5],
     [5, -5],
   ].map(([x, z]) => ({ x: (x * halfX) / 12, z: (z * halfZ) / 12, r: 0.85 }));
-  return { halfX, halfZ, pillars };
+  const arena = { halfX, halfZ, pillars };
+  arena.terrain = new Terrain(arena);
+  return arena;
 }
 export const defaultArena = createArena();
 // `far` keeps stationary enemies on screen; `others` stops them stacking.
@@ -34,6 +37,7 @@ export function spawnPoint(
     (Math.hypot(x - P.x, z - P.z) < clear ||
       Math.hypot(x - P.x, z - P.z) > Math.max(far, clear + 1) ||
       pillars.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + r + 0.2) ||
+      arena.terrain?.state(x, z) === "hole" ||
       others.some(
         (o) => Math.hypot(x - o.pose.x, z - o.pose.z) < o.collider.radius + r + 0.5,
       ))
@@ -52,6 +56,7 @@ export function collide(o, r, arena = defaultArena) {
       o.z = p.z + (dz / d) * min;
     }
   }
+  arena.terrain?.push(o);
   o.x = clamp(o.x, -halfX + r + 0.1, halfX - r - 0.1);
   o.z = clamp(o.z, -halfZ + r + 0.1, halfZ - r - 0.1);
 }

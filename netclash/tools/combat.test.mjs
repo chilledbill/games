@@ -827,7 +827,7 @@ test("retired enemies are absent from every playable spawn path", () => {
   const ids = retired.map((d) => d.id);
   for (const id of ids) registry.delete(id);
   try {
-    const roster = ["mettaur", "canodumb", "swordy", "classicMettaur"];
+    const roster = ["mettaur", "canodumb", "swordy", "classicMettaur", "ballast"];
     assert.deepEqual([...registry.keys()], roster);
     const g = lab();
     for (const id of ids) {
@@ -835,7 +835,8 @@ test("retired enemies are absent from every playable spawn path", () => {
       assert.equal(g.tuning.enemies[id], undefined);
     }
     for (let wave = 1; wave <= 60; wave++)
-      for (const [id] of encounter(wave).groups) assert.ok(roster.includes(id));
+      for (const [id] of encounter(wave).groups)
+        assert.ok(roster.includes(id) && id !== "ballast");
     for (const { enemies } of presets)
       for (const [id] of enemies) assert.ok(roster.includes(id));
     for (let i = 0; i < 12; i++) summonWave(g);
@@ -1204,5 +1205,485 @@ test("Swordy walks round a pillar instead of sticking or dashing into it", () =>
     assert.equal(e.brain.mode, "raise", JSON.stringify(start));
     const gap = Math.hypot(e.pose.x - player.x, e.pose.z - player.z);
     assert.ok(gap < 2.2, `stopped ${gap} away`);
+  }
+});
+
+// ---- Ballast (boss) and destructible ground ----
+import { Terrain, CELL, FEET } from "../src/world/terrain.js";
+import { createArena } from "../src/world/arena.js";
+import {
+  fightBoss,
+  setBossPhase,
+  forceBossAttack,
+  repairGround,
+} from "../src/lab/actions.js";
+import { ATTACKS } from "../src/enemies/behaviors/ballast.js";
+
+// A boss that is past its entrance and only attacks when told.
+function boss(point = { x: 0, z: -6 }, overrides = {}) {
+  const g = lab(),
+    e = g.spawn("ballast", { autoAttack: false, ...overrides }, point);
+  e.brain.enter("walk", 0);
+  e.pose.a = 0;
+  return [g, e];
+}
+const at = (g, x, z) => Object.assign(g.player.pose, { x, z });
+// Cells are addressed by any point inside them.
+const dig = (g, x, z, state = "hole") =>
+  g.arena.terrain.set(Math.floor(x / CELL), Math.floor(z / CELL), state);
+// Start an attack and run the whole simulation until it is released.
+function release_(g, e, id) {
+  e.brain.force(id);
+  g.tick(DT, idle);
+  for (let i = 0; i < 200 && e.brain.mode !== "recover"; i++) {
+    g.hitstop = 0;
+    g.tick(DT, idle);
+  }
+  assert.equal(e.brain.mode, "recover");
+}
+function settle(g, frames_ = 150) {
+  for (let i = 0; i < frames_; i++) {
+    g.hitstop = 0;
+    g.tick(DT, idle);
+  }
+}
+const heal = (g) => {
+  g.player.health.current = g.player.health.max;
+  g.player.inv = 0;
+};
+
+test("Ballast: health gates give three phases, announced once each", () => {
+  const events = [];
+  const g = new Game((name, text) => name === "banner" && events.push(text));
+  g.reset("lab");
+  const e = g.spawn("ballast", { autoAttack: false }, { x: 0, z: -8 });
+  e.brain.enter("walk", 0);
+  for (const [share, phase] of [
+    [1, 1],
+    [0.71, 1],
+    [0.7, 2],
+    [0.4, 2],
+    [0.39, 3],
+    [0.1, 3],
+  ]) {
+    e.health.current = e.health.max * share;
+    g.tick(DT, idle);
+    assert.equal(e.brain.phase, phase, `at ${share}`);
+  }
+  assert.deepEqual(events, ["PHASE 2", "PHASE 3"]);
+});
+test("Ballast: attacks follow phase, distance, cooldowns and avoid repeats", () => {
+  const [g, e] = boss();
+  const b = e.brain;
+  // What a run of choices at one distance would use.
+  const picks = (phase, distance) => {
+    b.phase = phase;
+    b.last = null;
+    b.used = {};
+    const seen = new Set();
+    for (let n = 0; n < 8; n++) {
+      const id = b.choose(e, g, distance);
+      if (!id) continue;
+      b.used[id] = n;
+      b.last = id;
+      seen.add(id);
+    }
+    return [...seen].sort();
+  };
+  e.pose.a = 0;
+  at(g, 0, 2);
+  assert.deepEqual(picks(1, 8), ["shockwave"]);
+  assert.deepEqual(picks(1, 2.5), ["swing"]);
+  assert.ok(picks(2, 8).includes("slam") && !picks(2, 8).includes("throw"));
+  assert.ok(picks(3, 8).includes("throw"));
+  assert.ok(!picks(3, 8).includes("swing"));
+  // Not the same attack twice while another is ready.
+  b.phase = 3;
+  b.last = "shockwave";
+  assert.notEqual(b.choose(e, g, 8), "shockwave");
+  b.last = "swing";
+  assert.equal(b.choose(e, g, 2), "slam");
+  // Cooldowns remove an attack.
+  b.cooldowns.slam = b.cooldowns.throw = b.cooldowns.shockwave = 1;
+  assert.equal(b.choose(e, g, 8), null);
+});
+test("Ballast: a live fight uses every unlocked attack and keeps recovery", () => {
+  for (const phase of [1, 2, 3]) {
+    const [g, e] = boss({ x: 0, z: -6 }, { autoAttack: true });
+    setBossPhaseOn(e, phase);
+    g.playerDamage = false;
+    const started = new Set(),
+      recoveries = {};
+    let mode = e.brain.mode;
+    for (let i = 0; i < 60 * 60; i++) {
+      // The player alternates between close and far.
+      at(g, 0, Math.floor(i / 300) % 2 ? e.pose.z + 2 : 7);
+      g.hitstop = 0;
+      g.tick(DT, idle);
+      if (mode !== "recover" && e.brain.mode === "recover") {
+        started.add(e.brain.attack);
+        recoveries[e.brain.attack] = e.brain.remaining;
+      }
+      mode = e.brain.mode;
+    }
+    const expected = ["shockwave", "swing", "slam", "throw"].slice(0, phase + 1);
+    assert.deepEqual([...started].sort(), expected.sort(), "phase " + phase);
+    for (const id of started) {
+      const want = e.config[id].recovery * (phase === 3 ? 0.8 : 1);
+      assert.ok(Math.abs(recoveries[id] - want) < 1e-9, id);
+    }
+  }
+});
+function setBossPhaseOn(e, phase) {
+  e.health.current = e.health.max * [1, 0.7, 0.3][phase - 1];
+}
+test("Ballast: direction and target lock for the end of every windup", () => {
+  for (const id of ATTACKS) {
+    const [g, e] = boss();
+    g.playerDamage = false;
+    at(g, 0, 0);
+    e.brain.force(id);
+    g.tick(DT, idle);
+    while (e.brain.mode === "aim") g.tick(DT, idle);
+    assert.equal(e.brain.mode, "commit", id);
+    const before = JSON.stringify([e.brain.telegraph(e, g).area, e.pose, e.brain.target]);
+    at(g, 8, -6);
+    g.tick(DT, idle);
+    g.tick(DT, idle);
+    assert.equal(
+      JSON.stringify([e.brain.telegraph(e, g).area, e.pose, e.brain.target]),
+      before,
+      id,
+    );
+  }
+  // A committed swing does not turn to hit someone who got behind it.
+  const [g, e] = boss({ x: 0, z: 0 });
+  at(g, 0, 2.2);
+  e.brain.force("swing");
+  g.tick(DT, idle);
+  while (e.brain.mode === "aim") g.tick(DT, idle);
+  at(g, 0, -2.2);
+  settle(g, 40);
+  assert.equal(e.pose.a, 0);
+  assert.equal(hp(g), 100);
+});
+test("Ballast: the shockwave travels, and a hole stops it", () => {
+  const fire = (holes) => {
+    const [g, e] = boss({ x: 0.75, z: -8 });
+    for (const [x, z] of holes) dig(g, x, z);
+    at(g, 0.75, 5);
+    release_(g, e, "shockwave");
+    const early = hp(g);
+    settle(g);
+    return { g, e, early, late: hp(g) };
+  };
+  const open = fire([]);
+  assert.equal(open.early, 100, "not an instant hit");
+  assert.equal(open.late, 85);
+  assert.equal(fire([[0.75, 0.75]]).late, 100);
+  // Rule: touching any part of the width stops the whole wave.
+  assert.equal(fire([[2.25, 0.75]]).late, 100);
+  // A hole well to the side does not.
+  assert.equal(fire([[3.75, 0.75]]).late, 85);
+  // Ground that collapses while the wave is on its way also stops it.
+  const [g, e] = boss({ x: 0.75, z: -8 });
+  at(g, 0.75, 5);
+  release_(g, e, "shockwave");
+  settle(g, 10);
+  dig(g, 0.75, 0.75);
+  settle(g);
+  assert.equal(hp(g), 100);
+});
+test("Ballast: the thrown anchor crosses holes", () => {
+  const [g, e] = boss({ x: 0.75, z: -8 });
+  for (const x of [-0.75, 0.75, 2.25]) dig(g, x, 0.75);
+  at(g, 0.75, 5);
+  release_(g, e, "throw");
+  settle(g);
+  assert.equal(hp(g), 100 - e.config.throw.damage);
+});
+test("player shots and chips travel over holes", () => {
+  for (const use of ["blast", "cannon"]) {
+    const [g, e] = boss({ x: 0.75, z: 5 });
+    g.playerDamage = false;
+    at(g, 0.75, -2);
+    dig(g, 0.75, 0.75);
+    g.player.pose.a = 0;
+    if (use === "cannon") {
+      setQueue(g, ["cannon"]);
+      refillChips(g);
+      act(g, "chip", idle);
+    } else act(g, "shot", idle);
+    settle(g, 90);
+    assert.ok(e.health.current < e.health.max, use);
+  }
+});
+test("cracked ground holds until the player steps off, then collapses", () => {
+  const g = lab(),
+    t = g.arena.terrain;
+  dig(g, 0.75, 3.75, "cracked");
+  at(g, 0.75, 0.75);
+  frames(g, 5);
+  assert.equal(t.state(0.75, 3.75), "cracked", "untouched ground stays");
+  at(g, 0.75, 3.75);
+  frames(g, 30);
+  assert.equal(t.state(0.75, 3.75), "cracked", "safe while standing on it");
+  at(g, 0.75, 2.9);
+  frames(g, 1);
+  assert.equal(t.state(0.75, 3.75), "cracked", "not clear of it yet");
+  at(g, 0.75, 2.6);
+  frames(g, 1);
+  assert.equal(t.state(0.75, 3.75), "hole");
+  assert.equal(t.state(0.75, 2.6), "normal");
+});
+test("holes block walking, dashing, knockback and enemies", () => {
+  const edge = 3 - FEET;
+  const g = lab();
+  dig(g, 0.75, 3.75);
+  const forward = { x: 0, z: 1, len: 1 };
+  const inside = () => g.arena.terrain.state(g.player.pose.x, g.player.pose.z);
+  at(g, 0.75, 0);
+  for (let i = 0; i < 90; i++) g.tick(DT, forward);
+  assert.ok(Math.abs(g.player.pose.z - edge) < 1e-6);
+  at(g, 0.75, 1.5);
+  act(g, "dash", forward);
+  for (let i = 0; i < 30; i++) {
+    g.tick(0.033, forward);
+    assert.notEqual(inside(), "hole");
+  }
+  at(g, 0.75, 2);
+  g.player.motion.vz = 30;
+  for (let i = 0; i < 30; i++) {
+    g.tick(0.033, idle);
+    assert.notEqual(inside(), "hole");
+  }
+  const e = g.spawn("swordy", {}, { x: 0.75, z: 3.75 });
+  collide(e.pose, e.collider.radius, g.arena);
+  assert.notEqual(g.arena.terrain.state(e.pose.x, e.pose.z), "hole");
+});
+test("Ballast walks round holes to reach the player", () => {
+  const [g, e] = boss({ x: 0.75, z: -5 });
+  g.playerDamage = false;
+  for (const x of [-2.25, -0.75, 0.75, 2.25]) dig(g, x, -0.75);
+  at(g, 0.75, 4);
+  for (let i = 0; i < 60 * 12; i++) g.tick(DT, idle);
+  const gap = Math.hypot(e.pose.x - 0.75, e.pose.z - 4);
+  assert.ok(gap < 2.3, `stopped ${gap} away`);
+});
+test("no hole layout leaves Ballast wedged or standing over a hole", () => {
+  let seed = 11;
+  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  for (const size of [18, 21, 24])
+    for (let run = 0; run < 20; run++) {
+      const g = new Game();
+      g.reset("lab");
+      resizeArena(g, size, size);
+      const t = g.arena.terrain;
+      for (let i = 0; i < 12; i++)
+        t.crack({ x: (random() - 0.5) * size, z: (random() - 0.5) * size }, 3, 6, 24);
+      for (const cell of t.cells.values()) cell.state = "hole";
+      const spot = () => {
+        const p = { x: (random() - 0.5) * size, z: (random() - 0.5) * size };
+        collide(p, 1, g.arena);
+        return p;
+      };
+      const e = g.spawn("ballast", { autoAttack: false }, spot());
+      e.brain.enter("walk", 0);
+      const p = spot();
+      at(g, p.x, p.z);
+      collide(g.player.pose, 0.4, g.arena);
+      g.playerDamage = false;
+      for (let i = 0; i < 60 * 14; i++) {
+        g.tick(DT, idle);
+        assert.notEqual(t.state(e.pose.x, e.pose.z), "hole");
+      }
+      const gap = Math.hypot(e.pose.x - g.player.pose.x, e.pose.z - g.player.pose.z);
+      assert.ok(gap < 2.7, `size ${size} run ${run}: ${gap.toFixed(2)} apart`);
+    }
+});
+test("Ballast moves at 65% of player speed", () => {
+  const [g, e] = boss({ x: 0, z: -8 });
+  at(g, 0, 8);
+  const z = e.pose.z;
+  g.tick(0.1, idle);
+  assert.ok(Math.abs(e.pose.z - z - 5.6 * 0.65 * 0.1) < 1e-9);
+});
+test("Ballast: the Anchor Swing knocks the player a long way back", () => {
+  const [g, e] = boss({ x: 0, z: 0 });
+  at(g, 0, 2);
+  release_(g, e, "swing");
+  settle(g, 60);
+  assert.equal(hp(g), 75);
+  assert.ok(g.player.pose.z > 4, `ended at ${g.player.pose.z}`);
+});
+test("Ballast: every warning matches the area that does damage", () => {
+  for (const id of ATTACKS) {
+    let inside = 0,
+      outside = 0;
+    for (let x = -5; x <= 5; x += 1.25)
+      for (let z = -3; z <= 9; z += 1.5) {
+        const [g, e] = boss({ x: 0, z: -4 });
+        at(g, 0, 1);
+        e.brain.force(id);
+        g.tick(DT, idle);
+        while (e.brain.mode === "aim") g.tick(DT, idle);
+        const { area, origin = e.pose } = e.brain.telegraph(e, g);
+        // Skip positions where the body would be shoved or touching the edge.
+        if (Math.hypot(x - e.pose.x, z - e.pose.z) < 1.5) continue;
+        const touches = (r) => {
+          if (area.shape !== "path") return overlaps(area, origin, { x, z }, r);
+          const dx = Math.sin(area.a),
+            dz = Math.cos(area.a),
+            along = (x - area.x) * dx + (z - area.z) * dz,
+            near = Math.max(0, Math.min(area.length, along));
+          return (
+            Math.hypot(x - area.x - dx * near, z - area.z - dz * near) <
+            area.radius + r
+          );
+        };
+        const r = g.player.collider.radius;
+        if (touches(r - 0.1) !== touches(r + 0.1)) continue;
+        const expected = touches(r);
+        at(g, x, z);
+        heal(g);
+        settle(g, 140);
+        const hit = hp(g) < 100;
+        assert.equal(hit, expected, `${id} at ${x},${z}`);
+        hit ? inside++ : outside++;
+      }
+    assert.ok(inside > 0 && outside > 0, `${id}: ${inside}/${outside}`);
+  }
+});
+test("Deep Slam cracks ground within its area and respects the limit", () => {
+  const [g, e] = boss({ x: 0, z: -8 });
+  g.playerDamage = false;
+  const t = g.arena.terrain;
+  at(g, 0.75, 1);
+  release_(g, e, "slam");
+  assert.equal(t.count("cracked"), 7);
+  assert.equal(t.count("hole"), 0);
+  for (const cell of t.cells.values())
+    assert.ok(Math.hypot((cell.i + 0.5) * CELL - 0.75, (cell.j + 0.5) * CELL - 1) <= 3);
+  for (let i = 0; i < 40; i++) {
+    at(g, ((i * 5) % 17) - 8, ((i * 7) % 15) - 7);
+    e.brain.enter("walk", 0);
+    release_(g, e, "slam");
+    assert.ok(t.count() <= 24);
+  }
+  assert.ok(t.count() > 14);
+});
+test("destroyed ground can never seal anyone in", () => {
+  let seed = 7;
+  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  for (const size of [12, 18, 19, 21, 24, 27, 31, 40]) {
+    const arena = createArena(size, size),
+      t = arena.terrain;
+    for (let i = 0; i < 400; i++)
+      t.crack(
+        { x: (random() - 0.5) * size, z: (random() - 0.5) * size },
+        3,
+        7,
+        200,
+      );
+    // The smallest arenas have no room for holes at all.
+    assert.ok(size < 18 || t.count() > 5);
+    // Worst case: all of it collapses. Flood the floor with the real collision.
+    for (const cell of t.cells.values()) cell.state = "hole";
+    const step = 0.25,
+      key = (p) => Math.round(p.x / step) + "," + Math.round(p.z / step);
+    const open = (p) => {
+      if (arena.pillars.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r))
+        return false;
+      const q = { ...p };
+      collide(q, 0.4, arena);
+      return Math.hypot(q.x - p.x, q.z - p.z) < 1e-6;
+    };
+    const all = new Map();
+    for (let x = -size / 2; x <= size / 2; x += step)
+      for (let z = -size / 2; z <= size / 2; z += step)
+        if (open({ x, z })) all.set(key({ x, z }), { x, z });
+    const [first] = all.values(),
+      seen = new Set([key(first)]),
+      queue = [first];
+    for (let n = 0; n < queue.length; n++)
+      for (const [dx, dz] of [-1, 0, 1].flatMap((a) =>
+        [-step, 0, step].map((b) => [a * step, b]),
+      )) {
+        const k = key({ x: queue[n].x + dx, z: queue[n].z + dz });
+        if (all.has(k) && !seen.has(k)) {
+          seen.add(k);
+          queue.push(all.get(k));
+        }
+      }
+    // Every standable spot is still connected: no pockets at all.
+    assert.equal(seen.size, all.size, `size ${size}`);
+  }
+});
+test("battlefield damage resets on repair, encounter reset and survival", () => {
+  const g = lab();
+  fightBoss(g);
+  dig(g, 0.75, 3.75);
+  repairGround(g);
+  assert.equal(g.arena.terrain.count(), 0);
+  dig(g, 0.75, 3.75);
+  resetEncounter(g);
+  assert.equal(g.arena.terrain.count(), 0);
+  dig(g, 0.75, 3.75);
+  g.reset("survival");
+  assert.equal(g.arena.terrain.count(), 0);
+  dig(g, 0.75, 3.75);
+  g.reset("survival");
+  assert.equal(g.arena.terrain.count(), 0);
+});
+test("lab: the boss is fought alone, by phase and by single attack", () => {
+  const g = lab();
+  spawnEnemies(g, "mettaur", 2);
+  const e = fightBoss(g);
+  assert.deepEqual(g.enemies.map((x) => x.type), ["ballast"]);
+  for (const phase of [3, 1, 2]) {
+    setBossPhase(g, phase);
+    assert.equal(e.brain.phaseOf(e), phase);
+  }
+  g.playerDamage = false;
+  settle(g, 90);
+  for (const id of ATTACKS) {
+    forceBossAttack(g, id);
+    g.tick(DT, idle);
+    assert.equal(e.brain.attack, id);
+    assert.ok(e.brain.winding());
+  }
+});
+test("Ballast stays hittable and its defeat ends the encounter", () => {
+  const events = [];
+  const g = new Game((name, text) => name === "banner" && events.push(text));
+  g.reset("lab");
+  const e = g.spawn("ballast", { autoAttack: false }, { x: 0, z: -8 });
+  e.brain.enter("walk", 0);
+  at(g, 0, 4);
+  for (const mode of ["walk", "aim", "commit", "recover"]) {
+    e.brain.enter(mode, 5);
+    e.brain.attack = "swing";
+    assert.ok(applyDamage(g, e, g.player.pose, { damage: 1 }), mode);
+  }
+  e.brain.enter("walk", 0);
+  release_(g, e, "throw");
+  assert.equal(g.shots.length, 1);
+  applyDamage(g, e, g.player.pose, { damage: 5000 });
+  assert.equal(g.enemies.length, 0);
+  assert.equal(g.kos, 1);
+  assert.ok(g.shots.every((s) => s.destroyed));
+  assert.ok(events.includes("BOSS DEFEATED"));
+  settle(g);
+  assert.equal(hp(g), 100);
+});
+// A missing handler throws in the browser and freezes the game.
+test("every event the simulation emits has a browser handler", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const handlers = read("../src/core/app.js") + read("../src/rendering/effects.js");
+  for (const file of readdirSync(new URL("../src/", import.meta.url), { recursive: true })) {
+    if (!file.endsWith(".js")) continue;
+    for (const [, name] of read("../src/" + file).matchAll(/emit\(\s*"(\w+)"/g))
+      assert.match(handlers, new RegExp(`\\n\\s*(async )?${name}\\b`), `${name} in ${file}`);
   }
 });

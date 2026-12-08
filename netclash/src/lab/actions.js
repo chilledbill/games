@@ -56,6 +56,29 @@ export function resetEncounter(game) {
     collide(enemy.pose, enemy.collider.radius, game.arena);
   }
 }
+// The boss is fought alone, from a fixed starting point.
+export const BOSS = "ballast";
+export function fightBoss(game) {
+  game.lab.roster = [{ id: BOSS, x: 0, z: -7, delay: 0 }];
+  game.lab.wave = 0;
+  resetEncounter(game);
+  return game.enemies[0];
+}
+const boss = (game) =>
+  game.enemies.find((e) => e.type === BOSS) ?? fightBoss(game);
+// Jumps to the start of a phase by setting the boss's health.
+export function setBossPhase(game, phase) {
+  const enemy = boss(game),
+    { two, three } = enemy.config.phases;
+  const share = phase === 1 ? 1 : phase === 2 ? two : Math.max(0.01, three - 0.01);
+  enemy.health.current = enemy.health.max * share;
+}
+export function forceBossAttack(game, id) {
+  boss(game).brain.force(id);
+}
+export function repairGround(game) {
+  game.arena.terrain.reset();
+}
 export function restoreHealth(game) {
   const p = game.player;
   p.health.current = p.health.max;

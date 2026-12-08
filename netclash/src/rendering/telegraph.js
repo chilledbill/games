@@ -39,9 +39,10 @@ export function syncWarning(view, enemy, game) {
     view.warning = g;
     view.warningKey = key;
     scene.add(g);
-    if (area.shape === "sector") {
-      g.add(sector(area.range, area.arc, color, 0.25));
-      g.userData.fill = sector(area.range, area.arc, color, 0.4);
+    if (area.shape === "sector" || area.shape === "circle") {
+      const half = area.arc ?? Math.PI;
+      g.add(sector(area.range, half, color, 0.25));
+      g.userData.fill = sector(area.range, half, color, 0.4);
       g.add(g.userData.fill);
     } else if (area.shape === "rect") {
       g.add(strip(area.halfWidth, color, 0.28));
@@ -71,7 +72,9 @@ export function syncWarning(view, enemy, game) {
     stretch(g.children[0], area.length);
     stretch(g.userData.fill, area.length * fill);
   } else {
-    g.position.set(pose.x, 0.05, pose.z);
+    // Some areas are centred away from the attacker.
+    const at = warning.origin ?? pose;
+    g.position.set(at.x, 0.05, at.z);
     g.userData.fill.scale.setScalar(clamp(warning.fill, 0.01, 1));
   }
 }

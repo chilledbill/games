@@ -62,6 +62,14 @@ function drawChips(game, full) {
   $("bBurst").querySelector("span").textContent = names[0] ?? "BURST";
   $("bBurst").classList.toggle("chip", names.length > 0);
 }
+function drawBoss(game) {
+  const boss = game.state === "menu" ? null : game.enemies.find((e) => e.brain.boss);
+  $("bossBar").hidden = !boss;
+  if (!boss) return;
+  $("bossName").textContent = boss.type.toUpperCase();
+  $("bossPhase").textContent = "Phase " + boss.brain.phaseOf(boss);
+  $("bossHp").style.transform = `scaleX(${boss.health.current / boss.health.max})`;
+}
 export function drawHud(game, dt) {
   const { wave, kos, player: P } = game,
     { player: playerStats, dash } = game.tuning;
@@ -73,6 +81,7 @@ export function drawHud(game, dt) {
   $("en").style.transform = `scaleX(${P.energy / playerStats.energyMax})`;
   $("en").classList.toggle("full", P.energy >= playerStats.energyMax);
   drawChips(game, P.energy >= playerStats.energyMax);
+  drawBoss(game);
   $("dashCd").style.height = clamp(P.dashCd / (dash.cooldown || 1), 0, 1) * 100 + "%";
   $("wave").textContent = game.lab ? "LAB" : "Wave " + Math.max(1, wave);
   $("score").textContent = kos + " KOs";

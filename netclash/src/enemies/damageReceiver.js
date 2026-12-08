@@ -27,6 +27,7 @@ export class EnemyDamageReceiver {
   }
 
   onDeath(enemy, game) {
+    enemy.brain.onDeath?.(enemy, game);
     game.emit("particles", enemy.pose, enemy.config.color, 18);
     game.removeEnemy(enemy);
     game.kos++;

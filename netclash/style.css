@@ -297,3 +297,48 @@ canvas {
   border-radius: 6px;
   background: rgba(8, 16, 40, 0.85);
 }
+
+#bossBar {
+  position: fixed;
+  left: calc((100% - var(--drawer, 0px)) / 2);
+  bottom: calc(30px + var(--sb));
+  transform: translateX(-50%);
+  width: min(30vw, 320px);
+  pointer-events: none;
+  font-size: 12px;
+  text-shadow: 0 1px 3px #000;
+}
+#bossBar[hidden] {
+  display: none;
+}
+#bossBar > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  letter-spacing: 1px;
+}
+#bossBar .bar i {
+  background: #ff8a3d;
+  transform-origin: left;
+}
+@media (orientation: landscape) {
+  /* The drawer leaves no room between the buttons, so move up under the chips. */
+  body.lab-open #bossBar {
+    left: calc(12px + var(--sl));
+    top: calc(90px + var(--st));
+    bottom: auto;
+    transform: none;
+    width: 200px;
+  }
+}
+@media (orientation: portrait) {
+  #bossBar {
+    left: 50%;
+    bottom: auto;
+    top: calc(96px + var(--st));
+    width: 60vw;
+  }
+  body.lab-open #bossBar {
+    top: auto;
+    bottom: calc(230px + var(--sb));
+  }
+}

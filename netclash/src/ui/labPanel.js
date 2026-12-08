@@ -15,7 +15,13 @@ import {
   resizeArena,
   applyTuning,
   resetDefaults,
+  fightBoss,
+  setBossPhase,
+  forceBossAttack,
+  repairGround,
+  BOSS,
 } from "../lab/actions.js";
+import { ATTACKS, ATTACK_NAMES } from "../enemies/behaviors/ballast.js";
 import { exportConfig, importConfig } from "../lab/configFile.js";
 import { registry } from "../enemies/registry.js";
 import { presets } from "../config/encounters.js";
@@ -107,7 +113,24 @@ export function createLabPanel(game, { onToggle, notify, openChips }) {
       for (const id of ids) added += spawnEnemies(game, id, count);
       if (added < ids.length * count) notify("ENEMY LIMIT");
     };
+    const regular = [...registry.keys()].filter((id) => !registry.get(id).boss);
     return [
+      title("Boss: " + name(BOSS)),
+      el(
+        "div",
+        { className: "grid" },
+        button("Fight " + name(BOSS), () => fightBoss(game)),
+        ...[1, 2, 3].map((n) => button("Phase " + n, () => setBossPhase(game, n))),
+        ...ATTACKS.map((id) =>
+          button(ATTACK_NAMES[id], () => forceBossAttack(game, id)),
+        ),
+        button("Repair ground", () => repairGround(game)),
+      ),
+      param(
+        enemyParams(BOSS, game.lab.tuning.enemies[BOSS]).find((p) =>
+          p.key.endsWith(".autoAttack"),
+        ),
+      ),
       title("Preset fights"),
       el(
         "div",
@@ -121,10 +144,8 @@ export function createLabPanel(game, { onToggle, notify, openChips }) {
       el(
         "div",
         { className: "grid" },
-        ...[...registry.keys()].map((id) =>
-          button(`+ ${name(id)}`, () => spawn([id])),
-        ),
-        button("+ One of each", () => spawn([...registry.keys()])),
+        ...regular.map((id) => button(`+ ${name(id)}`, () => spawn([id]))),
+        button("+ One of each", () => spawn(regular)),
       ),
       title("Encounter"),
       el(
