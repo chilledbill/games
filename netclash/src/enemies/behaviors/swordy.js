@@ -3,6 +3,7 @@ import { EnemyBrain } from "./EnemyBrain.js";
 import { rect, sector, circle } from "../../combat/geometry.js";
 import { strikePlayer } from "../../combat/attack.js";
 import { collide } from "../../world/arena.js";
+import { blocker } from "../../world/path.js";
 
 export class SwordyBrain extends EnemyBrain {
   restMode = "pursue";
@@ -51,7 +52,14 @@ export class SwordyBrain extends EnemyBrain {
         pose.a = to.angle;
         const trigger =
           config.triggerDiameters * game.player.collider.radius * 2;
-        if (to.distance <= trigger && this.remaining <= 0) {
+        // No dash through a pillar: walk round until the way is clear.
+        if (
+          to.distance <= trigger &&
+          this.remaining <= 0 &&
+          // Already at arm's length: swing, even if a pillar's edge is between.
+          (to.distance <= config.stopDistance ||
+            !blocker(pose, game.player.pose, enemy.collider.radius, game.arena))
+        ) {
           // The dash direction is fixed at launch.
           this.dashLeft = Math.max(0, to.distance - config.stopDistance);
           this.enter("dash", 0);

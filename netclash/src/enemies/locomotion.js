@@ -1,10 +1,20 @@
 import { defaultArena, collide } from "../world/arena.js";
+import { route } from "../world/path.js";
 export class EnemyLocomotion {
   vx = 0;
   vz = 0;
+  path = {}; // which side of a pillar this body is going round
+  // (dx, dz) leads to the goal; `dir` 1 approaches it, -1 backs away.
   steer(enemy, dx, dz, distance, dir, arena = defaultArena, speed) {
     const { pose, config } = enemy;
     speed ??= config.speed;
+    if (dir > 0) {
+      const goal = { x: pose.x + dx, z: pose.z + dz };
+      const way = route(pose, goal, enemy.collider.radius, arena, this.path);
+      this.vx = way.x * speed;
+      this.vz = way.z * speed;
+      return;
+    }
     this.vx = (dx / distance) * speed * dir;
     this.vz = (dz / distance) * speed * dir;
     for (const pillar of arena.pillars) {

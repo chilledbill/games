@@ -1161,17 +1161,19 @@ test("Classic Mettaur: sidestepping the wave avoids it", () => {
   assert.equal(hp(g), 100);
   assert.equal(e.type, "classicMettaur");
 });
-test("Classic Mettaur: does not attack through a pillar or out of sight", () => {
-  for (const [point, player, overrides] of [
-    [{ x: 5, z: 9 }, { x: 5, z: 1 }, {}],
-    [{ x: 0, z: 6 }, { x: 0, z: 0 }, { sightRange: 3 }],
-  ]) {
-    const [g, e] = duel("classicMettaur", point, overrides);
-    place(g, player.x, player.z);
-    for (let i = 0; i < 300; i++) e.update(g, DT);
-    assert.equal(e.brain.mode, "track");
-    assert.equal(g.shots.length, 0);
-  }
+test("Classic Mettaur: does not attack out of sight", () => {
+  const [g, e] = duel("classicMettaur", { x: 0, z: 6 }, { sightRange: 3 });
+  for (let i = 0; i < 300; i++) e.update(g, DT);
+  assert.equal(e.brain.mode, "track");
+  assert.equal(g.shots.length, 0);
+});
+test("Classic Mettaur: walks past a pillar before attacking", () => {
+  const [g, e] = duel("classicMettaur", { x: 5, z: 9 });
+  g.playerDamage = false;
+  place(g, 5, 1);
+  for (let i = 0; i < 600 && e.brain.mode !== "warning"; i++) g.tick(DT, idle);
+  assert.equal(e.brain.mode, "warning");
+  assert.ok(e.pose.z < 5, `still behind the pillar at z ${e.pose.z}`);
 });
 test("Classic Mettaur: only one of a group attacks at a time", () => {
   const g = lab();
@@ -1186,4 +1188,21 @@ test("Classic Mettaur: only one of a group attacks at a time", () => {
     attacks += busy;
   }
   assert.ok(attacks > 0);
+});
+
+test("Swordy walks round a pillar instead of sticking or dashing into it", () => {
+  for (const [player, start] of [
+    [{ x: 5, z: 2 }, { x: 5, z: 9 }], // dead centre behind the pillar
+    [{ x: 5, z: 2 }, { x: 5, z: 7 }],
+    [{ x: 2, z: 5 }, { x: 9, z: 5.5 }],
+    [{ x: -5, z: -3.5 }, { x: -5, z: -9 }],
+  ]) {
+    const [g, e] = duel("swordy", start);
+    g.playerDamage = false;
+    place(g, player.x, player.z);
+    for (let i = 0; i < 360 && e.brain.mode !== "raise"; i++) g.tick(DT, idle);
+    assert.equal(e.brain.mode, "raise", JSON.stringify(start));
+    const gap = Math.hypot(e.pose.x - player.x, e.pose.z - player.z);
+    assert.ok(gap < 2.2, `stopped ${gap} away`);
+  }
 });
