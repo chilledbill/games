@@ -1119,3 +1119,21 @@ test("reviving in the lab does not release a half-aimed throw", () => {
   run(g, 60);
   assert.deepEqual([g.chips.queue.length, g.shots.length], [1, 0]);
 });
+
+const { pressedButtons } = await import("../src/input/padLayout.js");
+test("8BitDo Ultimate 2C over Bluetooth: X and Y are moved to their standard slots", () => {
+  const pad = (id, mapping, pressed) => ({
+    id,
+    mapping,
+    buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === pressed })),
+  });
+  const slots = (g) => pressedButtons(g).flatMap((on, i) => (on ? [i] : []));
+  const bt = "8BitDo Ultimate 2C Wireless (Vendor: 2dc8 Product: 301b)";
+  assert.deepEqual(slots(pad(bt, "", 3)), [2]);
+  assert.deepEqual(slots(pad(bt, "", 4)), [3]);
+  assert.deepEqual(slots(pad(bt, "", 0)), [0]);
+  assert.deepEqual(slots(pad("8BitDo Ultimate 2C Wireless", "", 3)), [2]);
+  // the 2.4G receiver and other controllers are untouched
+  assert.deepEqual(slots(pad("8BitDo Ultimate 2C (Vendor: 2dc8 Product: 301c)", "", 3)), [3]);
+  assert.deepEqual(slots(pad("Xbox Wireless Controller", "standard", 3)), [3]);
+});

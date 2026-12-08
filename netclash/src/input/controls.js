@@ -1,5 +1,6 @@
 import { $ } from "../ui/dom.js";
 import { unlock } from "../audio/sound.js";
+import { isShiftedPad, pressedButtons } from "./padLayout.js";
 // Temporary: what each standard-mapping button does, for the on-screen readout.
 const PAD_USES = {
   0: "Attack", 1: "Dash", 2: "Blast", 3: "Burst", 4: "Wave", 5: "Dash",
@@ -10,7 +11,7 @@ const PAD_USES = {
 export function createControls(press, start, playing, ui) {
   const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 },
     keys = {},
-    pad = { x: 0, y: 0, prev: [], repeatAt: {} };
+    pad = { x: 0, y: 0, prev: [], rawPrev: [], repeatAt: {} };
   const R = 52;
   function homeStick() {
     const x =
@@ -139,7 +140,9 @@ export function createControls(press, start, playing, ui) {
   let readoutTimer = 0;
   function showButton(i, g) {
     const el = $("padReadout");
-    el.textContent = `Button ${i}: ${PAD_USES[i] || "unused"} · mapping: ${g.mapping || "non-standard"} · ${g.id || "unnamed controller"}`;
+    // Name what the button does after any remap for this controller.
+    const slot = isShiftedPad(g) ? ({ 2: -1, 3: 2, 4: 3 }[i] ?? i) : i;
+    el.textContent = `Button ${i}: ${PAD_USES[slot] || "unused"} · mapping: ${g.mapping || "non-standard"} · ${g.id || "unnamed controller"}`;
     el.hidden = false;
     clearTimeout(readoutTimer);
     readoutTimer = setTimeout(() => (el.hidden = true), 6000);
@@ -157,14 +160,17 @@ export function createControls(press, start, playing, ui) {
       // A controller dropping out mid-aim must not count as a release.
       if (pad.prev.length) ui.interrupted();
       pad.prev = [];
+      pad.rawPrev = [];
       return;
     }
     document.body.classList.add("pad");
-    const b = (i) => !!(g.buttons[i] && g.buttons[i].pressed),
+    const down = pressedButtons(g),
+      b = (i) => !!down[i],
       edge = (i) => b(i) && !pad.prev[i];
-    g.buttons.forEach((_, i) => {
-      if (edge(i)) showButton(i, g);
+    g.buttons.forEach((x, i) => {
+      if (x.pressed && !pad.rawPrev[i]) showButton(i, g);
     });
+    pad.rawPrev = g.buttons.map((x) => x.pressed);
     // D-pad presses repeat while held, for moving through long slider lists.
     const repeat = (i) => {
       const now = performance.now();
@@ -206,7 +212,7 @@ export function createControls(press, start, playing, ui) {
         pad.shot = b(2);
       }
     }
-    pad.prev = g.buttons.map((x) => x.pressed);
+    pad.prev = down;
   }
   // screen-space stick -> world direction for the isometric camera
   function input() {
