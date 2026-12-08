@@ -1,0 +1,64 @@
+name: Netclash player review
+on:
+  push:
+    branches: [netclash/player-restyle-check]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Combat regression tests
+        working-directory: netclash
+        run: node tools/combat.test.mjs
+      - name: Capture review screenshots
+        if: always()
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          mkdir -p /tmp/netclash-review
+          python3 -m http.server 3000 >/tmp/netclash-http.log 2>&1 &
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          const page = await browser.newPage({viewport:{width:832,height:384},deviceScaleFactor:2});
+          page.on('pageerror', error => console.error(error));
+          await page.goto('http://localhost:3000/netclash/');
+          await page.waitForFunction(() => window.THREE && document.querySelector('canvas'));
+          await page.locator('#go').click();
+          await page.waitForTimeout(200);
+          await page.screenshot({path:'/tmp/netclash-review/phone-idle.png'});
+          await page.keyboard.down('s');
+          await page.waitForTimeout(380);
+          await page.screenshot({path:'/tmp/netclash-review/phone-run.png'});
+          await page.keyboard.press('k');
+          await page.screenshot({path:'/tmp/netclash-review/phone-dash.png'});
+          await page.keyboard.up('s');
+          await page.evaluate(async () => {
+            const {drawPlayer} = await import('./src/rendering/playerView.js');
+            const {scene,camera,renderer,camOff} = await import('./src/rendering/scene.js');
+            window.reviewPose = (a, walk, dashT, moving) => {
+              drawPlayer({pose:{x:0,z:0,a},walk,dashT,inv:0,atk:null},moving);
+              camera.position.copy(camOff);
+              camera.lookAt(0,0.7,0);
+              camera.top=1.3; camera.bottom=-1.3; camera.left=-1.3*832/384; camera.right=1.3*832/384;
+              camera.updateProjectionMatrix();
+              renderer.render(scene,camera);
+            };
+          });
+          await page.evaluate(() => {
+            const frame = () => { window.reviewPose(Math.PI/4,0,0,false); requestAnimationFrame(frame); }; frame();
+          });
+          await page.waitForTimeout(100);
+          await page.screenshot({path:'/tmp/netclash-review/closeup.png'});
+          await browser.close();
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: netclash-player-screenshots
+          path: /tmp/netclash-review
