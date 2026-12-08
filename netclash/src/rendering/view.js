@@ -38,7 +38,7 @@ export function draw(game, dt, moving) {
       if (previous) dropEnemy(previous);
       enemies.set(e, makeEnemyView(e));
     }
-    drawEnemy(enemies.get(e), e, game.arena);
+    drawEnemy(enemies.get(e), e, game);
   }
   for (const [s, m] of shots)
     if (s.destroyed) {

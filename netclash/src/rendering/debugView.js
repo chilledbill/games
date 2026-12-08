@@ -1,6 +1,5 @@
 // Outlines of the exact shapes the simulation tests. Pooled to avoid per-frame allocation.
 import { T, scene } from "./scene.js";
-import { enemyArea } from "../combat/geometry.js";
 
 const POINTS = 66,
   pool = [];
@@ -46,6 +45,24 @@ function cone(pose, range, half, color, opacity) {
     ...arc(pose.x, pose.z, range, pose.a - half, pose.a + half, 48),
   ]);
 }
+function box(pose, area, color, opacity) {
+  const fx = Math.sin(pose.a),
+    fz = Math.cos(pose.a),
+    w = area.halfWidth;
+  line(
+    color,
+    opacity,
+    [
+      [0, -w],
+      [0, w],
+      [area.length, w],
+      [area.length, -w],
+    ].map(([along, side]) => [
+      pose.x + fx * along + fz * side,
+      pose.z + fz * along - fx * side,
+    ]),
+  );
+}
 function corridor(path, color, opacity) {
   const end = {
     x: path.x + Math.sin(path.a) * path.length,
@@ -64,7 +81,7 @@ export function drawDebug(game) {
     const p = game.player,
       { combo, sword } = game.tuning;
     ring(p.pose, p.collider.radius, "#8dff9e");
-    // Enemy attacks test the player's centre point, marked here.
+    // Centre point; instant attacks and cannon shells test the whole ring.
     ring(p.pose, 0.06, "#ffffff");
     const next = p.atk ? p.atk.c : combo[p.comboT > 0 ? p.combo % 3 : 0];
     cone(p.pose, next.range, next.arc, "#35e6ff", p.atk ? 1 : 0.45);
@@ -76,10 +93,17 @@ export function drawDebug(game) {
       cone(p.pose, blaster.range, blaster.assistAngle, "#8dff9e", 0.25);
     for (const e of game.enemies) {
       ring(e.pose, e.collider.radius, "#ffd24a");
-      const area = enemyArea(e, game.arena),
-        opacity = e.brain.mode === "windup" ? 1 : 0.35;
-      if (area.shape === "path") corridor(area, "#ff6b6b", opacity);
-      else cone(e.pose, area.range, area.arc, "#ff6b6b", opacity);
+      for (const { area, origin = e.pose, live } of e.brain.debugAreas(
+        e,
+        game,
+      )) {
+        const opacity = live ? 1 : 0.35;
+        if (area.shape === "path") corridor(area, "#ff6b6b", opacity);
+        else if (area.shape === "rect") box(origin, area, "#ff6b6b", opacity);
+        else if (area.shape === "circle")
+          ring(origin, area.range, "#ff9d6b", opacity);
+        else cone(origin, area.range, area.arc, "#ff6b6b", opacity);
+      }
     }
     for (const shot of game.shots)
       if (!shot.destroyed)

@@ -1,4 +1,4 @@
-import { contains, enemyArea } from "./geometry.js";
+import { contains, enemyArea, overlaps } from "./geometry.js";
 import { applyDamage } from "./damage.js";
 import { Projectile } from "./Projectile.js";
 
@@ -25,6 +25,14 @@ export function strikeArea(
       hit = applyDamage(game, target, source.pose, attack, gain) || hit;
   }
   return hit;
+}
+// Instant enemy attack: resolves once, against the player's body.
+export function strikePlayer(game, enemy, area, attack) {
+  const p = game.player;
+  return (
+    overlaps(area, enemy.pose, p.pose, p.collider.radius) &&
+    applyDamage(game, p, enemy.pose, attack)
+  );
 }
 export function release(game, enemy) {
   const area = enemyArea(enemy, game.arena),

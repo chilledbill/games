@@ -1,6 +1,8 @@
+// RETIRED: not playable. Kept for regression tests.
 import { createBehavior } from "../behaviors/shooter.js";
 export default {
   id: "shooter",
+  retired: true,
   createBehavior,
   config: {
     visual: "hover",

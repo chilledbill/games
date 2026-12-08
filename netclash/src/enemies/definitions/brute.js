@@ -1,6 +1,8 @@
+// RETIRED: not playable. Kept for regression tests.
 import { createBehavior } from "../behaviors/brute.js";
 export default {
   id: "brute",
+  retired: true,
   createBehavior,
   config: {
     visual: "walker",

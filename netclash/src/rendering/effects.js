@@ -124,6 +124,23 @@ export const effectsByName = {
     ghost.castShadow = false;
     addEffect(ghost, 0.18);
   },
+  rectFlash(p, area) {
+    const mesh = new T.Mesh(
+      new T.PlaneGeometry(area.halfWidth * 2, area.length),
+      flat(0xffffff, 0.8),
+    );
+    mesh.geometry.rotateX(-Math.PI / 2);
+    mesh.geometry.translate(0, 0, area.length / 2);
+    mesh.position.set(p.x, 0.12, p.z);
+    mesh.rotation.y = p.a;
+    addEffect(mesh, 0.2);
+  },
+  dashGhost(p, color) {
+    const ghost = box(0.55, 1.2, 0.35, flat(color, 0.3), p.x, 0.8, p.z);
+    ghost.rotation.y = p.a;
+    ghost.castShadow = false;
+    addEffect(ghost, 0.16);
+  },
   burst(p, range) {
     const ring = sector(1, Math.PI, 0xffd24a, 0.8, 0.75);
     ring.position.set(p.x, 0.5, p.z);

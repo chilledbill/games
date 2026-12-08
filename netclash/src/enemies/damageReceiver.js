@@ -1,6 +1,9 @@
 export class EnemyDamageReceiver {
-  accepts(enemy) {
-    return enemy.brain.mode !== "spawn";
+  accepts(enemy, game) {
+    if (enemy.brain.mode === "spawn") return false;
+    if (!enemy.brain.immune?.(enemy)) return true;
+    game.emit("number", enemy.pose, "GUARD", "#9fc4ff");
+    return false;
   }
 
   onHit(enemy, game, damage, charge, attack) {

@@ -4,10 +4,18 @@ import { Entity } from "../src/entities/Entity.js";
 import { Game } from "../src/core/Game.js";
 import { act } from "../src/player/controller.js";
 import { applyDamage } from "../src/combat/damage.js";
-import { contains, enemyArea } from "../src/combat/geometry.js";
+import {
+  contains,
+  enemyArea,
+  overlaps,
+} from "../src/combat/geometry.js";
 import { release } from "../src/combat/attack.js";
-import { registry, configureEnemy } from "../src/enemies/registry.js";
-import { encounter } from "../src/config/encounters.js";
+import {
+  registry,
+  configureEnemy,
+  retired,
+} from "../src/enemies/registry.js";
+import { encounter, presets } from "../src/config/encounters.js";
 import { collide } from "../src/world/arena.js";
 import { advance } from "../src/core/advance.js";
 import {
@@ -20,9 +28,14 @@ import {
   applyTuning,
   resetDefaults,
   summonWave,
+  loadPreset,
 } from "../src/lab/actions.js";
 import { allParams } from "../src/lab/params.js";
 import { exportConfig, importConfig } from "../src/lab/configFile.js";
+
+// The generic Chaser, Shooter and Brute are RETIRED. They are registered here
+// only so the shared-system regressions written against them keep running.
+for (const def of retired) registry.set(def.id, def);
 
 const idle = { x: 0, z: 0, len: 0 };
 function arena() {
@@ -240,17 +253,16 @@ test("arena collisions and wave composition retain prototype dimensions and coun
   frames(g, 1);
   assert.deepEqual(
     g.enemies.map((e) => e.type),
-    Array(3).fill("chaser"),
+    ["mettaur"],
   );
-  assert.deepEqual(encounter(3).groups, [
-    ["chaser", 3],
-    ["shooter", 1],
-    ["brute", 1],
+  assert.deepEqual(encounter(4).groups, [
+    ["mettaur", 1],
+    ["canodumb", 1],
   ]);
-  assert.deepEqual(encounter(12).groups, [
-    ["chaser", 5],
-    ["shooter", 4],
-    ["brute", 2],
+  assert.deepEqual(encounter(7).groups, [
+    ["mettaur", 1],
+    ["canodumb", 1],
+    ["swordy", 1],
   ]);
 });
 
@@ -492,12 +504,362 @@ test("shots stop on the first enemy; friendly fire is opt-in", () => {
 test("summoned waves stack in order, and Clear starts over", () => {
   const g = lab();
   summonWave(g);
-  assert.equal(g.enemies.length, 3);
+  assert.equal(g.enemies.length, 1);
   summonWave(g);
-  assert.equal(g.enemies.length, 8);
+  assert.deepEqual(
+    g.enemies.map((e) => e.type),
+    ["mettaur", "canodumb"],
+  );
   clearEncounter(g);
   summonWave(g);
-  assert.equal(g.enemies.length, 3);
+  assert.equal(g.enemies.length, 1);
   for (let i = 0; i < 12; i++) summonWave(g);
   assert.equal(g.enemies.length, MAX_ENEMIES);
+});
+
+// First roster: Mettaur, Canodumb, Swordy
+const DT = 1 / 60;
+const D = 0.8; // player collision diameter
+function duel(id, point = { x: 0, z: 6 }, overrides = {}) {
+  const g = lab(),
+    e = g.spawn(id, overrides, point);
+  e.brain.rest(e);
+  return [g, e];
+}
+// Advance only this enemy until it reaches a state.
+function until(g, e, mode, limit = 900) {
+  for (let i = 0; i < limit; i++) {
+    if (e.brain.mode === mode) return i;
+    e.update(g, DT);
+  }
+  assert.fail(`${e.type} never reached ${mode}, stuck in ${e.brain.mode}`);
+}
+const place = (g, x, z) => Object.assign(g.player.pose, { x, z });
+const hp = (g) => g.player.health.current;
+
+test("Mettaur: helmet immunity, exposed states and the cycle", () => {
+  const [g, e] = duel("mettaur"),
+    hit = () => applyDamage(g, e, g.player.pose, { damage: 5 });
+  assert.equal(e.brain.mode, "helmeted");
+  assert.equal(hit(), false);
+  assert.equal(e.health.current, 40);
+  for (const mode of ["warning", "recover", "hide"]) {
+    until(g, e, mode);
+    assert.equal(hit(), true, mode);
+  }
+  until(g, e, "helmeted");
+  assert.equal(hit(), false);
+  assert.equal(e.health.current, 25);
+});
+test("Mettaur: sword does nothing and shots stop on the helmet", () => {
+  const [g, e] = duel("mettaur", { x: 0, z: 1.2 }, { attack: { cooldown: 60 } });
+  e.brain.rest(e);
+  frames(g, 40, true);
+  assert.equal(e.health.current, 40);
+  e.pose.z = 4;
+  g.player.pose.z = 0;
+  g.player.pose.a = 0;
+  g.player.atk = null;
+  frames(g, 40);
+  fire(g, 1);
+  fire(g, 20, false);
+  assert.deepEqual([e.health.current, g.shots.length], [40, 0]);
+});
+test("Mettaur: one instant hit, with exact rectangle edges and locked aim", () => {
+  // Half-width is one player diameter; the body radius is added at the edge.
+  for (const [x, z, inside] of [
+    [0, 0, true],
+    [D + 0.39, 0, true],
+    [D + 0.41, 0, false],
+    [0, -11.9, true],
+    [0.9, 6.2, true],
+    [0.9, 6.5, false],
+  ]) {
+    const [g, e] = duel("mettaur");
+    until(g, e, "warning");
+    const locked = e.pose.a;
+    place(g, x, z);
+    until(g, e, "recover");
+    assert.equal(e.pose.a, locked);
+    assert.equal(hp(g), inside ? 90 : 100, `${x},${z}`);
+    assert.equal(g.shots.length, 0);
+    g.player.inv = 0;
+    for (let i = 0; i < 30; i++) e.update(g, DT);
+    assert.equal(hp(g), inside ? 90 : 100, "only once");
+  }
+});
+test("Mettaur: faster variants through overrides", () => {
+  const [g, e] = duel("mettaur", undefined, {
+    attack: { windup: 0.35, recovery: 0.4 },
+  });
+  until(g, e, "warning");
+  assert.equal(e.brain.remaining, 0.35);
+  assert.equal(e.config.attack.damage, 10);
+  assert.ok(until(g, e, "recover") <= 22);
+  assert.equal(e.brain.remaining, 0.4);
+});
+test("Canodumb: the cursor accelerates and never jumps", () => {
+  const [g, e] = duel("canodumb", { x: 0, z: 10 });
+  place(g, 0, -10);
+  until(g, e, "tracking");
+  let previous = { ...e.brain.cursor };
+  assert.deepEqual([previous.x, previous.z], [0, 10]);
+  const steps = [];
+  for (let i = 0; i < 60; i++) {
+    e.update(g, DT);
+    const c = e.brain.cursor;
+    steps.push(Math.hypot(c.x - previous.x, c.z - previous.z));
+    assert.ok(steps.at(-1) <= 8 * DT + 1e-9);
+    previous = { ...c };
+  }
+  assert.ok(steps[0] < steps[20] && steps[20] < steps[50]);
+  assert.deepEqual([e.pose.x, e.pose.z], [0, 10]);
+});
+test("Canodumb: contact locks direction, then fires after the delay", () => {
+  const [g, e] = duel("canodumb");
+  until(g, e, "locked");
+  assert.equal(e.brain.remaining, 0.3);
+  assert.equal(g.shots.length, 0);
+  const locked = e.pose.a;
+  place(g, 3, 0);
+  const waited = until(g, e, "recover");
+  assert.ok(waited >= 17 && waited <= 19);
+  assert.equal(e.pose.a, locked);
+  assert.equal(g.shots.length, 1);
+  assert.equal(g.shots[0].pose.a, locked);
+  assert.equal(e.brain.cursor, null);
+  for (let i = 0; i < 60; i++) g.shots[0]?.update(g, DT);
+  assert.equal(hp(g), 100, "stepping aside escapes");
+  const [h, other] = duel("canodumb");
+  until(h, other, "locked");
+  until(h, other, "recover");
+  for (let i = 0; i < 60; i++) h.shots[0].update(h, DT);
+  assert.equal(hp(h), 80);
+});
+test("Canodumb: expiry cancels, and death cancels the pending shot", () => {
+  const [g, e] = duel("canodumb", { x: 0, z: 10 }, { cursor: { maxSpeed: 1 } });
+  place(g, 0, -10);
+  until(g, e, "tracking");
+  const ticks = until(g, e, "recover");
+  assert.ok(ticks >= 149 && ticks <= 152, "2.5 s lifetime");
+  assert.deepEqual([e.brain.cursor, g.shots.length], [null, 0]);
+  until(g, e, "deploy");
+  for (const mode of ["tracking", "locked"]) {
+    const [h, target] = duel("canodumb");
+    until(h, target, mode);
+    assert.equal(applyDamage(h, target, h.player.pose, { damage: 999 }), true);
+    assert.equal(target.brain.cursor, null);
+    frames(h, 120);
+    assert.deepEqual([h.enemies.length, h.shots.length, hp(h)], [0, 0, 100]);
+  }
+});
+test("Swordy: outruns, dashes without damage and stops short", () => {
+  const [g, e] = duel("swordy", { x: 0, z: -6 });
+  place(g, 0, -1);
+  g.arena = { halfX: 200, halfZ: 200, pillars: [] };
+  const away = { x: 0, z: 1, len: 1 };
+  let ticks = 0;
+  while (e.brain.mode !== "dash") {
+    g.tick(DT, away, false);
+    assert.ok(++ticks < 300, "a runner is caught");
+  }
+  assert.ok(g.player.pose.z - e.pose.z <= 5 * D + 1e-9);
+  const start = e.pose.z;
+  g.tick(DT, away, false);
+  assert.ok(Math.abs(e.pose.z - start - 3 * 5.6 * DT) < 1e-9);
+  while (e.brain.mode === "dash") g.tick(DT, away, false);
+  assert.equal(hp(g), 100);
+  assert.ok(g.player.pose.z - e.pose.z >= 1.2 - 1e-9);
+  const [h, other] = duel("swordy", { x: 0, z: 10 });
+  place(h, 0, 0);
+  other.update(h, 0.1);
+  assert.ok(Math.abs(10 - other.pose.z - 1.2 * 5.6 * 0.1) < 1e-9);
+});
+function swing(x, z) {
+  const [g, e] = duel("swordy", { x: 0, z: 0 }, { stopDistance: 2 });
+  place(g, x, z);
+  e.brain.remaining = 0;
+  e.update(g, DT);
+  assert.equal(e.brain.mode, "dash");
+  e.update(g, DT);
+  return [g, e];
+}
+test("Swordy: LongSword or WideSword by world X/Z, ties go wide", () => {
+  for (const [x, z, choice] of [
+    [0.2, 1.5, "long"],
+    [-0.2, -1.5, "long"],
+    [1.5, 0.2, "wide"],
+    [-1.5, -0.2, "wide"],
+    [1.1, 1.1, "wide"],
+    [-1.1, 1.1, "wide"],
+  ]) {
+    const [, e] = swing(x, z);
+    assert.equal(e.brain.mode, "raise");
+    assert.equal(e.brain.choice, choice, `${x},${z}`);
+  }
+});
+test("Swordy: aim follows while raising, then locks; both strikes escapable", () => {
+  for (const [x, z, escape, choice] of [
+    [0, 1.5, [1.5, 1.5], "long"],
+    [1.5, 0, [3.2, 0], "wide"],
+  ]) {
+    const [g, e] = swing(x, z);
+    until(g, e, "commit");
+    assert.equal(e.brain.remaining, 0.45);
+    const locked = e.pose.a;
+    place(g, ...escape);
+    until(g, e, "recover");
+    assert.deepEqual([e.pose.a, e.brain.choice], [locked, choice]);
+    assert.equal(hp(g), 100);
+    const [h, other] = swing(x, z);
+    until(h, other, "recover");
+    assert.equal(hp(h), 85);
+  }
+});
+test("Swordy: the committed area cannot be knocked or shoved away", () => {
+  const [g, e] = swing(0, 1.5);
+  until(g, e, "commit");
+  applyDamage(g, e, g.player.pose, { damage: 1, knockback: 11 });
+  place(g, e.pose.x, e.pose.z + 0.2);
+  const { x, z } = e.pose;
+  e.update(g, DT);
+  assert.deepEqual([e.pose.x, e.pose.z], [x, z]);
+});
+test("warning shapes and damage agree at every sampled point", () => {
+  const cases = [
+    () => {
+      const [g, e] = duel("mettaur", { x: 1, z: 3 });
+      until(g, e, "warning");
+      return [g, e];
+    },
+    ...[
+      [0.3, 1.5],
+      [1.5, 0.3],
+    ].map((at) => () => {
+      const [g, e] = swing(...at);
+      until(g, e, "commit");
+      return [g, e];
+    }),
+  ];
+  for (const make of cases) {
+    let hits = 0,
+      misses = 0;
+    for (let x = -5; x <= 5; x += 0.7)
+      for (let z = -5; z <= 7; z += 0.7) {
+        const [g, e] = make();
+        // The player is pushed out of an enemy's body, so skip those points.
+        if (Math.hypot(x - e.pose.x, z - e.pose.z) < 0.9) continue;
+        const area = e.brain.telegraph(e, g).area;
+        place(g, x, z);
+        const warned = overlaps(area, e.pose, g.player.pose, 0.4);
+        until(g, e, "recover");
+        assert.equal(hp(g) < 100, warned, `${e.type} ${area.shape} ${x},${z}`);
+        warned ? hits++ : misses++;
+      }
+    assert.ok(hits > 5 && misses > 5);
+  }
+  for (const [offset, inside] of [
+    [0.74, true],
+    [0.76, false],
+  ]) {
+    const [g, e] = duel("canodumb");
+    until(g, e, "locked");
+    place(g, offset, 2);
+    until(g, e, "recover");
+    for (let i = 0; i < 60; i++) g.shots[0]?.update(g, DT);
+    assert.equal(hp(g) < 100, inside, "shot radius + body radius");
+  }
+});
+test("roster instances are independent and retune live", () => {
+  const g = lab(),
+    a = g.spawn("swordy"),
+    b = g.spawn("swordy");
+  a.config.longSword.length = 99;
+  assert.equal(b.config.longSword.length, 6);
+  assert.equal(g.tuning.enemies.swordy.longSword.length, 6);
+  const m = g.spawn("mettaur"),
+    n = g.spawn("mettaur");
+  m.brain.enter("warning", 0.35);
+  assert.notEqual(m.brain, n.brain);
+  assert.equal(n.brain.mode, "spawn");
+  const set = (key, value) =>
+    allParams(g.lab.tuning)
+      .find((p) => p.key === key)
+      .set(g.lab.tuning, value);
+  set("enemies.mettaur.warning", 1.4);
+  set("enemies.mettaur.width", 4);
+  set("enemies.mettaur.immuneWarning", true);
+  set("enemies.swordy.wideAngle", 90);
+  applyTuning(g);
+  assert.equal(m.brain.remaining, 0.7);
+  assert.equal(m.brain.telegraph(m, g).area.halfWidth, 1.6);
+  assert.equal(m.brain.immune(m), true);
+  assert.ok(Math.abs(a.config.wideSword.arc - Math.PI / 4) < 1e-9);
+  const json = exportConfig(g.lab);
+  resetDefaults(g);
+  assert.equal(g.tuning.enemies.mettaur.immunity.warning, false);
+  importConfig(g, json);
+  assert.equal(g.tuning.enemies.mettaur.immunity.warning, true);
+});
+test("every preset is repeatable", () => {
+  assert.equal(presets.length, 10);
+  const g = lab(),
+    snapshot = () => g.enemies.map((e) => [e.type, e.pose.x, e.pose.z]);
+  presets.forEach((preset, i) => {
+    loadPreset(g, i);
+    assert.deepEqual(
+      g.enemies.map((e) => e.type),
+      preset.enemies.map(([id]) => id),
+    );
+    const first = snapshot();
+    frames(g, 200);
+    resetEncounter(g);
+    assert.deepEqual(snapshot(), first);
+  });
+});
+test("retired enemies are absent from every playable spawn path", () => {
+  const ids = retired.map((d) => d.id);
+  for (const id of ids) registry.delete(id);
+  try {
+    const roster = ["mettaur", "canodumb", "swordy"];
+    assert.deepEqual([...registry.keys()], roster);
+    const g = lab();
+    for (const id of ids) {
+      assert.throws(() => g.spawn(id));
+      assert.equal(g.tuning.enemies[id], undefined);
+    }
+    for (let wave = 1; wave <= 60; wave++)
+      for (const [id] of encounter(wave).groups) assert.ok(roster.includes(id));
+    for (const { enemies } of presets)
+      for (const [id] of enemies) assert.ok(roster.includes(id));
+    for (let i = 0; i < 12; i++) summonWave(g);
+    assert.ok(g.enemies.every((e) => roster.includes(e.type)));
+    const survival = new Game();
+    survival.reset("survival");
+    survival.playerDamage = false;
+    for (let wave = 1; wave <= 12; wave++) {
+      survival.waveDelay = 0;
+      frames(survival, 1);
+      assert.equal(survival.wave, wave);
+      assert.ok(survival.enemies.every((e) => roster.includes(e.type)));
+      for (const e of [...survival.enemies]) survival.removeEnemy(e);
+    }
+  } finally {
+    for (const def of retired) registry.set(def.id, def);
+  }
+});
+test("stationary enemies spawn on screen and never stacked", () => {
+  for (let run = 0; run < 40; run++) {
+    const g = lab();
+    for (const id of ["mettaur", "canodumb", "mettaur", "canodumb"]) {
+      const e = g.spawn(id),
+        d = Math.hypot(e.pose.x, e.pose.z);
+      assert.ok(d >= 6 && d <= 7.5, `${id} at ${d}`);
+      for (const other of g.enemies.slice(0, -1))
+        assert.ok(
+          Math.hypot(e.pose.x - other.pose.x, e.pose.z - other.pose.z) >
+            e.collider.radius + other.collider.radius,
+        );
+    }
+  }
 });

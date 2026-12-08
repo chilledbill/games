@@ -1,3 +1,4 @@
+import { registry } from "../enemies/registry.js";
 // One table drives the sliders, JSON export, import validation and clamping.
 // Values are in the units shown on screen; get/set convert to simulation units.
 const DEG = 180 / Math.PI;
@@ -113,7 +114,26 @@ export const playerGroups = [
   },
 ];
 
+// Builds a slider or toggle from a definition's own parameter list.
+function fromSpec(id, s) {
+  const path = s.path.split("."),
+    field = path.pop(),
+    target = (t) => path.reduce((o, part) => o[part], t.enemies[id]),
+    key = `enemies.${id}.${s.name}`;
+  if (s.type === "toggle") return toggle(key, s.label, target, field);
+  if (s.type === "angle") return angle(key, s.label, s.min, target, field);
+  if (s.type === "resistance")
+    return {
+      ...plain(key, s.label, s.min, s.max, s.step, target, field),
+      get: (t) => 1 - target(t)[field],
+      set: (t, v) => (target(t)[field] = 1 - v),
+    };
+  return plain(key, s.label, s.min, s.max, s.step, target, field);
+}
 export function enemyParams(id, config) {
+  const own = registry.get(id)?.params;
+  if (own) return own.map((s) => fromSpec(id, s));
+  // Generic list, used only by the retired enemies' tests.
   const body = (t) => t.enemies[id],
     attack = (t) => t.enemies[id].attack,
     key = (name) => `enemies.${id}.${name}`;

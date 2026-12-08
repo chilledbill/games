@@ -1,6 +1,6 @@
 import { createPlayer, updatePlayer } from "../player/controller.js";
 import { createEnemy } from "../enemies/registry.js";
-import { encounter } from "../config/encounters.js";
+import { encounter, stagger } from "../config/encounters.js";
 import { createTuning } from "../config/tuning.js";
 import { createArena, defaultArena } from "../world/arena.js";
 import { createLabState } from "../lab/settings.js";
@@ -43,6 +43,7 @@ export class Game {
       point,
       this.arena,
       this.tuning.enemies[id],
+      this.enemies,
     );
     this.enemies.push(e);
     return e;
@@ -72,8 +73,10 @@ export class Game {
       this.waveDelay -= dt;
       if (this.waveDelay <= 0) {
         const { title, groups } = encounter(++this.wave);
+        let order = 0;
         for (const [id, count] of groups)
-          for (let i = 0; i < count; i++) this.spawn(id);
+          for (let i = 0; i < count; i++)
+            this.spawn(id).brain.delay = order++ * stagger;
         this.emit("banner", title);
         this.waveDelay = 1.4;
       }

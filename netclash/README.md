@@ -1,6 +1,6 @@
 # Netclash
 
-An isometric combat prototype with a three-hit sword combo, a dodge with a perfect-dash window, and a charged area burst. Every third wave includes a brute.
+An isometric combat prototype with a three-hit sword combo, a dodge with a perfect-dash window, and a charged area burst. The enemy roster is Mettaur, Canodumb and Swordy; the earlier generic enemies are retired.
 
 ## Play locally
 
@@ -22,12 +22,12 @@ With the lab panel open, the D-pad moves between controls and changes values, an
 
 ## Combat lab
 
-Choose Combat Lab on the main menu. It has no waves: spawn enemies yourself, adjust player and enemy values, and compare against Survival, which always uses the default values. Lab settings last until the page reloads, so export them to keep them.
+Choose Combat Lab on the main menu. It has no automatic waves: load one of the ten preset fights or spawn enemies yourself, adjust player and enemy values, and compare against Survival, which always uses the default values. Lab settings last until the page reloads, so export them to keep them.
 
 ## Develop and verify
 
 Start with [the architecture guide](AGENTS.md) to add enemies, tune an instance, or implement an ability. For simulation regressions, run `node tools/combat.test.mjs` from this directory using Node 22.7+ or Node 24. The checks use Node's built-in test runner. The browser game requires no installation or build step.
 
-For a browser smoke test, start a wave, hold Attack through the combo, cross the arena with the stick or keyboard, and dash through an incoming strike. Check the perfect-dash text and energy gain, spend a full bar on Burst, then retry after defeat. Exercise a shooter and brute in addition to the initial chaser wave.
+For a browser smoke test, start a wave, hold Attack through the combo, cross the arena with the stick or keyboard, and dash through an incoming strike. Check the perfect-dash text and energy gain, spend a full bar on Burst, then retry after defeat. In the Combat Lab, load each preset fight and check that every red warning matches where damage lands.
 
 The pre-refactor prototype is recoverable from commit `5a4c5d9847d74e6c664a5ec4f3d2a9328261f377`. From the repository root, `git show 5a4c5d9:netclash/index.html > /tmp/netclash-original.html` extracts its single playable file.

@@ -3,19 +3,26 @@ import { EnemyDamageReceiver } from "./damageReceiver.js";
 import chaser from "./definitions/chaser.js";
 import shooter from "./definitions/shooter.js";
 import brute from "./definitions/brute.js";
+import mettaur from "./definitions/mettaur.js";
+import canodumb from "./definitions/canodumb.js";
+import swordy from "./definitions/swordy.js";
 import { Entity } from "../entities/Entity.js";
 import { Transform, attachBody } from "../components/body.js";
 import { spawnPoint } from "../world/arena.js";
+// Only entries here can be spawned.
 export const registry = new Map(
-  [chaser, shooter, brute].map((def) => [def.id, def]),
+  [mettaur, canodumb, swordy].map((def) => [def.id, def]),
 );
-function mergedConfig(base, changes) {
-  return {
-    ...base,
-    ...changes,
-    attack: { ...base.attack, ...changes.attack },
-    warning: { ...base.warning, ...changes.warning },
-  };
+// RETIRED generic enemies. Kept for their regression tests, never registered.
+export const retired = [chaser, shooter, brute];
+
+// Copies every nested group, so instances never share editable data.
+function mergedConfig(base, changes = {}) {
+  const out = { ...base, ...changes };
+  for (const [key, value] of Object.entries(base))
+    if (value && typeof value === "object")
+      out[key] = mergedConfig(value, changes[key]);
+  return out;
 }
 
 // Use the same plain-data override format for a variant and a live tuning session.
@@ -26,7 +33,10 @@ export function configureEnemy(enemy, changes) {
     enemy.health.max = config.hp;
     enemy.health.current = config.hp * fraction;
   }
-  if (enemy.brain.mode === "windup" && enemy.config.attack.windup > 0) {
+  if (
+    ["windup", "warning"].includes(enemy.brain.mode) &&
+    enemy.config.attack.windup > 0
+  ) {
     enemy.brain.remaining *= config.attack.windup / enemy.config.attack.windup;
   }
   enemy.collider.radius = config.radius;
@@ -41,11 +51,14 @@ export function createEnemy(
   point,
   arena,
   base,
+  others,
 ) {
   const def = registry.get(id);
   if (!def) throw new Error("Unknown enemy: " + id);
   const config = mergedConfig(base ?? def.config, overrides);
-  const pos = point ?? spawnPoint(playerPose, config.radius, arena);
+  const pos =
+    point ??
+    spawnPoint(playerPose, config.radius, arena, config.spawnRange, others);
   const enemy = new Entity();
   enemy.type = id;
   enemy.config = config;

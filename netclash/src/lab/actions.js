@@ -1,15 +1,17 @@
 import { collide, createArena } from "../world/arena.js";
 import { configureEnemy } from "../enemies/registry.js";
 import { createTuning } from "../config/tuning.js";
-import { encounter } from "../config/encounters.js";
+import { encounter, presets, stagger } from "../config/encounters.js";
 
 export const MAX_ENEMIES = 20;
 
-export function spawnEnemies(game, id, count = 1) {
+export function spawnEnemies(game, id, count = 1, order = 0) {
   let added = 0;
   while (added < count && game.enemies.length < MAX_ENEMIES) {
-    const e = game.spawn(id);
-    game.lab.roster.push({ id, x: e.pose.x, z: e.pose.z });
+    const e = game.spawn(id),
+      delay = (order + added) * stagger;
+    e.brain.delay = delay;
+    game.lab.roster.push({ id, x: e.pose.x, z: e.pose.z, delay });
     added++;
   }
   return added;
@@ -28,14 +30,28 @@ export function summonWave(game) {
     return;
   }
   const { title, groups } = encounter(++game.lab.wave);
-  for (const [id, count] of groups) spawnEnemies(game, id, count);
+  let order = 0;
+  for (const [id, count] of groups)
+    order += spawnEnemies(game, id, count, order);
   game.emit("banner", title);
+}
+// Replaces the current fight with a fixed, repeatable one.
+export function loadPreset(game, index) {
+  game.lab.roster = presets[index].enemies.map(([id, [x, z]], i) => ({
+    id,
+    x,
+    z,
+    delay: i * stagger,
+  }));
+  game.lab.wave = 0;
+  resetEncounter(game);
 }
 // Fresh player; the same enemies return to the same starting points.
 export function resetEncounter(game) {
   game.reset("lab");
-  for (const { id, x, z } of game.lab.roster) {
+  for (const { id, x, z, delay = 0 } of game.lab.roster) {
     const enemy = game.spawn(id, {}, { x, z });
+    enemy.brain.delay = delay;
     collide(enemy.pose, enemy.collider.radius, game.arena);
   }
 }

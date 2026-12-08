@@ -1,6 +1,8 @@
+// RETIRED: not playable. Kept for regression tests.
 import { createBehavior } from "../behaviors/chaser.js";
 export default {
   id: "chaser",
+  retired: true,
   createBehavior,
   config: {
     visual: "walker",

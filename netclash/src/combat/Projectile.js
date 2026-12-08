@@ -37,7 +37,8 @@ class Flight {
 
     // Enemy shots test the player's centre; other targets add their body radius.
     const targets = [];
-    if (shot.faction === "enemy" && touches(game.player, 0))
+    const body = attack.bodyHit ? game.player.collider.radius : 0;
+    if (shot.faction === "enemy" && touches(game.player, body))
       targets.push(game.player);
     // Player shots, or enemy shots with friendly fire, can strike enemies.
     if (shot.faction === "player" || game.tuning.rules.friendlyFire)
@@ -50,7 +51,9 @@ class Flight {
     for (const target of targets.sort((a, b) => along(a) - along(b))) {
       const hit = applyDamage(game, target, origin, attack);
       // A dashing player lets the shot pass through.
-      if (target === game.player ? target.dashT <= 0 : hit) {
+      // A guard (helmet) stops the shot without taking damage.
+      const stopped = hit || target.brain?.immune?.(target);
+      if (target === game.player ? target.dashT <= 0 : stopped) {
         shot.destroy();
         break;
       }

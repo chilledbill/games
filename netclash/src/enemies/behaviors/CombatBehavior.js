@@ -1,8 +1,30 @@
+import { enemyArea } from "../../combat/geometry.js";
 import { release } from "../../combat/attack.js";
 
 export class CombatBehavior {
   mode = "spawn";
   remaining = 0;
+  telegraph(enemy, game) {
+    const { attack, warning } = enemy.config;
+    if (
+      this.mode !== "windup" ||
+      attack.windup <= 0 ||
+      this.remaining > (warning.duration ?? attack.windup)
+    )
+      return null;
+    return {
+      area: enemyArea(enemy, game.arena),
+      fill: 1 - this.remaining / attack.windup,
+    };
+  }
+  debugAreas(enemy, game) {
+    return [
+      {
+        area: enemyArea(enemy, game.arena),
+        live: this.mode === "windup",
+      },
+    ];
+  }
   init(enemy) {
     this.remaining = enemy.config.spawnTime;
   }

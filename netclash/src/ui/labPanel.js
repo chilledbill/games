@@ -7,6 +7,7 @@ import {
 } from "../lab/params.js";
 import {
   spawnEnemies,
+  loadPreset,
   clearEncounter,
   resetEncounter,
   restoreHealth,
@@ -16,6 +17,7 @@ import {
 } from "../lab/actions.js";
 import { exportConfig, importConfig } from "../lab/configFile.js";
 import { registry } from "../enemies/registry.js";
+import { presets } from "../config/encounters.js";
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -102,6 +104,14 @@ export function createLabPanel(game, { onToggle, notify }) {
       if (added < ids.length * count) notify("ENEMY LIMIT");
     };
     return [
+      title("Preset fights"),
+      el(
+        "div",
+        { className: "grid" },
+        ...presets.map((preset, i) =>
+          button(`${i + 1}. ${preset.name}`, () => loadPreset(game, i)),
+        ),
+      ),
       title("Spawn"),
       counts,
       el(

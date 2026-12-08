@@ -12,7 +12,14 @@ export function createArena(width = 24, depth = 24) {
   return { halfX, halfZ, pillars };
 }
 export const defaultArena = createArena();
-export function spawnPoint(P, r, arena = defaultArena) {
+// `far` keeps stationary enemies on screen; `others` stops them stacking.
+export function spawnPoint(
+  P,
+  r,
+  arena = defaultArena,
+  far = Infinity,
+  others = [],
+) {
   const { halfX, halfZ, pillars } = arena;
   const clear = Math.min(6, 0.7 * Math.min(halfX, halfZ));
   let x,
@@ -23,9 +30,13 @@ export function spawnPoint(P, r, arena = defaultArena) {
     z = rand(-halfZ + 1.5, halfZ - 1.5);
     tries++;
   } while (
-    tries < 40 &&
+    tries < 300 &&
     (Math.hypot(x - P.x, z - P.z) < clear ||
-      pillars.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + r + 0.2))
+      Math.hypot(x - P.x, z - P.z) > Math.max(far, clear + 1) ||
+      pillars.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + r + 0.2) ||
+      others.some(
+        (o) => Math.hypot(x - o.pose.x, z - o.pose.z) < o.collider.radius + r + 0.5,
+      ))
   );
   return { x, z };
 }

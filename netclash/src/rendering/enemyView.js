@@ -2,6 +2,10 @@ import { T, scene, camera, mat, flat, box } from "./scene.js";
 import { clamp } from "../core/math.js";
 import { syncWarning, clearWarning } from "./telegraph.js";
 import { drop } from "./effects.js";
+import * as mettaur from "./models/mettaur.js";
+import * as cannon from "./models/cannon.js";
+import * as swordy from "./models/swordy.js";
+const models = { mettaur, cannon, swordy };
 export function makeEnemyView(enemy) {
   const d = enemy.config,
     { x, z } = enemy.pose;
@@ -11,13 +15,16 @@ export function makeEnemyView(enemy) {
   const inner = new T.Group();
   inner.scale.setScalar(s);
   g.add(inner);
-  if (d.visual === "hover") {
+  const model = models[d.visual];
+  const parts = model?.build(inner, m);
+  // "hover" and the walker below belong to the retired enemies.
+  if (!model && d.visual === "hover") {
     const core = new T.Mesh(new T.OctahedronGeometry(0.5), m);
     core.position.y = 0.95;
     core.castShadow = true;
     inner.add(core);
     inner.add(box(0.18, 0.18, 0.5, mat(0x200c20), 0, 0.95, 0.45));
-  } else {
+  } else if (!model) {
     inner.add(
       box(0.7, 0.7, 0.6, m, 0, 0.55, 0),
       box(0.45, 0.35, 0.4, m, 0, 1.08, 0),
@@ -49,6 +56,8 @@ export function makeEnemyView(enemy) {
   inner.visible = false;
   bar.visible = false;
   return {
+    model,
+    parts,
     g,
     inner,
     bar,
@@ -60,7 +69,7 @@ export function makeEnemyView(enemy) {
     radius: enemy.collider.radius,
   };
 }
-export function drawEnemy(v, e, arena) {
+export function drawEnemy(v, e, game) {
   const { pose, brain, config } = e;
   v.inner.visible = v.bar.visible = brain.mode !== "spawn";
   v.marker.visible = !v.inner.visible;
@@ -72,10 +81,12 @@ export function drawEnemy(v, e, arena) {
   v.m.emissiveIntensity = e.flash > 0 ? 0.9 : 0.2;
   v.fill.scale.x = clamp(e.health.current / e.health.max, 0.001, 1);
   v.bar.quaternion.copy(camera.quaternion);
-  syncWarning(v, e, arena);
+  v.model?.animate(v.parts, e);
+  syncWarning(v, e, game);
 }
 export function dropEnemy(v) {
   clearWarning(v);
+  v.model?.dispose?.(v.parts);
   drop(v.g);
   drop(v.marker);
 }
