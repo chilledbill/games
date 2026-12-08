@@ -66,7 +66,7 @@ All hits enter `applyDamage(game, target, origin, attack, gain)`. It rejects des
 
 ## Battle chips
 
-`config/chips.js` holds each chip's data and lab controls; `player/chips.js` owns the queue, targeting and execution; `ui/chipMenu.js` is the paused editor. A chip's `kind` is `slash`, `shot` or `bomb`. A chip is consumed when its attack happens, so anything that cancels earlier keeps it. Damage defaults are BN6 values and are not rescaled; for a chip absent from BN6, use its original game's value and document the source beside it.
+`config/chips.js` holds each chip's data and lab controls; `player/chips.js` owns the queue, targeting and execution; `ui/chipMenu.js` is the paused editor. A chip's `kind` is `slash`, `shot` or `bomb`. A chip is consumed when its attack happens, so anything that cancels earlier keeps it. Feedback is presentation only: the simulation emits `chipStart`, `chipCall`, `chipFire`, `chipHit` and `explosion`, handled by `rendering/chipFx.js`, `rendering/chipWeapons.js` and `audio/chipSounds.js`. The one exception is the damage-scaled hit-freeze in the enemy receiver. Damage defaults are BN6 values and are not rescaled; for a chip absent from BN6, use its original game's value and document the source beside it.
 
 ## Player abilities, input and presentation
 

@@ -20,12 +20,31 @@ import { resetEncounter, summonWave } from "../lab/actions.js";
 import { draw, addShake, resetView } from "../rendering/view.js";
 import { effectsByName, updateFx } from "../rendering/effects.js";
 import { setViewInset } from "../rendering/scene.js";
+import * as chipFx from "../rendering/chipFx.js";
+import * as chipSounds from "../audio/chipSounds.js";
 export function startApp() {
   let panel;
   const events = {
     ...effectsByName,
     sound: beep,
     banner,
+    chipStart(pose, id) {
+      chipFx.chipStart(pose, id);
+      chipSounds.chipStartSound();
+    },
+    chipCall: chipFx.chipCall,
+    chipFire(pose, id, area, index) {
+      chipFx.chipFire(pose, id, area, index);
+      chipSounds.chipFireSound(id, index);
+    },
+    chipHit(pose, id, damage, killed) {
+      chipFx.chipHit(pose, id, damage, killed);
+      chipSounds.chipHitSound(damage, killed);
+    },
+    explosion(at, radius, id) {
+      chipFx.explosion(at, radius, id);
+      chipSounds.explosionSound();
+    },
     over(wave, kos) {
       if (game.lab) banner("DOWN · restore or reset", 3);
       else showOver(wave, kos);

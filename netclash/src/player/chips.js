@@ -69,6 +69,7 @@ function begin(game, mv) {
   }
   p.pose.a = assistAngle(game, p.pose.a, chip);
   p.chip = { id, t: 0, fired: 0 };
+  game.emit("chipStart", p.pose, id);
 }
 const ahead = (a, distance) => ({
   x: Math.sin(a) * distance,
@@ -108,6 +109,7 @@ function updateAim(game, dt, mv, held) {
     p.pose.a = Math.atan2(offset.x, offset.z);
   p.aim = null;
   p.chip = { id: aim.id, t: 0, fired: 0, target };
+  game.emit("chipStart", p.pose, aim.id);
 }
 // Where a throw with this offset lands, kept inside the walls.
 export function aimTarget(game, offset) {
@@ -118,23 +120,20 @@ export function aimTarget(game, offset) {
     z: Math.max(-halfZ, Math.min(halfZ, p.z + offset.z)),
   };
 }
-function fire(game, chip, use) {
-  const p = game.player;
+function fire(game, config, use) {
+  const p = game.player,
+    // Tags hits with their chip, for impact feedback.
+    chip = { ...config, fx: use.id };
   if (chip.kind === "slash") {
     const area =
       chip.shape === "rect"
         ? rect(chip.length, chip.width / 2)
         : sector(chip.range, chip.arc);
-    if (chip.shape === "rect") game.emit("rectFlash", p.pose, area, 0x9ffcff);
-    else game.emit("slash", p.pose, area, 0x9ffcff, 0.7, 0.35);
-    game.emit("sound", 300, 0.14, "triangle", 0.07, 0.5);
-    if (strikeBodies(game, p.pose, area, chip)) {
-      game.hitstop = 0.08;
-      game.emit("shake", 0.2);
-    }
+    game.emit("chipFire", p.pose, use.id, area, 0);
+    strikeBodies(game, p.pose, area, chip);
   } else if (chip.kind === "bomb") {
     game.shots.push(new Bomb(p.pose, use.target, chip));
-    game.emit("sound", 260, 0.2, "sine", 0.06, 1.8);
+    game.emit("chipFire", p.pose, use.id, null, 0);
   } else {
     const path = shotPath(
       p.pose,
@@ -146,25 +145,26 @@ function fire(game, chip, use) {
       owner: p,
       onImpact: chip.splash > 0 ? splash : null,
     });
-    shot.look = { color: chip.color, size: chip.size };
+    shot.look = { color: chip.color, size: chip.size, chip: use.id };
     game.shots.push(shot);
-    game.emit("sound", chip.damage >= 40 ? 130 : 620, 0.1, "square", 0.05);
+    game.emit("chipFire", p.pose, use.id, null, use.fired - 1);
+    game.emit("shake", chip.damage >= 40 ? 0.22 : 0.06);
   }
 }
 // Everything near the target that was struck directly, but not that target.
 function splash(game, target, attack) {
   const centre = { x: target.pose.x, z: target.pose.z, a: 0 };
-  game.emit("blast", centre, attack.splash);
+  game.emit("explosion", centre, attack.splash, attack.fx);
   strikeBodies(game, centre, circle(attack.splash), attack, target);
 }
 function consume(game, id) {
   const { queue } = game.chips;
   if (queue[0] === id) queue.shift();
   game.emit(
-    "number",
+    "chipCall",
     game.player.pose,
     chipRegistry.get(id).name.toUpperCase(),
-    "#9ffcff",
+    game.tuning.chips[id].damage,
   );
 }
 function updateUse(game, dt, mv) {

@@ -20,9 +20,8 @@ class Lob {
     bomb.pose.z = from.z + (target.z - from.z) * k;
     bomb.height = 0.9 * (1 - k) + 0.2 + Math.sin(Math.PI * k) * 2.4;
     if (k < 1) return;
-    game.emit("blast", target, attack.blastRadius);
-    game.emit("sound", 90, 0.35, "sawtooth", 0.1);
-    game.emit("shake", 0.25);
+    game.emit("explosion", target, attack.blastRadius, "minibomb");
+    game.emit("shake", 0.4);
     strikeBodies(
       game,
       { ...target, a: 0 },
@@ -34,7 +33,7 @@ class Lob {
 }
 export class Bomb extends Entity {
   faction = "player";
-  look = { color: 0x39445f, size: 0.24 };
+  look = { color: 0x39445f, size: 0.24, chip: "minibomb" };
   height = 0.9;
   constructor(from, target, attack) {
     super();

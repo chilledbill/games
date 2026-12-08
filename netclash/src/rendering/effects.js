@@ -4,20 +4,20 @@ import { rand } from "../core/math.js";
 let parts = [],
   effects = [],
   nums = [];
-export function number(pos, text, color) {
+export function number(pos, text, color, style = "") {
   const el = document.createElement("div");
-  el.className = "num";
+  el.className = style ? `num ${style}` : "num";
   el.textContent = text;
   el.style.color = color;
   $("fx").appendChild(el);
   nums.push({
     el,
     p: new T.Vector3(pos.x + rand(-0.3, 0.3), 1.8, pos.z + rand(-0.3, 0.3)),
-    t: 0.7,
+    t: style ? 0.9 : 0.7,
   });
 }
 const partGeo = new T.BoxGeometry(0.13, 0.13, 0.13);
-function burstParts(x, z, color, n) {
+export function burstParts(x, z, color, n) {
   for (let i = 0; i < n; i++) {
     const m = new T.Mesh(partGeo, new T.MeshBasicMaterial({ color }));
     m.position.set(x, 0.8, z);
@@ -29,7 +29,7 @@ function burstParts(x, z, color, n) {
     });
   }
 }
-function addEffect(mesh, life, grow = 0) {
+export function addEffect(mesh, life, grow = 0) {
   scene.add(mesh);
   effects.push({ m: mesh, t: life, life, grow, o: mesh.material.opacity });
 }

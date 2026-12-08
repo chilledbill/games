@@ -1,5 +1,6 @@
 import { T, scene, mat, flat, box } from "./scene.js";
 import { clamp } from "../core/math.js";
+import { createChipWeapons } from "./chipWeapons.js";
 const hero = new T.Group();
 const body = new T.Group();
 hero.add(body);
@@ -101,8 +102,10 @@ swordPivot.add(
   box(0.18, 0.18, 0.16, suit, 0, 0, 0.45),
   box(0.2, 0.08, 0.08, skin, 0, 0, 0.52),
   box(0.26, 0.09, 0.07, white, 0, 0, 0.57),
-  box(0.1, 0.06, 1.05, orange, 0, 0, 1.12),
 );
+const plainBlade = box(0.1, 0.06, 1.05, orange, 0, 0, 1.12);
+swordPivot.add(plainBlade);
+const poseChip = createChipWeapons(body, swordPivot, plainBlade);
 scene.add(hero);
 const shadowRing = new T.Mesh(
   new T.RingGeometry(0.5, 0.62, 28),
@@ -111,7 +114,7 @@ const shadowRing = new T.Mesh(
 shadowRing.rotation.x = -Math.PI / 2;
 shadowRing.position.y = 0.03;
 scene.add(shadowRing);
-export function drawPlayer(P, moving) {
+export function drawPlayer(P, moving, chips) {
   hero.position.set(P.pose.x, 0, P.pose.z);
   hero.rotation.y = P.pose.a;
   shadowRing.position.set(P.pose.x, 0.03, P.pose.z);
@@ -132,5 +135,6 @@ export function drawPlayer(P, moving) {
     swordPivot.rotation.y = a.c.from + (a.c.to - a.c.from) * k;
   } else swordPivot.rotation.y = -0.9;
   body.rotation.x = P.dashT > 0 ? 0.5 : 0;
+  poseChip(P, chips);
   body.visible = !(P.inv > 0 && P.dashT <= 0 && Math.floor(P.inv * 14) % 2);
 }

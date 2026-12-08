@@ -15,7 +15,14 @@ export class EnemyDamageReceiver {
       enemy.pose,
       Math.round(damage),
       damage >= 25 ? "#ffd24a" : "#ffffff",
+      attack?.fx ? "big" : "",
     );
+    if (attack?.fx) {
+      // Heavier chip hits freeze and shake longer.
+      game.hitstop = Math.max(game.hitstop, Math.min(0.13, 0.03 + damage * 0.0012));
+      game.emit("shake", Math.min(0.4, 0.08 + damage * 0.004));
+      game.emit("chipHit", enemy.pose, attack.fx, damage, !enemy.health.current);
+    }
     game.emit("particles", enemy.pose, enemy.config.color, 5);
   }
 

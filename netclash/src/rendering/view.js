@@ -1,4 +1,5 @@
-import { T, scene, renderer, camera, camOff, buildArena } from "./scene.js";
+import { chipColor } from "./chipFx.js";
+import { T, scene, renderer, camera, camOff, buildArena, flat } from "./scene.js";
 import { drawDebug } from "./debugView.js";
 import { drawChipMarkers, clearChipMarkers } from "./chipView.js";
 import { drawStateLabels } from "./stateLabels.js";
@@ -21,6 +22,28 @@ export function resetView() {
   enemies.clear();
   for (const mesh of shots.values()) drop(mesh);
   shots.clear();
+}
+// A chip's projectile: bright core, coloured halo and a tail behind it.
+function chipShot(s, core) {
+  const color = chipColor[s.look.chip],
+    size = s.look.size,
+    group = new T.Group();
+  const halo = new T.Mesh(
+    new T.SphereGeometry(size * 1.8, 12, 8),
+    flat(color, 0.45),
+  );
+  halo.material.blending = T.AdditiveBlending;
+  group.add(core, halo);
+  if (s.look.chip !== "minibomb") {
+    core.material.color.setHex(0xffffff);
+    const geometry = new T.ConeGeometry(size * 1.3, size * 9, 10, 1, true);
+    geometry.rotateX(-Math.PI / 2); // tip points backwards
+    geometry.translate(0, 0, -size * 4.5);
+    const tail = new T.Mesh(geometry, flat(color, 0.55));
+    tail.material.blending = T.AdditiveBlending;
+    group.add(tail);
+  }
+  return group;
 }
 export function draw(game, dt, moving) {
   buildArena(game.arena);
@@ -50,7 +73,7 @@ export function draw(game, dt, moving) {
   for (const s of game.shots) {
     if (s.destroyed) continue;
     if (!shots.has(s)) {
-      const m = new T.Mesh(
+      let m = new T.Mesh(
         s.look?.wave
           ? new T.BoxGeometry(s.look.width, 0.4, 0.3)
           : new T.SphereGeometry(
@@ -63,14 +86,16 @@ export function draw(game, dt, moving) {
             s.look?.color ?? (s.faction === "player" ? 0x9ffcff : 0xffd24a),
         }),
       );
+      if (s.look?.chip) m = chipShot(s, m);
       m.rotation.y = s.pose.a;
       scene.add(m);
       shots.set(s, m);
     }
     shots.get(s).position.set(s.pose.x, s.height ?? 0.9, s.pose.z);
+    if (s.look?.chip === "minibomb") shots.get(s).rotation.x += dt * 11;
   }
   const P = game.player;
-  drawPlayer(P, moving && !P.atk && game.state === "play");
+  drawPlayer(P, moving && !P.atk && game.state === "play", game.tuning.chips);
   look.lerp(new T.Vector3(P.pose.x, 0, P.pose.z), Math.min(1, dt * 8));
   shake = Math.max(0, shake - dt * 1.4);
   camera.position.copy(look).add(camOff);
