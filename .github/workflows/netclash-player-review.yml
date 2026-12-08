@@ -51,10 +51,19 @@ jobs:
             };
           });
           await page.evaluate(() => {
-            const frame = () => { window.reviewPose(Math.PI/4,0,0,false); requestAnimationFrame(frame); }; frame();
+            window.reviewArgs = [Math.PI/4,0,0,false];
+            const frame = () => { window.reviewPose(...window.reviewArgs); requestAnimationFrame(frame); }; frame();
           });
-          await page.waitForTimeout(100);
-          await page.screenshot({path:'/tmp/netclash-review/closeup.png'});
+          for (const [name,args] of [
+            ['closeup',[Math.PI/4,0,0,false]],
+            ['rear-three-quarter',[Math.PI*1.35,0,0,false]],
+            ['run-pose',[-0.2,Math.PI/2,0,true]],
+            ['dash-pose',[-0.35,0,0.2,true]],
+          ]) {
+            await page.evaluate(args => window.reviewArgs=args,args);
+            await page.waitForTimeout(160);
+            await page.screenshot({path:'/tmp/netclash-review/'+name+'.png'});
+          }
           await browser.close();
           JS
       - uses: actions/upload-artifact@v4
