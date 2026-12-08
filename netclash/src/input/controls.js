@@ -1,5 +1,11 @@
 import { $ } from "../ui/dom.js";
 import { unlock } from "../audio/sound.js";
+// Temporary: what each standard-mapping button does, for the on-screen readout.
+const PAD_USES = {
+  0: "Attack", 1: "Dash", 2: "Blast", 3: "Burst", 4: "Wave", 5: "Dash",
+  6: "Chips", 7: "Use chip", 8: "Select", 9: "Start",
+  12: "D-pad up", 13: "D-pad down", 14: "D-pad left", 15: "D-pad right",
+};
 // `ui.menu()` returns the container that currently owns the gamepad, if any.
 export function createControls(press, start, playing, ui) {
   const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 },
@@ -130,6 +136,15 @@ export function createControls(press, start, playing, ui) {
     endStick();
   });
 
+  let readoutTimer = 0;
+  function showButton(i, g) {
+    const el = $("padReadout");
+    el.textContent = `Button ${i}: ${PAD_USES[i] || "unused"} · mapping: ${g.mapping || "non-standard"} · ${g.id || "unnamed controller"}`;
+    el.hidden = false;
+    clearTimeout(readoutTimer);
+    readoutTimer = setTimeout(() => (el.hidden = true), 6000);
+  }
+
   function readPad() {
     pad.x = pad.y = 0;
     pad.atk = pad.shot = pad.chip = false;
@@ -147,6 +162,9 @@ export function createControls(press, start, playing, ui) {
     document.body.classList.add("pad");
     const b = (i) => !!(g.buttons[i] && g.buttons[i].pressed),
       edge = (i) => b(i) && !pad.prev[i];
+    g.buttons.forEach((_, i) => {
+      if (edge(i)) showButton(i, g);
+    });
     // D-pad presses repeat while held, for moving through long slider lists.
     const repeat = (i) => {
       const now = performance.now();

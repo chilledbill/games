@@ -255,3 +255,24 @@ canvas {
   background: var(--cy);
   color: #04101c;
 }
+
+/* Temporary controller readout */
+#padReadout {
+  position: fixed;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  z-index: 100;
+  width: max-content;
+  max-width: 70vw;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.85);
+  color: #fff;
+  font: 12px/1.4 monospace;
+  text-align: center;
+  pointer-events: none;
+}
+#padReadout[hidden] {
+  display: none;
+}
