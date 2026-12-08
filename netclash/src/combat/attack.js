@@ -26,6 +26,14 @@ export function strikeArea(
   }
   return hit;
 }
+// Instant player attack against every enemy body touching the shape.
+export function strikeBodies(game, origin, area, attack, except = null) {
+  let hit = false;
+  for (const e of [...game.enemies])
+    if (e !== except && overlaps(area, origin, e.pose, e.collider.radius))
+      hit = applyDamage(game, e, origin, attack) || hit;
+  return hit;
+}
 // Instant enemy attack: resolves once, against the player's body.
 export function strikePlayer(game, enemy, area, attack) {
   const p = game.player;

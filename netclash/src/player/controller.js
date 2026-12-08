@@ -8,6 +8,7 @@ import { beginSword, updateSword } from "./sword.js";
 import { beginDash, updateDash } from "./dash.js";
 import { beginBurst } from "./burst.js";
 import { updateBlaster } from "./blaster.js";
+import { pressChip, updateChips } from "./chips.js";
 export function createPlayer(stats = defaults) {
   const p = new Entity();
   p.attach("receiver", new PlayerDamageReceiver());
@@ -31,16 +32,30 @@ export function createPlayer(stats = defaults) {
     shotCd: 0,
     shotBuffer: 0,
     shootT: 0,
+    chip: null, // a chip being used
+    aim: null, // a thrown chip being targeted
+    chipBuffer: 0,
   });
 }
 export function act(game, action, movement) {
-  if (game.state !== "play") return;
+  if (game.state !== "play" || game.paused) return;
+  // The touch and keyboard special button: next chip, or Burst once empty.
+  if (action === "special")
+    action = game.chips.queue.length || game.player.aim ? "chip" : "burst";
+  if (action === "chip") pressChip(game);
   if (action === "atk") game.player.buffer = game.tuning.sword.buffer;
   if (action === "dash") beginDash(game, movement);
   if (action === "burst") beginBurst(game);
   if (action === "shot") game.player.shotBuffer = 0.1;
 }
-export function updatePlayer(game, dt, mv, held, shooting = false) {
+export function updatePlayer(
+  game,
+  dt,
+  mv,
+  held,
+  shooting = false,
+  chipHeld = false,
+) {
   const p = game.player,
     { player: playerStats, sword } = game.tuning;
   p.inv -= dt;
@@ -51,7 +66,9 @@ export function updatePlayer(game, dt, mv, held, shooting = false) {
   p.shotBuffer -= dt;
   p.shootT -= dt;
   if (held && p.buffer <= 0) p.buffer = sword.holdBuffer;
-  if (p.buffer > 0 && !p.atk && p.dashT <= 0) beginSword(game, mv);
+  updateChips(game, dt, mv, chipHeld);
+  const busy = p.chip || p.aim;
+  if (p.buffer > 0 && !p.atk && !busy && p.dashT <= 0) beginSword(game, mv);
   updateBlaster(game, mv, shooting);
   let vx = 0,
     vz = 0;
@@ -59,7 +76,8 @@ export function updatePlayer(game, dt, mv, held, shooting = false) {
     const speed = p.dashT > 0 ? updateDash(game, dt) : updateSword(game, dt);
     vx = Math.sin(p.pose.a) * speed;
     vz = Math.cos(p.pose.a) * speed;
-  } else if (mv.len) {
+  } else if (mv.len && !p.chip && !p.aim?.active) {
+    // Using a chip, or steering a throw marker, plants the player.
     const speed =
       playerStats.speed *
       (p.shootT > 0 ? game.tuning.blaster.moveMultiplier : 1);

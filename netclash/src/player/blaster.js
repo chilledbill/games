@@ -27,7 +27,7 @@ export function updateBlaster(game, mv, held) {
   // The buffer lets a quick tap register; releasing a hold stops at once.
   if (!held && p.shotBuffer <= 0) return;
   // The sword and dash take priority; no weapon switching is involved.
-  if (p.shotCd > 0 || p.atk || p.dashT > 0) return;
+  if (p.shotCd > 0 || p.atk || p.chip || p.aim || p.dashT > 0) return;
   if (mv.len > 0.2) p.pose.a = Math.atan2(mv.x, mv.z);
   const path = shotPath(
     { x: p.pose.x, z: p.pose.z, a: aimAngle(game, p.pose.a) },

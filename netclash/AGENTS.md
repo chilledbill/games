@@ -64,6 +64,10 @@ A brain's `telegraph()` returns the same shape it later tests for damage, and th
 
 All hits enter `applyDamage(game, target, origin, attack, gain)`. It rejects destroyed or depleted targets, asks the receiver to accept the hit, resolves an optional `resolveAmount(amount, target, game)` modifier, then applies health loss and impulse. Next it calls the receiver's `onHit`, followed by `onDeath` at zero health. Return values indicate whether damage landed. Spawn protection and perfect dash are receiver gates. Enemy interruption, energy gain, KO healing, player invulnerability and defeat are receiver reactions. Future shields can absorb damage in `resolveAmount`. A status component can react in `onHit`. Keep a single health mutation per accepted hit.
 
+## Battle chips
+
+`config/chips.js` holds each chip's data and lab controls; `player/chips.js` owns the queue, targeting and execution; `ui/chipMenu.js` is the paused editor. A chip's `kind` is `slash`, `shot` or `bomb`. A chip is consumed when its attack happens, so anything that cancels earlier keeps it. Damage defaults are BN6 values and are not rescaled; for a chip absent from BN6, use its original game's value and document the source beside it.
+
 ## Player abilities, input and presentation
 
 Place each ability in `player/`, with numeric tuning in `config/player.js`. Implement its activation and per-frame progression when needed. Route a semantic action through `player/controller.js` and define its movement priority, cancellation and resource cost there or in the ability. Use shared attack and damage functions. Verify the interaction with buffered sword input and dash invulnerability.

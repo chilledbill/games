@@ -14,11 +14,19 @@ From the repository root, run `python3 -m http.server 3000` and visit `http://lo
 | Blaster | Tap or hold I | Tap or hold west face button | Tap or hold Blast |
 | Summon the next wave (lab) | none | Left bumper | none |
 | Dash | K or Space | East face button or right bumper | Dash |
-| Burst at full energy | L | North face button or right trigger | Burst |
+| Burst at full energy | L when no chips are queued | North face button | Top button when no chips are queued |
+| Use the next chip (hold MiniBomb to aim) | L | Right trigger | Top button, labelled with the chip |
+| Open or close the chip menu | C | Left trigger | Chips |
 | Open or close the lab panel | Escape | Select or Start (east also closes) | Lab, or the panel's ✕ |
 | Return to the main menu | Menu button | Select in survival | Menu |
 
 With the lab panel open, the D-pad moves between controls and changes values, and the south face button activates. Movement and attacks from the controller resume when the panel closes.
+
+## Battle chips (temporary testing system)
+
+The chip menu pauses combat. Add any of the eight chips any number of times, reorder them, and close it to fight. Each use removes the front chip; Refill in the menu brings used chips back, as does retrying or resetting. Tap the chip button to throw MiniBomb straight ahead, or hold it, steer the marker and release; dash cancels without spending the chip. There are no cooldowns, draws, gauge or codes.
+
+Damage defaults are Mega Man Battle Network 6's original values; geometry and timing are Netclash's own and adjustable in the lab's Chips tab. For a new chip, use its BN6 damage, or its original game's value with the source noted in `src/config/chips.js`.
 
 ## Combat lab
 

@@ -5,7 +5,7 @@ export function beginBurst(game) {
     { burst, player: playerStats } = game.tuning;
   if (p.energy < playerStats.energyMax) return;
   p.energy = 0;
-  p.atk = null;
+  p.atk = p.chip = p.aim = null;
   p.inv = Math.max(p.inv, burst.invulnerability);
   game.emit("burst", p.pose, burst.range);
   strikeArea(game, p, game.enemies, circle(burst.range), burst, {

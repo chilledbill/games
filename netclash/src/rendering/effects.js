@@ -124,10 +124,15 @@ export const effectsByName = {
     ghost.castShadow = false;
     addEffect(ghost, 0.18);
   },
-  rectFlash(p, area) {
+  blast(p, radius) {
+    const mesh = sector(radius, Math.PI, 0xffd24a, 0.75);
+    mesh.position.set(p.x, 0.14, p.z);
+    addEffect(mesh, 0.28);
+  },
+  rectFlash(p, area, color = 0xffffff) {
     const mesh = new T.Mesh(
       new T.PlaneGeometry(area.halfWidth * 2, area.length),
-      flat(0xffffff, 0.8),
+      flat(color, 0.8),
     );
     mesh.geometry.rotateX(-Math.PI / 2);
     mesh.geometry.translate(0, 0, area.length / 2);

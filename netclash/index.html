@@ -29,6 +29,10 @@
       <button id="menuButton" class="hudButton" hidden>Menu</button>
       <button id="mute">Sound on</button>
     </div>
+    <div id="chipBar" hidden>
+      <button id="chipButton" type="button">Chips</button>
+      <div id="chipList" aria-label="Upcoming chips"></div>
+    </div>
     <div id="banner"></div>
 
     <div id="stickZone"></div>
@@ -42,13 +46,14 @@
     <div id="fx"></div>
     <div id="states"></div>
     <aside id="lab" aria-label="Combat lab" hidden></aside>
+    <div id="chips" role="dialog" aria-label="Battle chips" hidden></div>
     <div id="over">
       <div id="card">
         <h1 id="title">NETWORK BATTLE</h1>
         <p id="desc">
           Left thumb: move.<br /><b>Attack</b>: tap or hold for a 3-hit
           combo.<br /><b>Blast</b>: hold to shoot where you face.<br /><b>Dash</b>: dodge. Dash just before a hit lands for
-          slow-mo.<br /><b>Burst</b>: clears space when the yellow bar is full.<br />Controller menus: D-pad and A.
+          slow-mo.<br /><b>Chips</b>: LT picks, RT uses. On touch, the top button uses the next chip.<br /><b>Burst</b> (Y): clears space when the yellow bar is full.<br />Controller menus: D-pad and A.
         </p>
         <div id="modes">
           <button id="go" disabled>Loading…</button>

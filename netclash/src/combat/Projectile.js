@@ -3,7 +3,8 @@ import { Transform } from "../components/body.js";
 import { applyDamage } from "./damage.js";
 
 class Flight {
-  constructor(path, attack) {
+  constructor(path, attack, onImpact) {
+    this.onImpact = onImpact;
     this.path = path;
     this.attack = { ...attack };
     this.travelled = 0;
@@ -55,6 +56,7 @@ class Flight {
       const stopped = hit || target.brain?.immune?.(target);
       if (target === game.player ? target.dashT <= 0 : stopped) {
         shot.destroy();
+        this.onImpact?.(game, target, attack);
         break;
       }
     }
@@ -63,11 +65,15 @@ class Flight {
 }
 export class Projectile extends Entity {
   // `faction` decides who can be hit; the owner is never hit by its own shot.
-  constructor(path, attack, { faction = "enemy", owner = null } = {}) {
+  constructor(
+    path,
+    attack,
+    { faction = "enemy", owner = null, onImpact = null } = {},
+  ) {
     super();
     this.faction = faction;
     this.owner = owner;
     this.attach("pose", new Transform(path.x, path.z, path.a));
-    this.attach("flight", new Flight(path, attack));
+    this.attach("flight", new Flight(path, attack, onImpact));
   }
 }

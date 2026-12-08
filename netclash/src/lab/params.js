@@ -1,4 +1,5 @@
 import { registry } from "../enemies/registry.js";
+import { chipRegistry } from "../config/chips.js";
 // One table drives the sliders, JSON export, import validation and clamping.
 // Values are in the units shown on screen; get/set convert to simulation units.
 const DEG = 180 / Math.PI;
@@ -115,13 +116,14 @@ export const playerGroups = [
 ];
 
 // Builds a slider or toggle from a definition's own parameter list.
-function fromSpec(id, s) {
+function fromSpec(id, s, group = "enemies") {
   const path = s.path.split("."),
     field = path.pop(),
-    target = (t) => path.reduce((o, part) => o[part], t.enemies[id]),
-    key = `enemies.${id}.${s.name}`;
+    target = (t) => path.reduce((o, part) => o[part], t[group][id]),
+    key = `${group}.${id}.${s.name}`;
   if (s.type === "toggle") return toggle(key, s.label, target, field);
-  if (s.type === "angle") return angle(key, s.label, s.min, target, field);
+  if (s.type === "angle")
+    return angle(key, s.label, s.min, target, field, s.max);
   if (s.type === "resistance")
     return {
       ...plain(key, s.label, s.min, s.max, s.step, target, field),
@@ -212,9 +214,13 @@ export function enemyParams(id, config) {
     plain(key("hitstun"), "Hitstun s", 0, 2, 0.05, body, "stagger"),
   ];
 }
+export function chipParams(id) {
+  return chipRegistry.get(id).params.map((s) => fromSpec(id, s, "chips"));
+}
 export function allParams(tuning) {
   return [
     ...playerGroups.flatMap((g) => g.params),
+    ...Object.keys(tuning.chips ?? {}).flatMap(chipParams),
     ...Object.entries(tuning.enemies).flatMap(([id, c]) => enemyParams(id, c)),
   ];
 }

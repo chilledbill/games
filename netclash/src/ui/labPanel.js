@@ -2,6 +2,7 @@ import { $ } from "./dom.js";
 import {
   playerGroups,
   enemyParams,
+  chipParams,
   speedSetting,
   arenaSettings,
 } from "../lab/params.js";
@@ -18,6 +19,7 @@ import {
 import { exportConfig, importConfig } from "../lab/configFile.js";
 import { registry } from "../enemies/registry.js";
 import { presets } from "../config/encounters.js";
+import { chipRegistry } from "../config/chips.js";
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -30,11 +32,12 @@ const title = (text) => el("h3", { textContent: text });
 const name = (id) => id[0].toUpperCase() + id.slice(1);
 const format = (v) => String(Math.round(v * 100) / 100);
 
-export function createLabPanel(game, { onToggle, notify }) {
+export function createLabPanel(game, { onToggle, notify, openChips }) {
   const root = $("lab");
   const refreshers = [];
   let enemyId = [...registry.keys()][0],
     count = 1,
+    chipId = [...chipRegistry.keys()][0],
     tab = "Test";
 
   function slider(spec, get, set) {
@@ -179,6 +182,26 @@ export function createLabPanel(game, { onToggle, notify }) {
       ...enemyParams(enemyId, game.lab.tuning.enemies[enemyId]).map(param),
     ];
   }
+  function chipTab() {
+    const pick = el("select");
+    pick.setAttribute("aria-label", "Chip");
+    for (const { id, name: label } of chipRegistry.values())
+      pick.append(el("option", { value: id, textContent: label }));
+    pick.value = chipId;
+    pick.onchange = () => {
+      chipId = pick.value;
+      render();
+      root.querySelector("select").focus({ preventScroll: true });
+    };
+    return [
+      button("Open chip menu", openChips),
+      pick,
+      el("p", {
+        textContent: "Damage defaults are Battle Network 6's original values.",
+      }),
+      ...chipParams(chipId).map(param),
+    ];
+  }
   function dataTab() {
     const text = el("textarea", {
         rows: 8,
@@ -254,6 +277,7 @@ export function createLabPanel(game, { onToggle, notify }) {
     Test: testTab,
     Player: playerTab,
     Enemy: enemyTab,
+    Chips: chipTab,
     Data: dataTab,
   };
   const body = el("div", { className: "body" }),

@@ -1,5 +1,6 @@
 import { T, scene, renderer, camera, camOff, buildArena } from "./scene.js";
 import { drawDebug } from "./debugView.js";
+import { drawChipMarkers, clearChipMarkers } from "./chipView.js";
 import { drawStateLabels } from "./stateLabels.js";
 import { drawPlayer } from "./playerView.js";
 import { makeEnemyView, drawEnemy, dropEnemy } from "./enemyView.js";
@@ -14,6 +15,7 @@ export function addShake(amount) {
 }
 export function resetView() {
   clearEffects();
+  clearChipMarkers();
   shake = 0;
   for (const view of enemies.values()) dropEnemy(view);
   enemies.clear();
@@ -49,15 +51,20 @@ export function draw(game, dt, moving) {
     if (s.destroyed) continue;
     if (!shots.has(s)) {
       const m = new T.Mesh(
-        new T.SphereGeometry(s.faction === "player" ? 0.13 : 0.22, 10, 8),
+        new T.SphereGeometry(
+          s.look?.size ?? (s.faction === "player" ? 0.13 : 0.22),
+          10,
+          8,
+        ),
         new T.MeshBasicMaterial({
-          color: s.faction === "player" ? 0x9ffcff : 0xffd24a,
+          color:
+            s.look?.color ?? (s.faction === "player" ? 0x9ffcff : 0xffd24a),
         }),
       );
       scene.add(m);
       shots.set(s, m);
     }
-    shots.get(s).position.set(s.pose.x, 0.9, s.pose.z);
+    shots.get(s).position.set(s.pose.x, s.height ?? 0.9, s.pose.z);
   }
   const P = game.player;
   drawPlayer(P, moving && !P.atk && game.state === "play");
@@ -67,6 +74,7 @@ export function draw(game, dt, moving) {
   camera.lookAt(look);
   camera.position.x += rand(-shake, shake) * 0.6;
   camera.position.y += rand(-shake, shake) * 0.6;
+  drawChipMarkers(game);
   drawDebug(game);
   camera.updateMatrixWorld();
   drawStateLabels(game);

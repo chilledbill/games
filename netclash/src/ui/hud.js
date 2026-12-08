@@ -1,5 +1,6 @@
 import { $ } from "../ui/dom.js";
 import { clamp } from "../core/math.js";
+import { chipRegistry } from "../config/chips.js";
 let bannerT = 0,
   retryTimer;
 export function resetHud() {
@@ -35,6 +36,32 @@ export function banner(t, s = 1.4) {
   $("banner").style.opacity = 1;
   bannerT = s;
 }
+// Upcoming chips in activation order; the special button names the next one.
+const SHOWN = 4;
+let chipKey = null;
+function drawChips(game, full) {
+  const { queue } = game.chips,
+    aiming = !!game.player.aim?.active;
+  $("bBurst").classList.toggle("ready", queue.length > 0 || full);
+  const key = queue.join() + aiming;
+  if (key === chipKey) return;
+  chipKey = key;
+  const tag = (text, className = "") =>
+    Object.assign(document.createElement("span"), {
+      textContent: text,
+      className,
+    });
+  const names = queue.slice(0, SHOWN).map((id) => chipRegistry.get(id).name);
+  $("chipList").replaceChildren(
+    ...(names.length
+      ? names.map((name, i) => tag(name, i ? "" : "next"))
+      : [tag("No chips")]),
+    ...(queue.length > SHOWN ? [tag(`+${queue.length - SHOWN}`)] : []),
+    ...(aiming ? [tag("AIMING · dash cancels", "aiming")] : []),
+  );
+  $("bBurst").querySelector("span").textContent = names[0] ?? "BURST";
+  $("bBurst").classList.toggle("chip", names.length > 0);
+}
 export function drawHud(game, dt) {
   const { wave, kos, player: P } = game,
     { player: playerStats, dash } = game.tuning;
@@ -45,7 +72,7 @@ export function drawHud(game, dt) {
   $("hp").style.transform = `scaleX(${P.health.current / P.health.max})`;
   $("en").style.transform = `scaleX(${P.energy / playerStats.energyMax})`;
   $("en").classList.toggle("full", P.energy >= playerStats.energyMax);
-  $("bBurst").classList.toggle("ready", P.energy >= playerStats.energyMax);
+  drawChips(game, P.energy >= playerStats.energyMax);
   $("dashCd").style.height = clamp(P.dashCd / (dash.cooldown || 1), 0, 1) * 100 + "%";
   $("wave").textContent = game.lab ? "LAB" : "Wave " + Math.max(1, wave);
   $("score").textContent = kos + " KOs";

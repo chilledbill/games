@@ -2,6 +2,7 @@ import { collide, createArena } from "../world/arena.js";
 import { configureEnemy } from "../enemies/registry.js";
 import { createTuning } from "../config/tuning.js";
 import { encounter, presets, stagger } from "../config/encounters.js";
+import { cancelChip } from "../player/chips.js";
 
 export const MAX_ENEMIES = 20;
 
@@ -59,6 +60,8 @@ export function restoreHealth(game) {
   const p = game.player;
   p.health.current = p.health.max;
   if (game.state === "over") {
+    // A throw being aimed at the moment of defeat must not fire on revival.
+    cancelChip(game);
     game.state = "play";
     game.hitstop = 0;
     p.inv = 1;

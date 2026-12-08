@@ -2,6 +2,8 @@ import { Game } from "./Game.js";
 import { advance } from "./advance.js";
 import { createControls } from "../input/controls.js";
 import { act } from "../player/controller.js";
+import { cancelChip } from "../player/chips.js";
+import { createChipMenu } from "../ui/chipMenu.js";
 import { unlock, beep } from "../audio/sound.js";
 import { $ } from "../ui/dom.js";
 import {
@@ -37,6 +39,12 @@ export function startApp() {
   };
   const game = new Game((event, ...args) => events[event](...args));
 
+  const chipMenu = createChipMenu(game);
+  // Drop a throw that is being aimed, without consuming it.
+  const interrupted = () => {
+    if (game.player.aim) cancelChip(game);
+  };
+
   // The drawer sits on the right in landscape and across the top in portrait.
   function layout() {
     const side = panel.open && innerWidth > innerHeight;
@@ -46,25 +54,42 @@ export function startApp() {
     // In portrait, nudge the action down out from under the sheet.
     setViewInset(width, panel.open && !side ? rect.bottom / 2 : 0);
   }
-  panel = createLabPanel(game, { onToggle: () => layout(), notify: banner });
+  panel = createLabPanel(game, {
+    onToggle: () => {
+      // The panel takes over the controller, so a held trigger would "release".
+      if (panel?.open) interrupted();
+      layout();
+    },
+    notify: banner,
+    openChips: () => openChips(),
+  });
   addEventListener("resize", layout);
 
+  const inGame = () =>
+    game.state === "play" && $("over").style.display === "none";
+  function openChips() {
+    if (inGame()) chipMenu.setOpen(true);
+  }
   function enter(mode) {
     unlock();
+    chipMenu.setOpen(false);
     panel.setOpen(false);
     document.activeElement?.blur();
     if (mode === "lab") resetEncounter(game);
     else game.reset("survival");
     showGame();
+    $("chipBar").hidden = false;
     $("labToggle").hidden = mode !== "lab";
     $("menuButton").hidden = false;
     if (mode === "lab") panel.setOpen(true);
   }
   function toMenu() {
+    chipMenu.setOpen(false);
     panel.setOpen(false);
     game.reset("survival");
     game.state = "menu";
     $("labToggle").hidden = $("menuButton").hidden = true;
+    $("chipBar").hidden = true;
     showMenu();
   }
   // Controller Start / Retry for whichever mode is on screen.
@@ -74,9 +99,29 @@ export function startApp() {
   const ui = {
     ...padNav,
     menu: () =>
-      overlayShown() ? $("over") : panel.open ? panel.root : null,
+      chipMenu.open
+        ? chipMenu.root
+        : overlayShown()
+          ? $("over")
+          : panel.open
+            ? panel.root
+            : null,
+    // The chip menu is a grid, so all four D-pad directions move around it.
+    move(root, step) {
+      if (chipMenu.open) chipMenu.navigate(0, step);
+      else padNav.move(root, step);
+    },
+    adjust(step) {
+      if (chipMenu.open) chipMenu.navigate(step, 0);
+      else padNav.adjust(step);
+    },
+    activate(root) {
+      if (chipMenu.open) chipMenu.activate();
+      else padNav.activate(root);
+    },
     back(isStart) {
-      if (overlayShown()) {
+      if (chipMenu.open) chipMenu.setOpen(false);
+      else if (overlayShown()) {
         if (isStart) padNav.activate($("over"));
       } else panel.setOpen(false);
     },
@@ -89,11 +134,17 @@ export function startApp() {
       if (game.lab) panel.setOpen(true);
     },
     wave() {
-      if (game.lab && !overlayShown()) summonWave(game);
+      if (game.lab && !overlayShown() && !chipMenu.open) summonWave(game);
     },
     toggle() {
-      if (game.lab && !overlayShown()) panel.toggle();
+      if (chipMenu.open) chipMenu.setOpen(false);
+      else if (game.lab && !overlayShown()) panel.toggle();
     },
+    chips() {
+      if (chipMenu.open) chipMenu.setOpen(false);
+      else openChips();
+    },
+    interrupted,
   };
   const controls = createControls(
     (action) => act(game, action, controls.movement()),
@@ -104,6 +155,10 @@ export function startApp() {
   $("go").onclick = () =>
     enter(game.state === "over" ? game.mode : "survival");
   $("goLab").onclick = () => enter("lab");
+  $("chipButton").onclick = (e) => {
+    openChips();
+    if (e.detail > 0) $("chipButton").blur();
+  };
   $("toMenu").onclick = toMenu;
   $("menuButton").onclick = toMenu;
   $("labToggle").onclick = (e) => {
@@ -125,6 +180,7 @@ export function startApp() {
       movement,
       controls.attackHeld(),
       controls.shotHeld(),
+      controls.chipHeld(),
     );
     if (effectsTime) updateFx(effectsTime);
     draw(game, dt, movement.len);

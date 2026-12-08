@@ -64,12 +64,13 @@ export function createControls(press, start, playing, ui) {
   zone.addEventListener("lostpointercapture", endStick);
 
   let atkHeld = false,
-    shotHeld = false;
+    shotHeld = false,
+    specialHeld = false;
   for (const [id, act] of [
     ["bAtk", "atk"],
     ["bShot", "shot"],
     ["bDash", "dash"],
-    ["bBurst", "burst"],
+    ["bBurst", "special"],
   ]) {
     const b = $(id);
     b.addEventListener("pointerdown", (e) => {
@@ -81,15 +82,21 @@ export function createControls(press, start, playing, ui) {
       } catch (err) {}
       if (act === "atk") atkHeld = true;
       if (act === "shot") shotHeld = true;
+      if (act === "special") specialHeld = true;
       press(act);
     });
     const up = () => {
       b.classList.remove("down");
       if (act === "atk") atkHeld = false;
       if (act === "shot") shotHeld = false;
+      if (act === "special") specialHeld = false;
     };
     b.addEventListener("pointerup", up);
-    b.addEventListener("pointercancel", up);
+    b.addEventListener("pointercancel", () => {
+      // A cancelled touch is not a release: do not throw.
+      if (act === "special") ui.interrupted();
+      up();
+    });
     b.addEventListener("lostpointercapture", up);
   }
   addEventListener("contextmenu", (e) => {
@@ -99,6 +106,7 @@ export function createControls(press, start, playing, ui) {
   addEventListener("keydown", (e) => {
     const k = e.key.toLowerCase();
     if (k === "escape") ui.toggle();
+    if (k === "c" && !e.repeat && !e.target.closest?.("textarea")) ui.chips();
     // Text entry keeps every key; sliders and lists keep only the arrows.
     if (e.target.closest?.("textarea")) return;
     if (k.startsWith("arrow") && e.target.closest?.("input, select")) return;
@@ -108,7 +116,7 @@ export function createControls(press, start, playing, ui) {
       if (k === "j") press("atk");
       if (k === "i") press("shot");
       if (k === "k" || k === " ") press("dash");
-      if (k === "l") press("burst");
+      if (k === "l") press("special");
     }
     keys[k] = true;
   });
@@ -116,20 +124,23 @@ export function createControls(press, start, playing, ui) {
     keys[e.key.toLowerCase()] = false;
   });
   addEventListener("blur", () => {
+    ui.interrupted();
     for (const k in keys) keys[k] = false;
-    atkHeld = shotHeld = false;
+    atkHeld = shotHeld = specialHeld = false;
     endStick();
   });
 
   function readPad() {
     pad.x = pad.y = 0;
-    pad.atk = pad.shot = false;
+    pad.atk = pad.shot = pad.chip = false;
     let list = [];
     try {
       list = navigator.getGamepads ? navigator.getGamepads() : [];
     } catch (e) {}
     const g = [...list].find(Boolean);
     if (!g) {
+      // A controller dropping out mid-aim must not count as a release.
+      if (pad.prev.length) ui.interrupted();
       pad.prev = [];
       return;
     }
@@ -144,6 +155,8 @@ export function createControls(press, start, playing, ui) {
       else return false;
       return true;
     };
+    // Left trigger opens and closes the chip menu.
+    if (edge(6)) ui.chips();
     // Left bumper summons a wave, with the lab panel open or closed.
     if (edge(4)) ui.wave();
     const menu = ui.menu();
@@ -168,7 +181,9 @@ export function createControls(press, start, playing, ui) {
         if (edge(0)) press("atk");
         if (edge(2)) press("shot");
         if (edge(1) || edge(5)) press("dash");
-        if (edge(3) || edge(7)) press("burst");
+        if (edge(3)) press("burst");
+        if (edge(7)) press("chip");
+        pad.chip = b(7);
         pad.atk = b(0);
         pad.shot = b(2);
       }
@@ -202,5 +217,6 @@ export function createControls(press, start, playing, ui) {
     movement: input,
     attackHeld: () => atkHeld || pad.atk || keys.j,
     shotHeld: () => shotHeld || pad.shot || keys.i,
+    chipHeld: () => specialHeld || pad.chip || keys.l,
   };
 }

@@ -219,3 +219,173 @@ body.pad select:focus {
     padding: 8px 7px;
   }
 }
+
+/* Battle chips */
+#chipBar {
+  position: fixed;
+  z-index: 3;
+  left: calc(12px + var(--sl));
+  top: calc(52px + var(--st));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 24px - var(--sl) - var(--sr));
+  pointer-events: none;
+  font-size: 11px;
+}
+#chipButton {
+  pointer-events: auto;
+  background: #0007;
+  color: var(--fg);
+  border: 1px solid #35e6ff99;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: 700 11px system-ui, sans-serif;
+}
+#chipList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#chipList span {
+  background: #000a;
+  border: 1px solid #ffffff33;
+  border-radius: 5px;
+  padding: 3px 5px;
+  white-space: nowrap;
+}
+#chipList .next {
+  border-color: #9ffcff;
+  color: #9ffcff;
+  font-weight: 900;
+}
+#chipList .aiming {
+  border-color: var(--ye);
+  color: var(--ye);
+}
+#bBurst.chip {
+  border-color: #9ffcff;
+  box-shadow: 0 0 14px #9ffcff;
+  font-size: 10px;
+}
+@media (orientation: landscape) {
+  body.lab-open #chipBar {
+    max-width: calc(100vw - var(--drawer) - 24px - var(--sl));
+  }
+}
+#chips {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  background: #050813e6;
+  padding: calc(8px + var(--st)) calc(10px + var(--sr)) calc(8px + var(--sb))
+    calc(10px + var(--sl));
+  overflow: auto;
+  touch-action: pan-y;
+}
+.chipCard {
+  margin: auto;
+  width: min(640px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chipCard h2 {
+  font-size: 16px;
+  text-align: center;
+}
+.chipCard h3 {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--cy);
+  margin-bottom: 5px;
+}
+.chipCard button {
+  min-height: 34px;
+  background: #1b2a4d;
+  color: var(--fg);
+  border: 1px solid #ffffff33;
+  border-radius: 7px;
+  font: 700 13px system-ui, sans-serif;
+  padding: 4px 8px;
+}
+.chipColumns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  min-height: 0;
+  flex: 1;
+}
+.chipColumns section {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.chipGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.chipGrid button {
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.chipGrid small {
+  opacity: 0.7;
+  font-weight: 600;
+}
+.queue {
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: 3px;
+}
+.queue li {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-shrink: 0;
+}
+.queue li span {
+  flex: 1;
+}
+.queue button {
+  width: 38px;
+  padding: 0;
+}
+.chipActions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.chipActions button:first-child {
+  background: var(--cy);
+  color: #04101c;
+}
+/* Narrow screens stack the two columns and scroll the whole menu. */
+@media (orientation: portrait) {
+  .chipCard {
+    max-height: none;
+  }
+  .chipColumns {
+    grid-template-columns: 1fr;
+    flex: none;
+  }
+  .queue {
+    max-height: 34vh;
+  }
+}
+#lab nav button {
+  padding: 4px 2px;
+  font-size: 12px;
+}

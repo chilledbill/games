@@ -1,4 +1,5 @@
 import { createPlayer, updatePlayer } from "../player/controller.js";
+import { createChipState, refillChips } from "../player/chips.js";
 import { createEnemy } from "../enemies/registry.js";
 import { encounter, stagger } from "../config/encounters.js";
 import { createTuning } from "../config/tuning.js";
@@ -25,6 +26,10 @@ export class Game {
       ? createArena(this.lab.width, this.lab.depth)
       : defaultArena;
     this.player = createPlayer(this.tuning.player);
+    // The arranged queue survives resets and mode changes, refilled each time.
+    this.chips ??= createChipState();
+    refillChips(this);
+    this.paused = false;
     this.enemies = [];
     this.shots = [];
     this.wave = 0;
@@ -60,7 +65,8 @@ export class Game {
       this.player.energy + amount,
     );
   }
-  tick(dt, movement, held, shooting) {
+  tick(dt, movement, held, shooting, chipHeld) {
+    if (this.paused) return false;
     if (this.hitstop > 0) {
       this.hitstop -= dt;
       return false;
@@ -68,7 +74,7 @@ export class Game {
     if (this.state !== "play") return true;
     this.slowmo -= dt;
     const enemyDt = this.slowmo > 0 ? dt * 0.3 : dt;
-    updatePlayer(this, dt, movement, held, shooting);
+    updatePlayer(this, dt, movement, held, shooting, chipHeld);
     if (!this.lab && !this.enemies.length) {
       this.waveDelay -= dt;
       if (this.waveDelay <= 0) {

@@ -32,6 +32,12 @@ import {
 } from "../src/lab/actions.js";
 import { allParams } from "../src/lab/params.js";
 import { exportConfig, importConfig } from "../src/lab/configFile.js";
+import { chipRegistry, defaultLoadout } from "../src/config/chips.js";
+import {
+  setQueue,
+  refillChips,
+  cancelChip,
+} from "../src/player/chips.js";
 
 // The generic Chaser, Shooter and Brute are RETIRED. They are registered here
 // only so the shared-system regressions written against them keep running.
@@ -862,4 +868,254 @@ test("stationary enemies spawn on screen and never stacked", () => {
         );
     }
   }
+});
+
+// Battle chips
+function chipLab(...ids) {
+  const g = lab();
+  setQueue(g, ids);
+  g.player.pose.a = 0;
+  g.lab.aiPaused = true;
+  return g;
+}
+// A tough, motionless target that has finished spawning.
+function dummy(g, x, z, id = "canodumb", overrides = {}) {
+  const e = g.spawn(id, { hp: 1000, ...overrides }, { x, z });
+  e.brain.rest(e);
+  return e;
+}
+const taken = (e) => e.health.max - e.health.current;
+function run(g, ticks = 90, held = false, mv = idle) {
+  for (let i = 0; i < ticks; i++) g.tick(DT, mv, false, false, held);
+}
+function useChip(g, ticks = 90) {
+  act(g, "chip", idle);
+  run(g, ticks);
+}
+const left = { x: 1, z: 0, len: 1 };
+
+test("eight chips carry the original BN6 damage values", () => {
+  const damage = Object.fromEntries(
+    [...chipRegistry].map(([id, c]) => [id, c.config.damage]),
+  );
+  assert.deepEqual(damage, {
+    cannon: 40,
+    sword: 80,
+    widesword: 80,
+    longsword: 80,
+    minibomb: 50,
+    airshot: 20,
+    vulcan1: 10,
+    spreader1: 30,
+  });
+  assert.equal(chipRegistry.get("vulcan1").config.shots, 3);
+  assert.deepEqual([...new Game().chips.queue].sort(), [...chipRegistry.keys()].sort());
+});
+test("every chip lands its damage exactly once, and is consumed", () => {
+  for (const [id, total, distance] of [
+    ["cannon", 40, 6],
+    ["sword", 80, 1.8],
+    ["widesword", 80, 1.8],
+    ["longsword", 80, 3.8],
+    ["minibomb", 50, 4.5],
+    ["airshot", 20, 3.5],
+    ["vulcan1", 30, 5],
+    ["spreader1", 30, 5],
+  ]) {
+    const g = chipLab(id),
+      e = dummy(g, 0, distance);
+    useChip(g);
+    assert.equal(taken(e), total, id);
+    assert.deepEqual(g.chips.queue, [], id);
+    assert.equal(g.player.chip, null, id);
+    assert.equal(g.shots.length, 0, id);
+    assert.equal(hp(g), 100, id);
+  }
+});
+test("Vulcan1 is three separate projectiles with limited turning", () => {
+  const g = chipLab("vulcan1");
+  act(g, "chip", idle);
+  const angles = [];
+  const seen = new Set();
+  for (let i = 0; i < 60; i++) {
+    g.tick(DT, i ? left : idle, false, false, false);
+    for (const s of g.shots)
+      if (!seen.has(s)) {
+        seen.add(s);
+        angles.push(s.pose.a);
+      }
+  }
+  assert.equal(seen.size, 3);
+  assert.ok(angles[2] > angles[0]);
+  assert.ok(angles[2] - angles[0] <= 1.5 * 0.25);
+});
+test("sword chip shapes differ in reach and width, and miss behind", () => {
+  const hits = (id, x, z) => {
+    const g = chipLab(id);
+    g.tuning.chips[id].assist = 0;
+    const e = dummy(g, x, z);
+    useChip(g, 40);
+    return taken(e) > 0;
+  };
+  assert.equal(hits("sword", 0, 2.6), true);
+  assert.equal(hits("sword", 0, 3.5), false);
+  assert.equal(hits("longsword", 0, 3.5), true);
+  assert.equal(hits("longsword", 2, 1), false);
+  assert.equal(hits("widesword", 2, 1), true);
+  assert.equal(hits("sword", 2.2, 0.6), false);
+  for (const id of ["sword", "widesword", "longsword"])
+    assert.equal(hits(id, 0, -1.8), false, id);
+});
+test("Spreader1 splashes the same damage without doubling the direct hit", () => {
+  const g = chipLab("spreader1"),
+    direct = dummy(g, 0, 5),
+    near = dummy(g, 1.8, 5.5),
+    far = dummy(g, 6, 5);
+  useChip(g);
+  assert.deepEqual([taken(direct), taken(near), taken(far)], [30, 30, 0]);
+});
+test("AirShot pushes Swordy; a helmet blocks chips", () => {
+  const g = chipLab("airshot"),
+    e = dummy(g, 0, 3, "swordy");
+  useChip(g);
+  assert.ok(e.pose.z > 3.6, String(e.pose.z));
+  for (const id of ["cannon", "longsword", "minibomb", "spreader1"]) {
+    const h = chipLab(id),
+      m = dummy(h, 0, id === "longsword" ? 3 : 4.5, "mettaur");
+    useChip(h);
+    assert.equal(taken(m), 0, id);
+    assert.deepEqual(h.chips.queue, [], "a blocked chip is still used");
+  }
+});
+test("chips are used in the arranged order, then run out and refill", () => {
+  const g = chipLab("sword", "cannon", "sword");
+  useChip(g);
+  assert.deepEqual(g.chips.queue, ["cannon", "sword"]);
+  useChip(g);
+  assert.deepEqual(g.chips.queue, ["sword"]);
+  useChip(g);
+  useChip(g);
+  assert.deepEqual([g.chips.queue.length, g.shots.length], [0, 0]);
+  refillChips(g);
+  assert.deepEqual(g.chips.queue, ["sword", "cannon", "sword"]);
+  useChip(g);
+  resetEncounter(g);
+  assert.deepEqual(g.chips.queue, ["sword", "cannon", "sword"]);
+  g.reset("survival");
+  assert.deepEqual(g.chips.queue, ["sword", "cannon", "sword"]);
+  setQueue(g, ["cannon", "nonsense", "cannon"]);
+  assert.deepEqual(g.chips.queue, ["cannon", "cannon"]);
+});
+test("a chip cancelled before it fires is kept", () => {
+  const g = chipLab("cannon");
+  act(g, "chip", idle);
+  run(g, 5);
+  assert.ok(g.player.chip);
+  act(g, "dash", idle);
+  run(g, 60);
+  assert.deepEqual(g.chips.queue, ["cannon"]);
+  assert.equal(g.shots.length, 0);
+  act(g, "chip", idle);
+  run(g, 5);
+  cancelChip(g);
+  run(g, 60);
+  assert.deepEqual(g.chips.queue, ["cannon"]);
+});
+test("chips block the sword and blaster while in use, and plant the player", () => {
+  const g = chipLab("cannon");
+  act(g, "chip", idle);
+  g.tick(DT, left, true, true, false);
+  for (let i = 0; i < 10; i++) g.tick(DT, left, true, true, false);
+  assert.deepEqual([g.player.pose.x, g.player.atk, g.shots.length], [0, null, 0]);
+});
+test("MiniBomb: a tap throws straight ahead", () => {
+  const g = chipLab("minibomb");
+  act(g, "chip", idle);
+  run(g, 12);
+  assert.equal(g.shots.length, 1);
+  const { target } = g.shots[0].flight;
+  assert.ok(Math.abs(target.x) < 1e-9 && Math.abs(target.z - 4.5) < 1e-9);
+  assert.deepEqual(g.chips.queue, []);
+});
+test("MiniBomb: holding steers a clamped marker; release throws to it", () => {
+  const g = chipLab("minibomb", "sword");
+  act(g, "chip", idle);
+  run(g, 11, true);
+  assert.equal(g.player.aim.active, false);
+  run(g, 4, true);
+  assert.equal(g.player.aim.active, true);
+  run(g, 120, true, left);
+  const { x, z } = g.player.aim;
+  assert.ok(Math.abs(Math.hypot(x, z) - 7) < 1e-9 && x > 5);
+  assert.equal(g.player.pose.x, 0, "planted while aiming");
+  assert.deepEqual([g.shots.length, g.chips.queue.length], [0, 2]);
+  const e = dummy(g, x, z);
+  run(g, 60, false);
+  assert.equal(taken(e), 50);
+  assert.deepEqual(g.chips.queue, ["sword"]);
+});
+test("MiniBomb: dash cancels targeting without using the chip or dashing", () => {
+  const g = chipLab("minibomb", "sword");
+  act(g, "chip", idle);
+  run(g, 30, true);
+  act(g, "dash", idle);
+  assert.deepEqual([g.player.aim, g.player.dashT, g.player.dashCd <= 0], [null, 0, true]);
+  run(g, 30, true);
+  run(g, 60, false);
+  assert.deepEqual(g.chips.queue, ["minibomb", "sword"]);
+  assert.equal(g.shots.length, 0);
+});
+test("the open menu pauses combat and ignores action presses", () => {
+  const g = chipLab("cannon"),
+    e = g.spawn("swordy", {}, { x: 0, z: 6 });
+  g.lab.aiPaused = false;
+  g.paused = true;
+  const before = e.brain.remaining;
+  act(g, "chip", idle);
+  act(g, "dash", idle);
+  run(g, 120, false, left);
+  assert.deepEqual(
+    [e.brain.remaining, g.player.pose.x, g.player.chipBuffer, g.player.dashT],
+    [before, 0, 0, 0],
+  );
+  g.paused = false;
+  run(g, 1);
+  assert.ok(e.brain.remaining < before);
+});
+test("the special button uses chips first and Burst once the queue is empty", () => {
+  const g = chipLab("sword");
+  g.player.energy = 100;
+  act(g, "special", idle);
+  run(g, 60);
+  assert.deepEqual([g.chips.queue.length, g.player.energy], [0, 100]);
+  act(g, "special", idle);
+  assert.equal(g.player.energy, 0);
+  setQueue(g, ["sword"]);
+  g.player.energy = 100;
+  act(g, "burst", idle);
+  assert.deepEqual([g.player.energy, g.chips.queue.length], [0, 1]);
+});
+test("chip values are lab-tunable, exported, and never reach survival", () => {
+  const g = chipLab("cannon");
+  const damage = allParams(g.tuning).find((p) => p.key === "chips.cannon.damage");
+  damage.set(g.lab.tuning, 55);
+  const e = dummy(g, 0, 5);
+  useChip(g);
+  assert.equal(taken(e), 55);
+  const json = exportConfig(g.lab);
+  resetDefaults(g);
+  assert.equal(g.tuning.chips.cannon.damage, 40);
+  importConfig(g, json);
+  assert.equal(g.tuning.chips.cannon.damage, 55);
+  g.reset("survival");
+  assert.equal(g.tuning.chips.cannon.damage, 40);
+});
+test("reviving in the lab does not release a half-aimed throw", () => {
+  const g = chipLab("minibomb");
+  act(g, "chip", idle);
+  run(g, 30, true);
+  g.state = "over";
+  restoreHealth(g);
+  run(g, 60);
+  assert.deepEqual([g.chips.queue.length, g.shots.length], [1, 0]);
 });
