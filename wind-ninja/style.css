@@ -1,0 +1,69 @@
+/* Wind Ninja page styles: layout, touch controls, tuning panel, painted UI skin. */
+html,body{margin:0;height:100%;background:#0b0a14;color:#cfd3ee;font:14px/1.4 monospace}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+canvas{width:min(100vw,calc((100vh - 90px)*16/9));aspect-ratio:16/9;image-rendering:pixelated;outline:none}
+p{margin:0;text-align:center;padding:0 8px}
+#touch{display:none}
+body.touch{justify-content:flex-start;height:100vh;height:100dvh;overflow:hidden;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body.touch p{display:none}
+body.touch canvas{width:min(100vw,calc(100dvh*16/9))}
+body.touch #touch{display:block}
+#stick,#touch button{position:fixed;touch-action:none;border:2px solid rgba(207,211,238,.45);border-radius:50%;
+  background:rgba(20,18,31,.4);color:#fff;font:bold 14px monospace;padding:0;-webkit-tap-highlight-color:transparent}
+#stick{width:124px;height:124px;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom))}
+#nub{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:rgba(207,211,238,.6)}
+#bGust{width:84px;height:84px;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));border-color:#3ee6c1!important}
+#bLift{width:68px;height:68px;right:calc(106px + env(safe-area-inset-right));bottom:calc(62px + env(safe-area-inset-bottom));border-color:#ffd27a!important}
+#bPull{width:64px;height:64px;right:calc(24px + env(safe-area-inset-right));bottom:calc(108px + env(safe-area-inset-bottom));border-color:#b9b6ff!important}
+#touch #bReset{width:62px;height:28px;border-radius:14px;left:calc(50% - 31px);bottom:calc(6px + env(safe-area-inset-bottom));font-size:11px}
+#touch button.on{background:rgba(207,211,238,.45)}
+#bDodge{width:60px;height:60px;right:calc(108px + env(safe-area-inset-right));bottom:calc(138px + env(safe-area-inset-bottom));border-color:#ffffff!important;font-size:11px!important}
+@media (orientation:portrait){
+  body.touch canvas{margin-top:calc(40px + env(safe-area-inset-top))}
+  #stick{bottom:calc(70px + env(safe-area-inset-bottom))}
+  #bGust{bottom:calc(70px + env(safe-area-inset-bottom))}
+  #bPull{bottom:calc(164px + env(safe-area-inset-bottom))}
+  #bLift{bottom:calc(128px + env(safe-area-inset-bottom))}
+  #bDodge{bottom:calc(204px + env(safe-area-inset-bottom))}
+}
+.ui{font:bold 12px monospace;color:#fff;background:#1d1b30;border:1px solid #565379;border-radius:8px;padding:5px 10px}
+#modes{display:flex;gap:4px;z-index:5}
+#modes button{padding:4px 8px;font-size:11px;opacity:.85}
+#modes button.sel{background:#2f6f7a;border-color:#9ff3e0;opacity:1}
+body.touch #modes{position:fixed;top:calc(3px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);white-space:nowrap}
+#panel{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 14px;width:min(100vw - 20px,900px);font-size:12px}
+#panel b{display:block;color:#9ff3e0;margin-bottom:2px}
+#panel label{display:block;margin-bottom:3px}
+#panel input{width:100%;margin:0;accent-color:#3ee6c1}
+#panel .row{grid-column:1/-1;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+#out{width:260px;font:11px monospace;background:#14121f;color:#cfd3ee;border:1px solid #565379;display:none}
+#hideBtn{display:none}
+body.lab p{font-size:12px}
+body.lab #panel{display:grid}
+body.lab:not(.touch):not(.closed) canvas{width:min(100vw,calc((100vh - 290px)*16/9));min-width:320px}
+body.test:not(.touch):not(.closed) canvas{width:min(100vw,calc((100vh - 350px)*16/9))}
+body.lab.touch #panel{position:fixed;z-index:4;top:calc(34px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  width:min(100vw - 16px,600px);max-height:58dvh;overflow:auto;touch-action:pan-y;background:rgba(20,18,31,.93);
+  padding:8px;border-radius:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+body.lab.closed #panel{display:none}
+body.lab.touch #hideBtn,body.test #hideBtn{display:block}
+@media (orientation:portrait){ body.lab.touch #panel{top:calc(42px + env(safe-area-inset-top) + 56.25vw);max-height:calc(100dvh - 56.25vw - 290px)} }
+
+/* painted UI skin; remove the newui class and everything above applies again */
+body.newui canvas{image-rendering:auto}
+body.newui #modes button,body.newui .ui{font:bold 11px Georgia,serif;color:#fbf0d4;background:linear-gradient(#1f5d8c,#143a5c);border:2px solid #c99a4a;border-radius:4px}
+body.newui #modes button{padding:3px 7px}
+body.newui #modes button.sel{background:linear-gradient(#46c4f0,#1b7fb5);border-color:#ffe9a8;color:#fff;box-shadow:0 0 6px #5fd4ff}
+body.newui #stick{background:radial-gradient(circle,rgba(60,66,74,.5) 0 100%);border:3px solid rgba(190,196,204,.6)}
+body.newui #nub{background:radial-gradient(circle,#6c747e,#3b4148);border:2px solid #aab1ba;box-sizing:border-box}
+body.newui #touch #bGust,body.newui #touch #bLift,body.newui #touch #bPull,body.newui #touch #bDodge{color:transparent;font-size:0!important;border:0;background:center/100% 100% no-repeat}
+body.newui #touch #bGust{background-image:url(assets/ui/touch-gust.png)}
+body.newui #touch #bLift{background-image:url(assets/ui/touch-lift.png)}
+body.newui #touch #bPull{background-image:url(assets/ui/touch-pull.png)}
+body.newui #touch #bDodge{background-image:url(assets/ui/dash.png);border:3px solid #c99a4a!important;background-size:112% 112%}
+body.newui #touch #bReset{font:bold 11px Georgia,serif;background:linear-gradient(#8d949c,#575e66);border:2px solid #d5dae0}
+body.newui #touch button.on{filter:brightness(1.6)}
+body.newui.touch #modes{gap:2px}
+body.newui.touch #modes button{padding:3px 4px;font-size:9px;border-width:1px}
+body.newui #touch #bDodge::after{content:"DODGE";display:block;margin-top:34px;font:bold 10px Georgia,serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000}

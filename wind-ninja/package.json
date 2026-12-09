@@ -1,0 +1,11 @@
+{
+  "name": "wind-ninja",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Wind Ninja: a 2D beat 'em up prototype where the hero fights with wind. No build step; the package file only exists for the tests.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "python -m http.server 8000"
+  }
+}

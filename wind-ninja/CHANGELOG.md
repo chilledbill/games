@@ -1,5 +1,17 @@
 # Wind Ninja changelog
 
+## 2026-12-08: Refactor into ES modules (branch wind-ninja-refactor)
+
+- The single `index.html` is now `index.html` + `style.css` + `src/` (native ES modules, no build step)
+  and image files in `assets/` instead of base64.
+- Gameplay, visuals, controls, balance, test modes, sliders, saved settings and both UI styles are meant to be
+  unchanged. A replay check against a recording of the old build matched in all five modes
+  (positions, health, states and screen hashes every 20 frames, 1500 frames each).
+- All tuning numbers are now in `src/config/Balance.js`; test arenas in `src/config/Stages.js`.
+- Added `README.md`, `AGENTS.md`, 53 logic tests (`npm test`) and the replay check (`tests/replay/`).
+- Not verified: sound, real phones, and live keyboard/touch input beyond scripted key events.
+- `classic/` is untouched.
+
 ## 2026-12-01: Painted UI, with a switch back
 
 - Art from the supplied UI sheet: (no portrait: the painted face did not fit and the empty frame was removed too), health bar, ability icons with cooldown sweep, touch buttons,
