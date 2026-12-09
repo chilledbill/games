@@ -2,6 +2,44 @@
 
 All dates are 2026. Versions are milestone builds of the Combat Lab prototype.
 
+## [0.3.1] - 2026-12-09 - Combat readability pass
+
+Display and Lab tools only. Gameplay timing, attack selection and damage are unchanged (the
+render-rate digest is identical to 0.3.0).
+
+### Added
+
+- **Ability readout** (key H, on by default, separate from the F1 overlay): the ability running now
+  in large type (gold with a star for finishers), its phase (wind-up / SWING / recovery with tick
+  counts), the combo step and finisher count ("Combo step 3 of 3 | FINISHER 1 of 1"), one line on
+  why it was chosen, and the last six abilities with HIT xN / MISS / INTERRUPTED and what each
+  chained into.
+- **Selection reasons** (`ComboExplainer`): e.g. "Slapshot: target 0.6 m away (row 11 reaches
+  0.0–0.7 m)", "Combo step 3/3, a foe 90° off your aim 1.1 m away: crowd finisher", "Nothing in
+  range of a row: default swing".
+- **Reusable diagnostics**: every `AbilityExecution` can carry an `AbilitySelectionInfo` (source,
+  reason, step, finisher number) and records its end detail and tick. `AbilityHistory` listens to
+  any ASC (player or enemy), so air attacks, guard, magic and Reaction Commands will show up the
+  same way once they exist.
+- **Distinct sword motions** for all six attacks (`SwordPoseLibrary`): overhead chop (Vertical
+  Slash), right-to-left sweep with a torso twist (Horizontal Slash), wrist snap (Slapshot, new kind
+  `Snap`), low hip-drawn lunge (Slide Dash, `Thrust`), crouched full-body spin (Ground Finisher,
+  `Spin`) and a low wide reverse whirl (crowd finisher, new kind `Whirl`). Each kind has its own
+  wind-up point, follow-through point and body lean; the blade still follows the real hit path while
+  it is live.
+- **Finishers stand out**: 35% bigger body motion and a gold glow on the blade from wind-up to the end
+  of the swing.
+- **Ability isolation test** (key 0 panel): pick any granted attack and "Test this attack"; every
+  Attack press then asks the ASC for that ability directly (tags, windows, buffer and the resolver
+  still apply; combo rows and equipment are skipped). "Return to contextual combat" ends it. The
+  readout and the status line show a red banner while it is on.
+- Tests RD-01..03 (pure) and RD-I1..I4 (physics). 125 tests pass.
+
+### Changed
+
+- `slapshot.tres` sword motion Thrust → Snap; `ground_finisher_crowd.tres` Horizontal → Whirl
+  (presentation field only).
+
 ## [0.3.0] - 2026-12-09 - Milestone 3: contextual ground combo
 
 ### Added

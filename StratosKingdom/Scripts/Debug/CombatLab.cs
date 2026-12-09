@@ -21,7 +21,8 @@ namespace StratosKingdom.Debug;
 /// F5 reset, F6 pause, F7 single tick, F8 diagnostic export, F9 slow motion, F10 frame-rate cap,
 /// F11 camera auto-swing, F12 Input Monitor, Delete defeat the current target.
 /// Combat (Milestone 2, number row): 1 hitbox/hurtbox drawing, 2 Combo Master, 3 hitstop,
-/// 4 targets cannot die, 5 restore HP/MP, 6 feedback comparison, 7 feedback settings, 8 encounter settings, 9 enemy behavior, 0 combo abilities (Milestone 3).
+/// 4 targets cannot die, 5 restore HP/MP, 6 feedback comparison, 7 feedback settings, 8 encounter settings, 9 enemy behavior, 0 combo abilities and isolation test (Milestone 3).
+/// H toggles the ability readout (name, phase, combo step, reason, recent results; on by default).
 /// Controller (lab only): Back/View reset, Start/Menu pause, D-pad right step,
 /// D-pad up slow motion, D-pad down defeat the current target.
 /// </summary>
@@ -49,6 +50,7 @@ public partial class CombatLab : Node3D
     private CombatFeedbackPanel? _feedbackPanel;
     private EnemySpawnerPanel? _spawnerPanel;
     private AbilityLoadoutPanel? _loadoutPanel;
+    private AbilityReadout? _abilityReadout;
     private EnemyBehaviorPanel? _enemyPanel;
     private bool _usingEncounter;
     private bool _waitingForWalkIn;
@@ -172,7 +174,15 @@ public partial class CombatLab : Node3D
         {
             _loadoutPanel = new AbilityLoadoutPanel();
             DebugUi.AddChild(_loadoutPanel);
-            _loadoutPanel.Initialize(PlayerOne.Pawn.Combo, ApplyLayout, UpdateLabStatus);
+            _loadoutPanel.Initialize(PlayerOne.Pawn.Combo, ApplyLayout, UpdateLabStatus, PlayerOne.Pawn.Abilities);
+        }
+
+        if (DebugUi != null)
+        {
+            // Ability readout (key H): on by default, independent of the F1 overlay.
+            _abilityReadout = new AbilityReadout { Name = "AbilityReadout" };
+            DebugUi.AddChild(_abilityReadout);
+            _abilityReadout.Initialize(World, PlayerOne);
         }
 
         if (PlayerOne.DeviceInput != null)
@@ -452,6 +462,9 @@ public partial class CombatLab : Node3D
             case Key.F12:
                 InputMonitor?.Toggle();
                 break;
+            case Key.H:
+                _abilityReadout?.Toggle();
+                break;
             case Key.Delete:
                 DefeatCurrentTarget();
                 break;
@@ -533,6 +546,9 @@ public partial class CombatLab : Node3D
     }
 
     /// <summary>Lab: shows the combo abilities panel (key 0) and hides the other panels.</summary>
+    /// <summary>The on-screen ability readout (key H), for tests and screenshots.</summary>
+    public AbilityReadout? AbilityReadout => _abilityReadout;
+
     public void ShowLoadoutPanel()
     {
         if (_loadoutPanel == null)
@@ -732,6 +748,10 @@ public partial class CombatLab : Node3D
         CombatRules rules = World.Resolver.Rules;
         bool comboMaster = PlayerOne?.Pawn?.Combo?.ComboMaster ?? false;
         string loadout = PlayerOne?.Pawn?.Combo?.Loadout.Describe() ?? "none";
+        if (PlayerOne?.Pawn?.Combo?.IsolatedAbility is { } isolated)
+        {
+            loadout += $" | ISOLATION TEST: {isolated}";
+        }
         string layout = _usingEncounter ? "spawner encounter" : Layouts[_layoutIndex].Name;
         if (_waitingForWalkIn)
         {

@@ -47,5 +47,10 @@ public static class UnitTests
         {
             yield return test;
         }
+
+        foreach (UnitTestCase test in ReadabilityTests.All())
+        {
+            yield return test;
+        }
     }
 }

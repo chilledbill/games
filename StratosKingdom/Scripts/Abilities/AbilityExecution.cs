@@ -53,6 +53,19 @@ public sealed class AbilityExecution
 
     public AbilityEndReason EndReason { get; internal set; } = AbilityEndReason.None;
 
+    /// <summary>Why it ended, in words (e.g. "replaced by ground_slash_b"). Diagnostics only.</summary>
+    public string EndDetail { get; internal set; } = string.Empty;
+
+    /// <summary>World tick the execution ended on (-1 while active).</summary>
+    public int EndWorldTick { get; internal set; } = -1;
+
+    /// <summary>
+    /// How the ability was chosen (combo step, finisher number, reason), written by whoever asked
+    /// for it (the combo component today; magic, air rows and Reaction Commands later). Read only by
+    /// diagnostics; gameplay never looks at it.
+    /// </summary>
+    public AbilitySelectionInfo? Selection { get; set; }
+
     public bool CompletionRequested { get; private set; }
 
     public string CompletionDetail { get; private set; } = string.Empty;

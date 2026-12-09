@@ -68,6 +68,14 @@ public partial class ComboComponent : Node
         set => Loadout.ComboMaster = value;
     }
 
+    /// <summary>
+    /// Combat Lab isolation test: while set, the attack button asks the ASC for this ability every
+    /// time (no counters, no row walk, no combo-complete gate). The request still goes through the
+    /// ASC with its tags, windows and buffer, and through the same melee behavior and resolver.
+    /// Null = normal contextual combat.
+    /// </summary>
+    public StringName? IsolatedAbility { get; private set; }
+
     public ComboState State { get; } = new();
 
     public ComboSelectionReport? LastReport { get; private set; }
@@ -99,6 +107,16 @@ public partial class ComboComponent : Node
         RebuildRows();
     }
 
+    /// <summary>Lab: start (ability id) or end (null) the isolation test. Applies to the next press.</summary>
+    public void SetIsolation(StringName? abilityId)
+    {
+        IsolatedAbility = abilityId is { IsEmpty: false } ? abilityId : null;
+        State.Clear();
+        _trace?.Add(0, _owner, TraceCategory.Lab, IsolatedAbility != null
+            ? $"isolation test: attack button repeats {IsolatedAbility}"
+            : "isolation test off: normal contextual combat");
+    }
+
     public void ResetRuntimeState()
     {
         State.Clear();
@@ -120,6 +138,11 @@ public partial class ComboComponent : Node
         bool logRejection,
         bool freshPress = false)
     {
+        if (IsolatedAbility != null)
+        {
+            return TryStartIsolated(self, abilities, actors, baseContext, logRejection);
+        }
+
         AbilityExecution? active = abilities.ActiveExecution;
         MeleeAttackState? previous = active?.Melee;
         bool fromAttack = previous != null;
@@ -175,6 +198,12 @@ public partial class ComboComponent : Node
 
             _trace?.Add(baseContext.WorldTick, _owner, TraceCategory.Request,
                 $"combo step {State.StepsThisCombo}: count {count}/{MaxGroundCount} finishers {finishers} -> {choice}");
+            if (abilities.ActiveExecution is { } started)
+            {
+                started.Selection = new AbilitySelectionInfo(
+                    "combo", ComboExplainer.Reason(choice, count, MaxGroundCount), State.StepsThisCombo, MaxGroundCount,
+                    choice.IsFinisher, choice.IsFinisher ? finishers : 0, MaxFinishers);
+            }
         }
 
         if (result.Allowed || logRejection || freshPress)
@@ -183,6 +212,49 @@ public partial class ComboComponent : Node
                 baseContext.WorldTick, count, finishers, MaxGroundCount, situation.CurrentMotion, fromAttack,
                 previous?.Connected ?? false, choice, ComboResolver.Explain(_rows, situation),
                 result.Allowed ? "started" : result.ToString());
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Isolation test: the chosen ability through the ASC, with its own combo row (if the table has
+    /// one) so finisher flags, aim and the melee state match a normal start. No counters.
+    /// </summary>
+    private ActivationResult TryStartIsolated(
+        CombatActor self,
+        AbilitySystemComponent abilities,
+        IReadOnlyList<CombatActor> actors,
+        in AbilityContext baseContext,
+        bool logRejection)
+    {
+        StringName abilityId = IsolatedAbility!;
+        ComboRowData? row = null;
+        foreach (ComboRowData candidate in _rows)
+        {
+            if (candidate.AbilityId == abilityId)
+            {
+                row = candidate;
+                break;
+            }
+        }
+
+        ComboSituation situation = BuildSituation(self, actors, !self.IsGrounded, 1, 1, 0);
+        row ??= new ComboRowData(-1, 3, -1, 0, 0, 0, abilityId, 0, 0, 0, 0, -2, 2, new StringName());
+        var choice = new ComboChoice(row, situation.Primary, ComboChoiceRoute.Isolation);
+        AbilityContext context = baseContext with
+        {
+            Combo = choice,
+            AimYaw = AimFor(self, choice, actors, baseContext.Input.MoveWorld),
+            Source = $"{baseContext.Source}: isolation test {abilityId}",
+        };
+        ActivationResult check = logRejection ? ActivationResult.Success() : abilities.CanActivate(abilityId, context.Kind, choice.IsFinisher);
+        ActivationResult result = check.Allowed ? abilities.RequestAbility(abilityId, context) : check;
+        if (result.Allowed && abilities.ActiveExecution is { } started)
+        {
+            State.StepsThisCombo++;
+            started.Selection = new AbilitySelectionInfo(
+                "isolation", ComboExplainer.Reason(choice, 1, 1), State.StepsThisCombo, 0, choice.IsFinisher, 0, 0, Isolated: true);
         }
 
         return result;

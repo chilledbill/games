@@ -15,6 +15,12 @@ public enum SwordMotionKind
     Rising = 3,
     Spin = 4,
     Descending = 5,
+
+    /// <summary>Short wrist snap from the shoulder (close-range modifiers such as Slapshot).</summary>
+    Snap = 6,
+
+    /// <summary>Low, wide full turn that sweeps every side (crowd finishers).</summary>
+    Whirl = 7,
 }
 
 /// <summary>

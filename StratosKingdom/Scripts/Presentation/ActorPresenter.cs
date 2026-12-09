@@ -25,6 +25,19 @@ public partial class ActorPresenter : Node
     private SwordTrail? _trail;
     private ExecutionId _lastWhoosh;
     private Vector3 _impactRestPosition;
+    private Vector3 _impactRestRotation;
+    private bool _bodyPosed;
+    private bool _glowActive;
+    private readonly List<(MeshInstance3D Mesh, Material? Original)> _bladeMeshes = new();
+    private readonly StandardMaterial3D _finisherGlow = new()
+    {
+        AlbedoColor = new Color(1.0f, 0.75f, 0.2f, 0.55f),
+        EmissionEnabled = true,
+        Emission = new Color(1.0f, 0.7f, 0.15f),
+        EmissionEnergyMultiplier = 2.0f,
+        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+    };
     private Vector3 _impactLocalDirection;
     private CombatFeedbackSettings? _impactSettings;
     private bool _impactFinisher;
@@ -75,11 +88,17 @@ public partial class ActorPresenter : Node
         {
             _weaponRestPosition = WeaponPivot.Position;
             _weaponRestRotation = WeaponPivot.Rotation;
+            foreach (Node child in WeaponPivot.FindChildren("*", nameof(MeshInstance3D), true, false))
+            {
+                var mesh = (MeshInstance3D)child;
+                _bladeMeshes.Add((mesh, mesh.MaterialOverlay));
+            }
         }
 
         if (ImpactModel != null)
         {
             _impactRestPosition = ImpactModel.Position;
+            _impactRestRotation = ImpactModel.Rotation;
             foreach (Node child in ImpactModel.FindChildren("*", nameof(MeshInstance3D), true, false))
             {
                 var mesh = (MeshInstance3D)child;
@@ -195,6 +214,8 @@ public partial class ActorPresenter : Node
     public void ResetFeedback()
     {
         _lastWhoosh = default;
+        RestBody();
+        SetFinisherGlow(false, 0.0f);
         ClearTrail();
         ClearImpact();
     }
@@ -226,15 +247,23 @@ public partial class ActorPresenter : Node
         }
 
         AbilityExecution? execution = actor.Abilities?.ActiveExecution;
-        if (execution?.Melee is { Attack.Hits.Count: > 0 } melee)
+        if (execution?.Melee is { Attack.Hits.Count: > 0 } melee && !actor.IsDefeated)
         {
             UpdateWeaponAttack(execution, melee);
             return;
         }
 
+        RestBody();
+        SetFinisherGlow(false, 0.0f);
         UpdateWeaponHover(actor, worldTick);
     }
 
+    /// <summary>
+    /// Sword and body for one attack tick. The blade follows the real hit path while it is live, so
+    /// what you see lines up with the hits; the wind-up, follow-through and body lean come from the
+    /// attack's <see cref="SwordMotionKind"/> (<see cref="SwordPoseLibrary"/>). Finishers lean further
+    /// and the blade glows gold.
+    /// </summary>
     private void UpdateWeaponAttack(AbilityExecution execution, MeleeAttackState melee)
     {
         if (WeaponPivot == null)
@@ -244,16 +273,22 @@ public partial class ActorPresenter : Node
 
         HitSnapshot first = melee.Attack.Hits[0];
         HitSnapshot last = melee.Attack.Hits[^1];
+        SwordPose pose = SwordPoseLibrary.Get(melee.Attack.SwordMotion);
         int tick = execution.LocalTick;
         Vector3 restTip = _weaponRestPosition + new Basis(Vector3.Forward, -0.26f) * Vector3.Up;
         Vector3 tip;
+        SwordPhase phase;
+        float t;
         if (tick < first.StartTick)
         {
-            float t = first.StartTick <= 0 ? 1.0f : tick / (float)first.StartTick;
-            tip = restTip.Lerp(first.LocalCenter(first.StartTick), Ease(t));
+            phase = SwordPhase.Windup;
+            t = first.StartTick <= 0 ? 1.0f : tick / (float)first.StartTick;
+            tip = SwordPoseLibrary.WindupTip(pose, restTip, first.LocalCenter(first.StartTick), t);
         }
         else if (tick < last.EndTickExclusive)
         {
+            phase = SwordPhase.Strike;
+            t = (tick - first.StartTick + 1) / (float)Mathf.Max(1, last.EndTickExclusive - first.StartTick);
             HitSnapshot live = first;
             foreach (HitSnapshot hit in melee.Attack.Hits)
             {
@@ -267,9 +302,10 @@ public partial class ActorPresenter : Node
         }
         else
         {
+            phase = SwordPhase.Recovery;
             int recovery = Mathf.Max(1, execution.Ability.DurationTicks - last.EndTickExclusive);
-            float t = (tick - last.EndTickExclusive) / (float)recovery;
-            tip = last.LocalCenter(last.EndTickExclusive - 1).Lerp(restTip, Ease(Mathf.Clamp(t, 0.0f, 1.0f)));
+            t = (tick - last.EndTickExclusive) / (float)recovery;
+            tip = SwordPoseLibrary.RecoveryTip(pose, last.LocalCenter(last.EndTickExclusive - 1), restTip, t);
         }
 
         Vector3 direction = (tip - AttackHandPoint).Normalized();
@@ -283,9 +319,52 @@ public partial class ActorPresenter : Node
         Vector3 z = x.Cross(direction);
         WeaponPivot.Basis = new Basis(x, direction, z);
         WeaponPivot.Position = AttackHandPoint;
+
+        // Body pose on the model's rotation only; CombatFeedback's hit recoil owns its position.
+        if (ImpactModel != null)
+        {
+            ImpactModel.Rotation = _impactRestRotation + SwordPoseLibrary.BodyRotation(pose, phase, t, melee.IsFinisher);
+            _bodyPosed = true;
+        }
+
+        float glow = phase switch
+        {
+            SwordPhase.Windup => 0.35f + 0.65f * t,
+            SwordPhase.Strike => 1.0f,
+            _ => 1.0f - t,
+        };
+        SetFinisherGlow(melee.IsFinisher, glow);
     }
 
-    private static float Ease(float t) => t * t * (3.0f - 2.0f * t);
+    private void RestBody()
+    {
+        if (!_bodyPosed || ImpactModel == null)
+        {
+            return;
+        }
+
+        ImpactModel.Rotation = _impactRestRotation;
+        _bodyPosed = false;
+    }
+
+    private void SetFinisherGlow(bool active, float strength)
+    {
+        if (active)
+        {
+            _finisherGlow.AlbedoColor = new Color(1.0f, 0.75f, 0.2f, 0.6f * Mathf.Clamp(strength, 0.0f, 1.0f));
+        }
+
+        if (_glowActive == active)
+        {
+            return;
+        }
+
+        _glowActive = active;
+        foreach ((MeshInstance3D mesh, Material? original) in _bladeMeshes)
+        {
+            mesh.MaterialOverlay = active ? _finisherGlow : original;
+        }
+    }
 
     private void UpdateGroundShadow(CombatActor actor)
     {

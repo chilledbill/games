@@ -71,8 +71,9 @@ Scripts/  Core/       CombatWorld (tick phases), PlayerContext (+ PlayerInputMon
                       AbilityLoadout (equipped combo abilities; ComboComponent keeps a per-actor copy)
           Targeting/  TargetingController, TargetSelector (pure), TargetableComponent, TargetingSettings
           Camera/     CameraRig (presentation), Kh2CameraModel (pure), CameraParameters
-          Presentation/ ActorPresenter, CombatFeedback (+ settings, sword trail, generated audio), Billboard
-          Debug/      CombatLab, DebugOverlay, InputMonitor (F12, read-only), RangeVisualizer, HitboxVisualizer (key 1), AbilityLoadoutPanel (key 0), DiagnosticExporter
+          Presentation/ ActorPresenter, SwordPoseLibrary (pose per SwordMotionKind), CombatFeedback (+ settings, sword trail, generated audio), Billboard
+          Debug/      CombatLab, DebugOverlay, InputMonitor (F12, read-only), RangeVisualizer, HitboxVisualizer (key 1), AbilityLoadoutPanel (key 0, + isolation test),
+                      AbilityReadout (key H) + AbilityReadoutText + AbilityHistory (read-only), DiagnosticExporter
           Enemies/    EnemyBrain, EnemyBehaviorProfile, EnemySpawner, EnemySpawnSettings, EnemySpawnType, SpawnPlacement
 Data/     Movement/ Camera/ Targeting/ Abilities/ Attributes/ ComboRules/ Combat/ Loadouts/ Enemies/ Presentation/  (+ reserved Spells/)
 Tests/    TestRunner.tscn, Framework/, Unit/ (pure), Integration/ (real scene + physics), LabScreenshot.tscn
@@ -120,6 +121,13 @@ dates in DEVELOPMENT_STATUS.md.
 - No generic unlimited attack homing; attack movement follows authored displacement and collision.
 - Add regression tests and Combat Lab support with every mechanic. Update CHANGELOG.md,
   DEVELOPMENT_STATUS.md, Docs/KnownDifferences.md and this file when decisions change.
+- Ability diagnostics are read-only. Whatever starts an ability fills `AbilityExecution.Selection`
+  (`AbilitySelectionInfo`: source, reason, step, finisher number); `AbilityHistory` records any ASC.
+  New action types (air rows, guard, magic, Reaction Commands) plug in by filling `Selection`, not by
+  adding a second display path. Give each new attack its own `SwordMotionKind` with an entry in
+  `SwordPoseLibrary`; body poses write `ImpactModel.Rotation` only (recoil owns its position).
+- The Lab isolation test (`ComboComponent.SetIsolation`) must keep going through the ASC; it only
+  skips combo selection. Never let it bypass tags, windows, the buffer or the resolver.
 - The Input Monitor is read-only: it reads `PlayerContext.GetInputMonitorSnapshot()` and
   `PlayerInputSource.SampleDiagnostics()`, which must never consume edges or change state. Do not
   add a second input path for it. The snapshot carries the pawn's buffered attack and its expiry

@@ -1,11 +1,12 @@
 # Development status
 
-Last updated: **2026-12-09** · Build: 0.3.0
+Last updated: **2026-12-09** · Build: 0.3.1
 
 ## Current milestone
 
-**Milestone 3 — contextual ground combo: implemented and tested. Waiting for the owner's approval**
-(controller test, Docs/ControllerTesting.md section K) before Milestone 4 (aerial combat) starts.
+**Milestone 3 — contextual ground combo: implemented and tested, plus a readability pass (0.3.1:
+ability readout on key H, distinct sword motions, isolation test). Waiting for the owner's approval**
+(controller test, Docs/ControllerTesting.md sections K and L) before Milestone 4 (aerial combat) starts.
 
 Master v2.1 phases covered: 0 (skeleton), 1 (locomotion, camera, soft/hard lock), 2 (basic melee),
 2.5 (sparring AI, walk-in waves; owner addition) and 3 (ordered contextual rows, Slapshot, Slide
@@ -28,12 +29,13 @@ Dash, crowd finisher, ability toggles, Combo Plus / Negative Combo / Finishing P
 | Reactions | Flinch with KH2 hit-back push; launch with KH2 blow flight and down time; defeat at 0 HP |
 | Hitstop | Per actor, off by default, from the next tick, max of overlapping requests; input captured during it. Independent 0–300 tick normal and finisher overrides in the Lab |
 | Buffer | One-slot attack buffer, actor-time expiry, replace/consume/drop/expire explicit |
+| Readability | Ability readout (H): current ability, phase, combo step and finisher count, selection reason, last six results (hit / miss / interrupted, chains). Isolation test in the key 0 panel. Six distinct procedural sword motions with wind-up, lean and follow-through; finishers lean further and glow gold |
 | Presentation | Procedural sword and blade trails, confirmed-contact sparks, mesh-only white flash and recoil, camera render impulses, synthesized swing and hit sounds, stronger finisher cues, and separate player-hit and enemy-hit tuning |
 | Lab | Walk-in encounter, stationary combo fixtures, four AI layouts, overlay (including AI state), Input Monitor (F12), hit/hurt drawing (1), Combo Master (2), hitstop (3), targets cannot die (4), restore HP/MP (5), feedback (6/7), spawner (8), AI tuning (9), tuning reload, diagnostic export, frame-rate modes |
 | Enemy AI | Passive pursuer, circling, and deliberately slow melee attacker. Per-behavior resources and persisted Lab tuning; attacks use ASC and existing reactions |
 | Tuning | Wide sliders with numeric entries, units, individual resets, and tooltips. Up to 10× visual gain |
 | Encounters | Default walk-in starts automatic waves of three basic attackers. Manual, auto respawn, fixed rosters and endless waves use validated fixed or seeded random positions, stable actor removal, and persistent Lab settings |
-| Tests | 118 automated tests + render-rate digest script (movement and combat) |
+| Tests | 125 automated tests + render-rate digest script (movement and combat) |
 
 ## Unfinished (by plan)
 
@@ -60,15 +62,17 @@ Dash, crowd finisher, ability toggles, Combo Plus / Negative Combo / Finishing P
 
 ## Test results
 
-Executed 2026-12-09 for Milestone 3 in this workspace (Linux x86_64, Godot 4.7.2 .NET headless,
-.NET SDK 8.0.134):
+Executed 2026-12-09 for the 0.3.1 readability pass in this workspace (Linux x86_64, Godot 4.7.2
+.NET headless, .NET SDK 8.0.134):
 
 | Command | Result |
 |---|---|
 | `dotnet build` | 0 warnings, 0 errors |
-| `godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn` | **118 passed, 0 failed** (691 checks), exit code 0 |
-| `Tools/run_render_rate_check.sh` | **PASS**. Digest `1E84C16EB2AD04DC-D277E16023FBF798` (unchanged: base loadout behaves as before) at 30, 60, 120, 144 and 240 fps |
-| `godot --path . res://Tests/LabScreenshot.tscn` (virtual display) | Crowd finisher in the crowd fixture with the abilities panel open, checked visually |
+| `godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn` | **125 passed, 0 failed** (778 checks), exit code 0 |
+| `Tools/run_render_rate_check.sh` | **PASS**. Digest `1E84C16EB2AD04DC-D277E16023FBF798` (unchanged from 0.3.0: the pass does not change gameplay) at 30, 60, 120, 144 and 240 fps |
+| `godot --path . res://Tests/LabScreenshot.tscn` (virtual display) | Readout during the finisher with the overlay hidden, and the isolation test with the panel open, checked visually |
+
+Milestone 3 (0.3.0) the same day: 118 passed (691 checks), same digest.
 
 Earlier, for 0.2.6 the owner's Windows run (`Tools/run_tests.ps1`, .NET SDK 10.0.405) passed all
 108 tests and the render-rate check with the same digest.
@@ -81,7 +85,8 @@ drop during finisher), **T13** (ledger; two hurt volumes overlapped, one hit), T
 and **root motion into a wall**, no hit through it), T15 (target invalidation and **defeat
 mid-swing**), T19, **T20** (hitstop with a press captured during the freeze), T24 (movement and
 combat digests), T25, T26 (reset, including after combat), **T08** (Combo Plus / Negative / Finishing
-Plus / Combo Master counts, pure and in physics). Milestone 3 fixtures: M3-01..05, M3-I1..I3. Not yet
+Plus / Combo Master counts, pure and in physics). Milestone 3 fixtures: M3-01..05, M3-I1..I3.
+Readability pass: RD-01..03, RD-I1..I4. Not yet
 executable: T07, T16–T18,
 T21–T23 (later features), T27 (needs the laptop).
 

@@ -38,7 +38,7 @@ script = ExtResource("4_melee")
 ReferenceMotionId = 154
 RootMotionKeys = PackedVector2Array(0, 0.0, 8, 0.3)
 Hits = Array[ExtResource("3_hit")]([SubResource("Resource_hit")])
-SwordMotion = 1
+SwordMotion = 7
 Evidence = 3
 EvidenceNotes = "Root motion 0.3 m: PROVISIONAL."
 

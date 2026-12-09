@@ -92,6 +92,9 @@ public enum ComboChoiceRoute
 
     /// <summary>Nothing passed: the fallback row (5 ground / 9 air) joined the walk.</summary>
     Fallback,
+
+    /// <summary>Combat Lab isolation test: the row was picked by hand, not by the walk.</summary>
+    Isolation,
 }
 
 /// <summary>Per-row explanation for the Combat Lab ("why that attack?").</summary>

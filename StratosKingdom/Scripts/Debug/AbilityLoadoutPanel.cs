@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
+using StratosKingdom.Abilities;
 using StratosKingdom.Combat;
 
 namespace StratosKingdom.Debug;
@@ -7,7 +10,9 @@ namespace StratosKingdom.Debug;
 /// <summary>
 /// Combat Lab panel (key 0): equips the combo abilities on player 1 and jumps to the
 /// Milestone 3 fixtures. Changes apply to the next attack press; the loadout resource on disk
-/// is never edited (the combo component holds its own copy).
+/// is never edited (the combo component holds its own copy). Also hosts the ability isolation
+/// test: the attack button repeats one chosen attack through the ASC, skipping combo selection,
+/// until "Return to contextual combat".
 /// </summary>
 public partial class AbilityLoadoutPanel : PanelContainer
 {
@@ -21,9 +26,14 @@ public partial class AbilityLoadoutPanel : PanelContainer
     private CheckBox _portLock = null!;
     private SpinBox _comboPlus = null!;
     private SpinBox _finishingPlus = null!;
+    private OptionButton _isolationChoice = null!;
+    private Button _isolationStart = null!;
+    private Button _isolationStop = null!;
+    private Label _isolationState = null!;
+    private readonly List<StringName> _isolationIds = new();
     private bool _refreshing;
 
-    internal void Initialize(ComboComponent combo, Action<int> selectLayout, Action changed)
+    internal void Initialize(ComboComponent combo, Action<int> selectLayout, Action changed, AbilitySystemComponent? abilities = null)
     {
         _combo = combo;
         _changed = changed;
@@ -71,6 +81,7 @@ public partial class AbilityLoadoutPanel : PanelContainer
         content.AddChild(layout);
         _summary = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(320, 0) };
         content.AddChild(_summary);
+        AddIsolationControls(content, abilities);
         Refresh();
     }
 
@@ -87,6 +98,18 @@ public partial class AbilityLoadoutPanel : PanelContainer
         _master.ButtonPressed = loadout.ComboMaster;
         _portLock.ButtonPressed = _combo.PortLockFiltersBaseKind2Rows;
         _summary.Text = $"Ground combo: {loadout.GroundMaxCount} steps, {loadout.MaxFinishers} finisher(s). {loadout.Describe()}.";
+        bool isolated = _combo.IsolatedAbility != null;
+        int selected = isolated ? _isolationIds.IndexOf(_combo.IsolatedAbility!) : -1;
+        if (selected >= 0)
+        {
+            _isolationChoice.Select(selected);
+        }
+
+        _isolationStop.Disabled = !isolated;
+        _isolationState.Text = isolated
+            ? $"ISOLATION: Attack repeats {_combo.IsolatedAbility} (no combo selection)."
+            : "Normal contextual combat.";
+        _isolationState.AddThemeColorOverride("font_color", isolated ? AbilityReadoutText.InterruptColor : AbilityReadoutText.Dim);
         _refreshing = false;
     }
 
@@ -106,6 +129,48 @@ public partial class AbilityLoadoutPanel : PanelContainer
         loadout.ComboMaster = _master.ButtonPressed;
         _combo.SetLoadout(loadout);
         _combo.PortLockFiltersBaseKind2Rows = _portLock.ButtonPressed;
+        Refresh();
+        _changed();
+    }
+
+    /// <summary>Every granted attack ability (anything with melee data), sorted by name.</summary>
+    private void AddIsolationControls(VBoxContainer content, AbilitySystemComponent? abilities)
+    {
+        content.AddChild(new HSeparator());
+        content.AddChild(new Label { Text = "Ability isolation test" });
+        _isolationChoice = new OptionButton
+        {
+            FocusMode = FocusModeEnum.None,
+            TooltipText = "Pick one attack. While isolation is on, every Attack press asks the ASC for it directly (tags, windows and buffer still apply; combo rows and equipment are skipped).",
+        };
+        if (abilities != null)
+        {
+            foreach (StringName id in abilities.GrantedAbilityIds.OrderBy(id => id.ToString()))
+            {
+                if (abilities.GetGrantedDefinition(id) is { Melee: not null } definition)
+                {
+                    _isolationIds.Add(id);
+                    _isolationChoice.AddItem(AbilityReadoutText.ShortName(definition.DisplayName));
+                }
+            }
+        }
+
+        content.AddChild(_isolationChoice);
+        var buttons = new HBoxContainer();
+        _isolationStart = new Button { Text = "Test this attack", FocusMode = FocusModeEnum.None, Disabled = _isolationIds.Count == 0 };
+        _isolationStart.Pressed += () => SetIsolation(_isolationIds[_isolationChoice.Selected]);
+        _isolationStop = new Button { Text = "Return to contextual combat", FocusMode = FocusModeEnum.None };
+        _isolationStop.Pressed += () => SetIsolation(null);
+        buttons.AddChild(_isolationStart);
+        buttons.AddChild(_isolationStop);
+        content.AddChild(buttons);
+        _isolationState = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(320, 0) };
+        content.AddChild(_isolationState);
+    }
+
+    private void SetIsolation(StringName? abilityId)
+    {
+        _combo.SetIsolation(abilityId);
         Refresh();
         _changed();
     }

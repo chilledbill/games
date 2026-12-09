@@ -404,6 +404,8 @@ public partial class AbilitySystemComponent : Node
             ? ExecutionStatus.Completed
             : ExecutionStatus.Interrupted;
         execution.EndReason = reason;
+        execution.EndDetail = detail;
+        execution.EndWorldTick = worldTick;
 
         foreach (TagGrantHandle handle in execution.OwnedTags)
         {

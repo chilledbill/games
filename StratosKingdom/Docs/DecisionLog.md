@@ -292,6 +292,20 @@ port-only changes need validation, so the default is now KH2's rule, which matte
 crowd finisher. The reference's filter stays as `ComboComponent.PortLockFiltersBaseKind2Rows`
 (Lab panel), off by default.
 
+## D-027 Readability pass: poses on the presenter, isolation through the ASC (2026-12-09)
+
+Requested before Milestone 4 so the owner can tell attacks apart with placeholder art.
+- Body poses go on `ImpactModel.Rotation`, written only by `ActorPresenter`. CombatFeedback's hit
+  recoil keeps `ImpactModel.Position`, so the two never fight. No skeleton or animation framework:
+  one static table of poses per `SwordMotionKind`.
+- The isolation test lives in `ComboComponent` (the code that already turns an Attack press into an
+  ASC request). It skips the counters and the row walk only; the request still goes through
+  `CanActivate` / `RequestAbility`, so tags, windows, the buffer and the resolver behave as in
+  normal play. Equipment is skipped on purpose (testing Slapshot without equipping it is the point).
+  It is off unless set from the Lab and is not saved.
+- Selection reasons are attached to the execution (`AbilitySelectionInfo`) rather than kept in the
+  readout, so later sources (air rows, magic, Reaction Commands) can explain themselves the same way.
+
 ## D-026 Combo ends after its last finisher (2026-12-09)
 
 Finishers now carry a finisher-chain window (for Finishing Plus). To keep "no illegal post-finisher

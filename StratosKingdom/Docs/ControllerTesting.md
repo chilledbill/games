@@ -175,6 +175,26 @@ Press **0** for the combo abilities panel. Its "Milestone 3 fixture" list moves 
 5. **Feel.** Do Slapshot and Slide Dash trigger at the distances you expect from KH2? Too eager, too
    rare? All ranges are guesses; your notes decide the next pass.
 
+## L. Readability pass (0.3.1)
+
+The ability readout sits at the top of the screen (press **H** to hide or show it; it works with the
+F1 overlay off).
+
+1. **Readout.** On the T04 fixture, tap Attack three times. Expected: the name of each swing, its
+   phase (wind-up / SWING / recovery), "Combo step N of 3", and the finisher in gold with a star.
+   The history lines show HIT x1 and "-> next swing".
+2. **Reasons.** Equip Slapshot on the close fixture and Slide Dash on the far one (key 0). The "Why"
+   line should say the distance and the row's reach. On the crowd fixture the finisher line says a
+   foe is off your aim.
+3. **Miss / interrupted.** Swing at nothing: MISS. Let a sparring attacker (key 9) hit you mid-swing:
+   INTERRUPTED (replaced by the flinch).
+4. **Can you tell the swings apart without the readout?** Vertical chop, right-to-left sweep,
+   Slapshot wrist snap, Slide Dash lunge, finisher spin, crowd-finisher low whirl. Finishers should
+   look bigger and their blade glows gold.
+5. **Isolation test.** Key 0 → "Ability isolation test", pick an attack, "Test this attack". Every
+   Attack press repeats it (a red banner says so). "Return to contextual combat" puts the normal
+   combo back.
+
 ## Report back
 
 For each ✗ please note: what you did, what you expected from KH2FM, and what happened. A short

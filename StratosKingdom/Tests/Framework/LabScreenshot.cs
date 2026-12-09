@@ -81,6 +81,30 @@ public partial class LabScreenshot : Node
         harness.SetScript(lab, tick => new ScriptedPad { Attack = tick < 70 && tick % 6 < 2 });
         await harness.RunTicks(lab.World, 58);
         await Capture("07_crowd_finisher_abilities_panel");
+
+        // Readability pass: overlay hidden, ability readout on its own, mid-finisher.
+        lab.Lab.ApplyLayout(Debug.CombatLab.Fixture120LayoutIndex);
+        await harness.RunFrames(2);
+        for (int guard = 0; lab.Lab.Overlay != null && lab.Lab.Overlay.Mode != Debug.DebugOverlay.OverlayMode.Hidden && guard < 8; guard++)
+        {
+            lab.Lab.Overlay.CycleMode();
+        }
+
+        if (lab.Lab.Hitboxes != null)
+        {
+            lab.Lab.Hitboxes.Visible = false;
+        }
+
+        harness.SetScript(lab, tick => new ScriptedPad { Attack = tick < 70 && tick % 6 < 2 });
+        await harness.RunTicks(lab.World, 61);
+        await Capture("08_readout_finisher_spin");
+
+        // Isolation test from the abilities panel: Slapshot repeated, rows skipped.
+        lab.Player.Combo!.SetIsolation("slapshot");
+        lab.Lab.ShowLoadoutPanel();
+        harness.SetScript(lab, tick => new ScriptedPad { Attack = tick < 70 && tick % 6 < 2 });
+        await harness.RunTicks(lab.World, 34);
+        await Capture("09_isolation_test");
         GetTree().Quit(0);
     }
 
