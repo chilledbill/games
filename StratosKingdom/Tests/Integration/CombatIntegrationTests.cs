@@ -76,6 +76,7 @@ public static class CombatIntegrationTests
         yield return new IntegrationTestCase("FX-03", "Feedback panel clicks never queue a sword swing", FeedbackPanelInput);
         yield return new IntegrationTestCase("FX-04", "Live controls, presets and restore defaults update the running lab", FeedbackTuningControls);
         yield return new IntegrationTestCase("FX-05", "Portable feedback profile round-trips and validates imported values", FeedbackProfileRoundTrip);
+        yield return new IntegrationTestCase("FX-06", "Player hit uses ASC flinch and independent incoming feedback", PlayerHitFeedback);
         yield return new IntegrationTestCase("T20-c", "Normal and finisher hitstop overrides apply independently to confirmed hits", HitstopOverrides);
     }
 
@@ -476,8 +477,9 @@ public static class CombatIntegrationTests
         var rules = new CombatRules().CopyWith(hitstop: true, hitstopOverrides: new CombatRules.HitstopDurations(0, 19));
         try
         {
-            CombatFeedbackProfile.Save(path, settings, rules);
-            var (loaded, restored) = CombatFeedbackProfile.Load(path, new CombatFeedbackSettings(),
+            var playerTuning = new CombatFeedbackSettings { RecoilStrength = 2.15f, ImpactVolume = 0.28f, Enabled = false };
+            CombatFeedbackProfile.Save(path, settings, rules, playerTuning);
+            var (loaded, restored, playerHits) = CombatFeedbackProfile.Load(path, new CombatFeedbackSettings(),
                 new CombatRules().CopyWith(cannotDie: true, bufferTicks: 27));
             foreach (CombatFeedbackSettings.Slider slider in CombatFeedbackSettings.Sliders)
             {
@@ -488,12 +490,17 @@ public static class CombatIntegrationTests
             t.True(restored.HitstopEnabled && restored.TargetsCannotDie, "import applies hitstop and preserves other rules");
             t.Equal(27, restored.AttackBufferTicks, "attack buffer is unchanged");
             t.Equal(rules.HitstopOverrides, restored.HitstopOverrides, "custom durations including 0 are preserved");
+            t.Near(2.15, playerHits.RecoilStrength, 0.001, "player recoil is saved separately");
+            t.Near(0.28, playerHits.ImpactVolume, 0.001, "player sound is saved separately");
+            t.False(playerHits.Enabled, "player-hit toggle is preserved");
 
             System.IO.File.WriteAllText(path, """{"Version":1,"Sliders":{"SparkCount":1000},"NormalHitstopTicks":-20}""");
-            (loaded, restored) = CombatFeedbackProfile.Load(path, new CombatFeedbackSettings(), rules);
+            (loaded, restored, playerHits) = CombatFeedbackProfile.Load(path, new CombatFeedbackSettings(), rules,
+                new CombatFeedbackSettings { RecoilTicks = 19 });
             t.Equal(CombatFeedbackSettings.MaxNormalSparks, loaded.SparkCount, "import clamps spark count");
             t.Equal(0, restored.HitstopOverrides.NormalTicks ?? -1, "import clamps negative hitstop");
             t.Near(0.115, loaded.TrailLifetime, 0.001, "missing fields use project defaults");
+            t.Equal(19, playerHits.RecoilTicks, "older profiles keep authored player defaults");
         }
         finally
         {
@@ -501,6 +508,48 @@ public static class CombatIntegrationTests
         }
 
         return Task.CompletedTask;
+    }
+
+    private static async Task PlayerHitFeedback(IntegrationHarness h, TestContext t)
+    {
+        LabInstance lab = await LoadWithLayout(h, CombatLab.FirstEnemyBehaviorLayout + 2, _ => default);
+        var feedback = lab.Lab.Feedback!;
+        feedback.Settings.MasterIntensity = 0.0f;
+        feedback.PlayerHits.FlashTicks = 20;
+        feedback.PlayerHits.RecoilTicks = 20;
+        feedback.ApplySettings();
+        await h.RunTicks(lab.World, 145);
+
+        t.Equal(95, lab.Player.Abilities!.Attributes.Hp, "enemy swing dealt its authored damage");
+        t.Equal(AbilityCategory.HitReaction, lab.Player.Abilities.ActiveExecution?.Ability.Category,
+            "player is flinching through the ASC");
+        Node3D model = lab.Player.Presenter!.ImpactModel!;
+        var body = model.GetNode<MeshInstance3D>("PlaceholderCapsule");
+        t.True(body.MaterialOverlay != null, "player flash still draws with enemy gain at zero");
+        t.True(model.Position.Length() > 0.001f, "player mesh recoils separately from the body");
+        t.True(feedback.GetNode<MeshInstance3D>("HitSparks").Visible, "incoming hit draws sparks");
+        Camera3D camera = lab.Context.CameraRig!.Camera!;
+        t.True(Mathf.Abs(camera.HOffset) + Mathf.Abs(camera.VOffset) > 0.001f, "incoming hit shakes the render camera");
+
+        feedback.PlayerHits.Enabled = false;
+        feedback.ApplySettings();
+        t.True(body.MaterialOverlay == null && model.Position == Vector3.Zero, "player toggle clears the active mesh cues");
+        t.False(feedback.GetNode<MeshInstance3D>("HitSparks").Visible, "player toggle clears incoming sparks");
+        t.Near(0.0, Mathf.Abs(camera.HOffset) + Mathf.Abs(camera.VOffset), 0.001, "player toggle clears the active camera impulse");
+        t.Equal(AbilityCategory.HitReaction, lab.Player.Abilities.ActiveExecution?.Ability.Category,
+            "cosmetic toggle leaves the real flinch running");
+
+        lab.Lab._UnhandledInput(new InputEventKey { Pressed = true, PhysicalKeycode = Key.Key7 });
+        var panel = lab.Lab.DebugUi!.GetChildren().OfType<CombatFeedbackPanel>().Single();
+        var selector = (OptionButton)panel.FindChild("ImpactProfileSelector", owned: false)!;
+        selector.Select(1);
+        selector.EmitSignal(OptionButton.SignalName.ItemSelected, 1L);
+        var gain = (HSlider)panel.FindChild("PlayerHitMasterIntensity", owned: false)!;
+        t.True(gain.IsVisibleInTree(), "incoming controls are visible in the player profile");
+        gain.Value = 3.5;
+        t.Near(3.5, feedback.PlayerHits.MasterIntensity, 0.001, "incoming slider adjusts the player profile");
+        t.Near(0.0, feedback.Settings.MasterIntensity, 0.001, "outgoing gain is unchanged");
+        await h.Unload(lab);
     }
 
     private static async Task HitstopOverrides(IntegrationHarness h, TestContext t)

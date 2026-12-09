@@ -1,10 +1,10 @@
 # Development status
 
-Last updated: **2026-12-09** · Build: 0.2.4
+Last updated: **2026-12-09** · Build: 0.2.5
 
 ## Current milestone
 
-**Milestone 2.5 — sparring AI and Lab tuning are ready for manual playtesting.**
+**Milestone 2.5 — automatic sparring waves and player-hit tuning are ready for manual playtesting.**
 See section J in Docs/ControllerTesting.md. Milestone 3 requires the owner's approval.
 
 Master v2.1 phases covered: 0 (skeleton), 1 (locomotion, camera, soft/hard lock) and 2 (basic
@@ -27,12 +27,12 @@ targets), plus 2.5 (basic sparring behaviors and walk-in layouts).
 | Reactions | Flinch with KH2 hit-back push; launch with KH2 blow flight and down time; defeat at 0 HP |
 | Hitstop | Per actor, off by default, from the next tick, max of overlapping requests; input captured during it. Independent 0–300 tick normal and finisher overrides in the Lab |
 | Buffer | One-slot attack buffer, actor-time expiry, replace/consume/drop/expire explicit |
-| Presentation | Procedural sword and blade trails, confirmed-contact sparks, mesh-only white flash and recoil, camera render impulses, synthesized swing and hit sounds, stronger finisher cues |
+| Presentation | Procedural sword and blade trails, confirmed-contact sparks, mesh-only white flash and recoil, camera render impulses, synthesized swing and hit sounds, stronger finisher cues, and separate player-hit and enemy-hit tuning |
 | Lab | Walk-in encounter, stationary combo fixtures, four AI layouts, overlay (including AI state), Input Monitor (F12), hit/hurt drawing (1), Combo Master (2), hitstop (3), targets cannot die (4), restore HP/MP (5), feedback (6/7), spawner (8), AI tuning (9), tuning reload, diagnostic export, frame-rate modes |
 | Enemy AI | Passive pursuer, circling, and deliberately slow melee attacker. Per-behavior resources and persisted Lab tuning; attacks use ASC and existing reactions |
 | Tuning | Wide sliders with numeric entries, units, individual resets, and tooltips. Up to 10× visual gain |
-| Encounters | Manual, auto respawn, fixed rosters and endless waves. Mixed authored targets, validated fixed or seeded random positions, stable actor removal, and persistent Lab settings |
-| Tests | 107 automated tests + render-rate digest script (movement and combat) |
+| Encounters | Default walk-in starts automatic waves of three basic attackers. Manual, auto respawn, fixed rosters and endless waves use validated fixed or seeded random positions, stable actor removal, and persistent Lab settings |
+| Tests | 108 automated tests + render-rate digest script (movement and combat) |
 
 ## Unfinished (by plan)
 
@@ -66,9 +66,9 @@ NuGet audit for this offline run.
 | Command | Result |
 |---|---|
 | `dotnet build` | 0 warnings, 0 errors with audit disabled |
-| `Tools/run_tests.ps1 -Godot <console-exe>` | **107 passed, 0 failed** (623 checks), including the walk-in, pursuit and circling, actual enemy strike and interruption, live spawner retuning and 10× numeric entry |
+| `Tools/run_tests.ps1 -Godot <console-exe>` | **108 passed, 0 failed** (643 checks), including full three-enemy wave replacement, player flinch from a confirmed enemy strike, independent player-hit feedback and tuning, and separate hitstop tests |
 | `Tools/run_render_rate_check.ps1 -Godot <console-exe>` | **PASS**. Digest `1E84C16EB2AD04DC-D277E16023FBF798` matches 0.2.0 at 30, 60, 120, 144 and 240 fps |
-| Scripted graphical launches at 960×540 | Checked walk-in framing, visible enemy telegraph, the three tuning panels, and direct windup entry. A fresh process restored the entered windup. Controller feel awaits manual playtesting. |
+| Scripted graphical launches at 960x540 | Checked the first three enemies after walking in, a player hit and the player-hit controls. A fresh process restored player recoil at 2.35× and reported the original enemy recoil at 1.25×. Controller feel awaits manual playtesting. |
 
 Spec acceptance tests covered so far: T01, T02, T03, **T04** (120 u: 151→153→155, pure and in
 physics), **T05** (250 u: 153→151→155), **T06** (whiff alternation, count stays 1; Combo Master

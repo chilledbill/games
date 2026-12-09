@@ -55,6 +55,7 @@ Status labels: **OPEN** = unknown, needs evidence; **APPROX** = deliberate appro
 | L2 | Combat scope | SCOPE | Milestone 2.5 supports the ground combo and one enemy sparring swing. Air attacks, guard, dodge, magic and Square moves remain later milestones. |
 | L3 | Encounter Lab | PROVISIONAL | The spawner places authored training enemies at validated player-relative points. Fixed rosters, timed replacements and repeating waves are Lab tools. |
 | L4 | Sparring AI | PROVISIONAL | Direct pursuit, circling and one interruptible swing are original Lab behaviors. They use simple local steering. |
+| L5 | Default playtest | PROVISIONAL | Walk-in waves each contain three basic attackers. The player uses the common flinch/launch abilities and a separate cosmetic feedback profile. |
 
 ## Combat (Milestone 2)
 

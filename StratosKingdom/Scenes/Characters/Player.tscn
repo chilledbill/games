@@ -1,4 +1,4 @@
-[gd_scene load_steps=34 format=3]
+[gd_scene load_steps=36 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Characters/CombatActor.cs" id="1_actor"]
 [ext_resource type="Script" path="res://Scripts/Characters/MovementController.cs" id="2_movement"]
@@ -19,6 +19,8 @@
 [ext_resource type="Resource" path="res://Data/ComboRules/SoraBaseGround.tres" id="17_combo_table"]
 [ext_resource type="Script" path="res://Scripts/Combat/HurtboxComponent.cs" id="18_hurtbox"]
 [ext_resource type="Script" path="res://Scripts/Combat/HurtVolume.cs" id="19_hurt_volume"]
+[ext_resource type="Resource" path="res://Data/Abilities/hit_flinch.tres" id="20_flinch"]
+[ext_resource type="Resource" path="res://Data/Abilities/hit_launch.tres" id="21_launch"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -104,7 +106,7 @@ Parameters = ExtResource("8_movement_params")
 
 [node name="AbilitySystemComponent" type="Node" parent="ActorComponents"]
 script = ExtResource("3_asc")
-InitialGrants = Array[ExtResource("7_ability_script")]([ExtResource("9_jump"), ExtResource("10_land"), ExtResource("13_slash_a"), ExtResource("14_slash_b"), ExtResource("15_finisher")])
+InitialGrants = Array[ExtResource("7_ability_script")]([ExtResource("9_jump"), ExtResource("10_land"), ExtResource("13_slash_a"), ExtResource("14_slash_b"), ExtResource("15_finisher"), ExtResource("20_flinch"), ExtResource("21_launch")])
 StartingAttributes = ExtResource("11_attributes")
 
 [node name="ComboComponent" type="Node" parent="ActorComponents"]
@@ -118,11 +120,12 @@ ComboMaster = false
 script = ExtResource("4_targeting")
 Settings = ExtResource("12_targeting_settings")
 
-[node name="ActorPresenter" type="Node" parent="ActorComponents" node_paths=PackedStringArray("VisualRoot", "WeaponPivot", "GroundShadow")]
+[node name="ActorPresenter" type="Node" parent="ActorComponents" node_paths=PackedStringArray("VisualRoot", "WeaponPivot", "GroundShadow", "ImpactModel")]
 script = ExtResource("6_presenter")
 VisualRoot = NodePath("../../VisualRoot")
 WeaponPivot = NodePath("../../VisualRoot/WeaponPivot")
 GroundShadow = NodePath("../../VisualRoot/GroundShadow")
+ImpactModel = NodePath("../../VisualRoot/ImpactModel")
 
 [node name="Targetable" type="Node3D" parent="." node_paths=PackedStringArray("TargetPointMarker", "CameraPointMarker")]
 script = ExtResource("5_targetable")
@@ -148,11 +151,13 @@ HalfHeight = 0.85
 
 [node name="VisualRoot" type="Node3D" parent="."]
 
-[node name="PlaceholderCapsule" type="MeshInstance3D" parent="VisualRoot"]
+[node name="ImpactModel" type="Node3D" parent="VisualRoot"]
+
+[node name="PlaceholderCapsule" type="MeshInstance3D" parent="VisualRoot/ImpactModel"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
 mesh = SubResource("CapsuleMesh_body")
 
-[node name="FacingMarker" type="MeshInstance3D" parent="VisualRoot"]
+[node name="FacingMarker" type="MeshInstance3D" parent="VisualRoot/ImpactModel"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, -0.33)
 mesh = SubResource("BoxMesh_facing")
 

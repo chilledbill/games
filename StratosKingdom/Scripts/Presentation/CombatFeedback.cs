@@ -12,7 +12,7 @@ public partial class CombatFeedback : Node3D
     private const int MaxBursts = 8;
     private const int AudioVoices = 6;
     private readonly List<Burst> _bursts = new();
-    private readonly List<AudioStreamPlayer3D> _voices = new();
+    private readonly List<FeedbackVoice> _voices = new();
     private readonly ImmediateMesh _sparkMesh = new();
     private MeshInstance3D _sparks = null!;
     private AudioStreamWav? _whoosh;
@@ -23,9 +23,11 @@ public partial class CombatFeedback : Node3D
     private CombatWorld? _world;
 
     [Export] public CombatFeedbackSettings? Defaults { get; set; }
+    [Export] public CombatFeedbackSettings? PlayerHitDefaults { get; set; }
 
     /// <summary>Per-scene copy of the authored defaults. Call ApplySettings after edits to clear disabled effects.</summary>
     public CombatFeedbackSettings Settings { get; } = new();
+    public CombatFeedbackSettings PlayerHits { get; } = new();
 
     public override void _Ready()
     {
@@ -33,6 +35,7 @@ public partial class CombatFeedback : Node3D
         {
             Settings.CopyFrom(Defaults);
         }
+        PlayerHits.CopyFrom(PlayerHitDefaults ?? new CombatFeedbackSettings());
         _sparks = new MeshInstance3D
         {
             Name = "HitSparks",
@@ -60,7 +63,7 @@ public partial class CombatFeedback : Node3D
         {
             var voice = new AudioStreamPlayer3D { MaxDistance = 18.0f, UnitSize = 5.0f };
             AddChild(voice);
-            _voices.Add(voice);
+            _voices.Add(new FeedbackVoice(voice));
         }
 
     }
@@ -99,43 +102,56 @@ public partial class CombatFeedback : Node3D
 
         foreach (var actor in _world.Actors)
         {
+            CombatFeedbackSettings impact = ImpactSettings(actor.Team);
             if (!Settings.Enabled || !Settings.SwordTrails || Settings.MasterIntensity <= 0.0f
                 || Settings.TrailWidth <= 0.0f || Settings.TrailOpacity <= 0.0f || Settings.TrailBrightness <= 0.0f)
             {
                 actor.Presenter?.ClearTrail();
             }
 
-            if (!Settings.Enabled || Settings.MasterIntensity <= 0.0f)
+            if (!Settings.Enabled || !impact.Enabled || impact.MasterIntensity <= 0.0f)
             {
                 actor.Presenter?.ClearImpact();
             }
-            else if (!Settings.EnemyFlashes || Settings.FlashIntensity <= 0.0f || Settings.FlashTicks == 0)
+            else if (!impact.EnemyFlashes || impact.FlashIntensity <= 0.0f || impact.FlashTicks == 0)
             {
                 actor.Presenter?.ClearFlash();
             }
         }
 
-        if (!SparksEnabled)
+        _bursts.RemoveAll(burst => !SparksEnabled(burst.Settings));
+        if (_bursts.Count == 0)
         {
             ClearSparks();
         }
 
-        if (!Settings.Enabled || Settings.VisualScale(Settings.CameraShakeStrength, false) <= 0.0f)
+        if (!Settings.Enabled)
         {
             ClearCameras();
         }
-
-        foreach (AudioStreamPlayer3D voice in _voices)
+        else
         {
-            float volume = Settings.Volume(voice.Stream == _impact || voice.Stream == _finisherImpact,
-                voice.Stream == _finisherImpact);
-            if (!Settings.Enabled || volume <= 0.0f)
+            foreach (PlayerContext player in _world.Players)
             {
-                voice.Stop();
+                player.CameraRig?.ClearMutedImpactImpulse();
+            }
+        }
+
+        foreach (FeedbackVoice voice in _voices)
+        {
+            if (voice.Settings is not { } settings)
+            {
+                continue;
+            }
+
+            float volume = settings.Volume(voice.Impact, voice.Finisher);
+            if (!Settings.Enabled || !settings.Enabled || volume <= 0.0f)
+            {
+                voice.Player.Stop();
             }
             else
             {
-                voice.VolumeDb = Mathf.LinearToDb(volume);
+                voice.Player.VolumeDb = Mathf.LinearToDb(volume);
             }
         }
     }
@@ -152,7 +168,8 @@ public partial class CombatFeedback : Node3D
             presenter.AdvanceImpact();
             if (presenter.SampleSwing(actor, Settings, out bool finisher) && Settings.Enabled)
             {
-                Play(finisher ? _finisherWhoosh : _whoosh, presenter.WeaponPivot!.GlobalPosition, Settings.Volume(false, finisher));
+                Play(finisher ? _finisherWhoosh : _whoosh, presenter.WeaponPivot!.GlobalPosition,
+                    Settings, impact: false, finisher);
             }
         }
     }
@@ -165,26 +182,35 @@ public partial class CombatFeedback : Node3D
         }
 
         bool finisher = hit.IsFinisher;
-        _world!.FindActor(hit.Defender)?.Presenter?.StartImpact(hit.ImpactDirection, finisher, Settings);
+        var defender = _world!.FindActor(hit.Defender);
+        CombatFeedbackSettings settings = defender != null ? ImpactSettings(defender.Team) : Settings;
+        if (!settings.Enabled)
+        {
+            return;
+        }
+
+        defender?.Presenter?.StartImpact(hit.ImpactDirection, finisher, settings);
         foreach (PlayerContext player in _world.Players)
         {
             if (player.Pawn?.Id == hit.Attack.Attacker || player.Pawn?.Id == hit.Defender)
             {
-                player.CameraRig?.AddImpactImpulse(hit.ImpactDirection, Settings, finisher);
+                player.CameraRig?.AddImpactImpulse(hit.ImpactDirection, settings, finisher);
             }
         }
 
-        Play(finisher ? _finisherImpact : _impact, hit.ContactPosition, Settings.Volume(true, finisher));
-        if (SparksEnabled)
+        Play(finisher ? _finisherImpact : _impact, hit.ContactPosition, settings, impact: true, finisher);
+        if (SparksEnabled(settings))
         {
-            AddBurst(hit);
+            AddBurst(hit, settings);
         }
     }
 
-    private bool SparksEnabled => Settings.Enabled && Settings.HitSparks && Settings.MasterIntensity > 0.0f
-        && Settings.SparkCount > 0 && Settings.SparkSize > 0.0f && Settings.SparkBrightness > 0.0f;
+    private CombatFeedbackSettings ImpactSettings(ActorTeam team) => team == ActorTeam.Player ? PlayerHits : Settings;
 
-    private void AddBurst(HitResult hit)
+    private bool SparksEnabled(CombatFeedbackSettings settings) => Settings.Enabled && settings.Enabled && settings.HitSparks
+        && settings.MasterIntensity > 0.0f && settings.SparkCount > 0 && settings.SparkSize > 0.0f && settings.SparkBrightness > 0.0f;
+
+    private void AddBurst(HitResult hit, CombatFeedbackSettings settings)
     {
         if (_bursts.Count == MaxBursts)
         {
@@ -207,7 +233,7 @@ public partial class CombatFeedback : Node3D
                 * (hit.IsFinisher ? 1.45f : 1.0f);
         }
 
-        _bursts.Add(new Burst(hit.ContactPosition, hit.IsFinisher, velocities));
+        _bursts.Add(new Burst(hit.ContactPosition, hit.IsFinisher, velocities, settings));
         SetProcess(true);
     }
 
@@ -225,14 +251,15 @@ public partial class CombatFeedback : Node3D
         bool drewStreaks = false;
         foreach (Burst burst in _bursts)
         {
+            CombatFeedbackSettings settings = burst.Settings;
             float t = Mathf.Clamp(burst.Age / Duration(burst), 0.0f, 1.0f);
-            float size = Settings.VisualScale(Settings.SparkSize, burst.Finisher);
-            float brightness = Settings.VisualScale(Settings.SparkBrightness, burst.Finisher);
-            float speedScale = Settings.VisualScale(Settings.SparkSpeed, burst.Finisher);
+            float size = settings.VisualScale(settings.SparkSize, burst.Finisher);
+            float brightness = settings.VisualScale(settings.SparkBrightness, burst.Finisher);
+            float speedScale = settings.VisualScale(settings.SparkSpeed, burst.Finisher);
             Color tailColor = new(burst.Finisher ? new Color(1.0f, 0.48f, 0.12f) : new Color(1.0f, 0.76f, 0.34f), 0.0f);
             Color tipColor = new(1.0f, 0.88f, 0.56f, Mathf.Clamp((1.0f - t) * brightness, 0.0f, 1.0f));
-            int count = Mathf.Min(burst.Velocities.Length, Mathf.RoundToInt(Settings.SparkCount
-                * (burst.Finisher ? 12.0f / 7.0f : 1.0f) * Settings.VisualScale(1.0f, burst.Finisher)));
+            int count = Mathf.Min(burst.Velocities.Length, Mathf.RoundToInt(settings.SparkCount
+                * (burst.Finisher ? 12.0f / 7.0f : 1.0f) * settings.VisualScale(1.0f, burst.Finisher)));
             if (count > 0 && !drewStreaks)
             {
                 _sparkMesh.SurfaceBegin(Mesh.PrimitiveType.Triangles);
@@ -262,7 +289,7 @@ public partial class CombatFeedback : Node3D
         _sparks.Visible = drewStreaks;
     }
 
-    private float Duration(Burst burst) => Settings.SparkLifetime * (burst.Finisher ? 1.4f : 1.0f);
+    private static float Duration(Burst burst) => burst.Settings.SparkLifetime * (burst.Finisher ? 1.4f : 1.0f);
 
     private void AddStreak(Vector3 head, Vector3 tail, Vector3 width, Color tipColor, Color tailColor)
     {
@@ -273,20 +300,24 @@ public partial class CombatFeedback : Node3D
         _sparkMesh.SurfaceAddVertex(tail);
     }
 
-    private void Play(AudioStream? stream, Vector3 position, float volume)
+    private void Play(AudioStream? stream, Vector3 position, CombatFeedbackSettings settings, bool impact, bool finisher)
     {
+        float volume = settings.Volume(impact, finisher);
         if (stream == null || volume <= 0.0f || _voices.Count == 0)
         {
             return;
         }
 
-        AudioStreamPlayer3D voice = _voices[_nextVoice];
+        FeedbackVoice voice = _voices[_nextVoice];
         _nextVoice = (_nextVoice + 1) % _voices.Count;
-        voice.Stop();
-        voice.GlobalPosition = position;
-        voice.Stream = stream;
-        voice.VolumeDb = Mathf.LinearToDb(volume);
-        voice.Play();
+        voice.Settings = settings;
+        voice.Impact = impact;
+        voice.Finisher = finisher;
+        voice.Player.Stop();
+        voice.Player.GlobalPosition = position;
+        voice.Player.Stream = stream;
+        voice.Player.VolumeDb = Mathf.LinearToDb(volume);
+        voice.Player.Play();
     }
 
     private void ResetPlayback()
@@ -298,9 +329,9 @@ public partial class CombatFeedback : Node3D
             actor.Presenter?.ResetFeedback();
         }
 
-        foreach (AudioStreamPlayer3D voice in _voices)
+        foreach (FeedbackVoice voice in _voices)
         {
-            voice.Stop();
+            voice.Player.Stop();
         }
     }
 
@@ -320,11 +351,20 @@ public partial class CombatFeedback : Node3D
         SetProcess(false);
     }
 
-    private sealed class Burst(Vector3 position, bool finisher, Vector3[] velocities)
+    private sealed class Burst(Vector3 position, bool finisher, Vector3[] velocities, CombatFeedbackSettings settings)
     {
         public Vector3 Position { get; } = position;
         public bool Finisher { get; } = finisher;
         public Vector3[] Velocities { get; } = velocities;
+        public CombatFeedbackSettings Settings { get; } = settings;
         public float Age { get; set; }
+    }
+
+    private sealed class FeedbackVoice(AudioStreamPlayer3D player)
+    {
+        public AudioStreamPlayer3D Player { get; } = player;
+        public CombatFeedbackSettings? Settings { get; set; }
+        public bool Impact { get; set; }
+        public bool Finisher { get; set; }
     }
 }

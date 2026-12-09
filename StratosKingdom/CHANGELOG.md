@@ -2,6 +2,14 @@
 
 All dates are 2026. Versions are milestone builds of the Combat Lab prototype.
 
+## [0.2.5] - 2026-12-09 - Automatic sparring waves and player hit feedback
+
+- The default walk-in starts a wave of three basic attackers. Defeat all three to advance
+  to another group. Spawner placement checks and delay settings still apply.
+- The player can flinch and launch through the same hit reaction abilities as enemies.
+  Press **7** and choose **Hits on Player** for separate sparks, flash, visual recoil,
+  camera shake and impact sound. The two profiles are saved together.
+
 ## [0.2.4] - 2026-12-09 - Milestone 2.5 sparring
 
 - Passive pursuers, circling enemies, and deliberately slow basic attackers share a tick-driven

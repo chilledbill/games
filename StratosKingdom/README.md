@@ -81,9 +81,10 @@ Combat Lab tools:
 | Open enemy spawner and encounter settings | 8 | - |
 | Open enemy behavior tuning and pick an AI test layout | 9 | - |
 
-The Lab starts six meters back. Walk forward with **W / left stick** to spawn the default
-basic attacker. Use **9** for the pursuer, circling enemy, attacker, and three-enemy layouts.
-The attacker shows an orange windup cue, swings once, and leaves a recovery window.
+The Lab starts six meters back. Walk forward with **W / left stick** to start automatic waves
+of three basic attackers. The next group waits until all three are defeated, then uses the
+spawner's wave delay. Use **9** for the isolated pursuer, circling enemy, attacker, and
+three-enemy layouts. Attackers show an orange windup cue and leave a recovery window.
 Hit it during the windup or recovery to interrupt it.
 
 For a hit comparison, select the **120 u combo fixture** with F3, walk forward to spawn the
@@ -92,6 +93,8 @@ Press **7** and try **Subtle**, **Strong** (the project default), or **Exaggerat
 adjust individual effects or set normal and finisher hitstop separately in whole ticks at 60 Hz.
 Hitstop starts off unless enabled in your saved profile.
 Each slider also supports direct entry with units, a tooltip, and an individual reset.
+Choose **Hits on Player** in that panel to tune incoming sparks, flash, mesh recoil, shake, and
+impact sound independently of hits on enemies. Saving and exporting includes both sets.
 
 **Save Settings** makes the current values your startup settings. **Load Settings** reloads the
 last save. **Restore Defaults** changes the working values, which you can save to keep.

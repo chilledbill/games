@@ -130,7 +130,8 @@ dates in DEVELOPMENT_STATUS.md.
   `HitLedger` (re-hit only through an authored interval).
 - CombatFeedback reads effective `HitResolved` results and the posed blade. Keep render impulses
   on `Camera3D` only. Hitstop tuning lives in `CombatRules`, independently of the cosmetics toggle.
-  Feedback profiles store explicit Lab settings in JSON. Cosmetic presets do not change hitstop.
+  Incoming player hits and hits on enemies share the same effect path and store separate Lab
+  settings in JSON. Cosmetic presets do not change hitstop.
 - Register or retire spawned enemies at world boundaries. Removal cancels the enemy execution
   through ASC, invalidates target IDs, and detaches the body. Encounter operations never use the
   arena reset to replace enemies.

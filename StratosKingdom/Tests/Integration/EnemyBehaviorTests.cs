@@ -34,8 +34,20 @@ public static class EnemyBehaviorTests
         await h.RunTicks(lab.World, 55);
         t.Equal(1, lab.World.Actors.Count, "walking part way does not trigger the encounter");
         await h.RunTicks(lab.World, 26);
-        t.Equal(2, lab.World.Actors.Count, "crossing the walk-in plane spawns one enemy");
-        t.Equal(EnemyBehavior.Attacker, lab.Dummy(0).Brain!.Profile!.Behavior, "default walk-in enemy can attack");
+        t.Equal(4, lab.World.Actors.Count, "crossing the walk-in plane automatically spawns three enemies");
+        var spawner = lab.Lab.Spawner!;
+        var wave = spawner.GetChildren().OfType<CombatActor>().ToArray();
+        t.True(wave.Length == 3 && wave.All(enemy => enemy.Brain?.Profile?.Behavior == EnemyBehavior.Attacker),
+            "every default wave enemy can attack");
+        ActorId[] firstIds = wave.Select(enemy => enemy.Id).ToArray();
+        wave[0].Defeat(lab.World.WorldTick, "test defeat");
+        wave[1].Defeat(lab.World.WorldTick, "test defeat");
+        await h.RunTicks(lab.World, 95);
+        t.Equal(1, spawner.LiveCount, "the next batch waits until all three are defeated");
+        wave[2].Defeat(lab.World.WorldTick, "test defeat");
+        await h.RunTicks(lab.World, 93);
+        t.Equal(3, spawner.LiveCount, "the next full batch spawns automatically");
+        t.True(firstIds.All(id => lab.World.FindActor(id) == null), "old wave is fully retired");
         lab.Lab.ApplyLayout(CombatLab.FirstEnemyBehaviorLayout);
         await h.RunFrames(3);
         t.Equal(1, lab.World.Actors.Count, "changing layouts re-arms the walk-in");

@@ -257,3 +257,17 @@ Numeric tuning uses one shared Lab control with slider, numeric entry, unit, too
 Combined visual gain can reach 10×. Safety bounds include 96/160 sparks per normal/finisher
 burst, eight simultaneous bursts, 240 trail samples, and eight placement attempts per tick.
 
+## D-023 Automatic waves and player-hit feedback (2026-12-09)
+
+The default walk-in queues endless waves with three basic attackers and a cap of three.
+Only clearing the entire group advances the wave. Automatic mode uses the existing seeded
+placement checks and the Lab's configured distance, angle, health, seed and wave delay.
+The authored one-enemy and mixed layouts remain available for individual testing.
+
+The player now has the same ASC flinch and launch abilities already used by enemies.
+CombatFeedback chooses the presentation profile by the defender's team after an effective
+hit. The player uses a distinct authored default and live tuning bank. Player sparks, flash,
+recoil, camera shake and sound use the existing effect code. A head-on hit toward the camera
+reinforces the vertical dip. Hitstop remains a shared CombatRules setting. Profiles without
+player-hit entries load the authored defaults for that bank.
+

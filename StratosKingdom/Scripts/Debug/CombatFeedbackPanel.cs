@@ -21,6 +21,7 @@ public partial class CombatFeedbackPanel : PanelContainer
     private NumericTuningRow _normalHitstop = null!;
     private NumericTuningRow _finisherHitstop = null!;
     private FileDialog _fileDialog = null!;
+    private bool _editingPlayerHits;
     private readonly List<Action> _refreshControls = new();
 
     public void Initialize(CombatFeedback feedback, CombatWorld world, Action statusChanged, bool loadSaved)
@@ -51,7 +52,9 @@ public partial class CombatFeedbackPanel : PanelContainer
         {
             AddButton(presets, preset.ToString(), () =>
             {
-                ApplyFeedback(CombatFeedbackSettings.ForPreset(preset));
+                CombatFeedbackSettings target = _editingPlayerHits ? _feedback.PlayerHits : _feedback.Settings;
+                target.CopyFrom(CombatFeedbackSettings.ForPreset(preset));
+                ApplyFeedback();
                 ShowMessage($"{preset} preset applied.");
             });
         }
@@ -66,6 +69,10 @@ public partial class CombatFeedbackPanel : PanelContainer
         _message = new Label { TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         content.AddChild(_message);
 
+        var profileSelect = new OptionButton { Name = "ImpactProfileSelector", FocusMode = FocusModeEnum.None };
+        profileSelect.AddItem("Hits on Enemies & Sword Effects");
+        profileSelect.AddItem("Hits on Player");
+        content.AddChild(profileSelect);
         var scroll = new ScrollContainer
         {
             Name = "FeedbackCategories",
@@ -78,22 +85,21 @@ public partial class CombatFeedbackPanel : PanelContainer
 
         CombatFeedbackSettings settings = feedback.Settings;
         AddToggle(rows, "Feedback enabled (6)", () => settings.Enabled, value => settings.Enabled = value);
-        string currentGroup = string.Empty;
-        foreach (CombatFeedbackSettings.Slider slider in CombatFeedbackSettings.Sliders)
+        var enemyRows = new VBoxContainer();
+        var playerRows = new VBoxContainer { Visible = false };
+        rows.AddChild(enemyRows);
+        rows.AddChild(playerRows);
+        BuildImpactRows(enemyRows, settings, playerHits: false);
+        AddToggle(playerRows, "Player hit effects enabled", () => feedback.PlayerHits.Enabled,
+            value => feedback.PlayerHits.Enabled = value);
+        BuildImpactRows(playerRows, feedback.PlayerHits, playerHits: true);
+        profileSelect.ItemSelected += index =>
         {
-            if (slider.Group != currentGroup)
-            {
-                currentGroup = slider.Group;
-                AddCategory(rows, currentGroup);
-                AddGroupToggle(rows, currentGroup, settings);
-            }
-
-            var row = new NumericTuningRow(rows, slider.Label, slider.Unit, slider.Help, slider.Min, slider.Max, slider.Step,
-                value => { slider.Apply(settings, value); _feedback.ApplySettings(); },
-                () => ResetFeedbackSlider(slider));
-            row.Control.Name = slider.Key;
-            _refreshControls.Add(() => row.Refresh(slider.Read(settings)));
-        }
+            _editingPlayerHits = index == 1;
+            enemyRows.Visible = !_editingPlayerHits;
+            playerRows.Visible = _editingPlayerHits;
+            scroll.ScrollVertical = 0;
+        };
 
         AddCategory(rows, "Hitstop (simulation)");
         _hitstop = new CheckBox { Text = "Hitstop enabled (3)", FocusMode = FocusModeEnum.None };
@@ -175,11 +181,34 @@ public partial class CombatFeedbackPanel : PanelContainer
         SyncHitstop();
     }
 
-    private void ResetFeedbackSlider(CombatFeedbackSettings.Slider slider)
+    private void BuildImpactRows(VBoxContainer rows, CombatFeedbackSettings settings, bool playerHits)
     {
-        slider.Apply(_feedback.Settings, slider.Read(_feedback.Defaults ?? new CombatFeedbackSettings()));
-        _feedback.ApplySettings();
-        RefreshControls();
+        string currentGroup = string.Empty;
+        foreach (CombatFeedbackSettings.Slider slider in CombatFeedbackSettings.Sliders)
+        {
+            if (playerHits && (slider.Group == "Sword trails" || slider.Key == nameof(CombatFeedbackSettings.WhooshVolume)))
+            {
+                continue;
+            }
+
+            if (slider.Group != currentGroup)
+            {
+                currentGroup = slider.Group;
+                AddCategory(rows, playerHits && currentGroup == "Enemy flash" ? "Player flash" : currentGroup);
+                AddGroupToggle(rows, currentGroup, settings);
+            }
+
+            var row = new NumericTuningRow(rows, slider.Label, slider.Unit, slider.Help, slider.Min, slider.Max, slider.Step,
+                value => { slider.Apply(settings, value); _feedback.ApplySettings(); },
+                () =>
+                {
+                    CombatFeedbackSettings? defaults = playerHits ? _feedback.PlayerHitDefaults : _feedback.Defaults;
+                    slider.Apply(settings, slider.Read(defaults ?? new CombatFeedbackSettings()));
+                    ApplyFeedback();
+                });
+            row.Control.Name = playerHits ? $"PlayerHit{slider.Key}" : slider.Key;
+            _refreshControls.Add(() => row.Refresh(slider.Read(settings)));
+        }
     }
 
     private void SetRules(CombatRules rules)
@@ -188,10 +217,8 @@ public partial class CombatFeedbackPanel : PanelContainer
         _statusChanged();
     }
 
-    private void ApplyFeedback(CombatFeedbackSettings settings)
+    private void ApplyFeedback()
     {
-        // Keep the same instance so active trails and any readers see the changed values.
-        _feedback.Settings.CopyFrom(settings);
         _feedback.ApplySettings();
         RefreshControls();
         _statusChanged();
@@ -211,7 +238,9 @@ public partial class CombatFeedbackPanel : PanelContainer
     {
         SetRules(_world.Resolver.Rules.CopyWith(hitstop: _defaultRules.HitstopEnabled,
             hitstopScale: _defaultRules.HitstopScale, hitstopOverrides: _defaultRules.HitstopOverrides));
-        ApplyFeedback(_feedback.Defaults ?? new CombatFeedbackSettings());
+        _feedback.Settings.CopyFrom(_feedback.Defaults ?? new CombatFeedbackSettings());
+        _feedback.PlayerHits.CopyFrom(_feedback.PlayerHitDefaults ?? new CombatFeedbackSettings());
+        ApplyFeedback();
         ShowMessage("Project defaults restored. Save to keep them.");
     }
 
@@ -232,7 +261,7 @@ public partial class CombatFeedbackPanel : PanelContainer
     {
         try
         {
-            CombatFeedbackProfile.Save(path, _feedback.Settings, _world.Resolver.Rules);
+            CombatFeedbackProfile.Save(path, _feedback.Settings, _world.Resolver.Rules, _feedback.PlayerHits);
             ShowMessage(message, path);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
@@ -245,10 +274,13 @@ public partial class CombatFeedbackPanel : PanelContainer
     {
         try
         {
-            var (settings, rules) = CombatFeedbackProfile.Load(path,
-                _feedback.Defaults ?? new CombatFeedbackSettings(), _world.Resolver.Rules);
+            var (settings, rules, playerHits) = CombatFeedbackProfile.Load(path,
+                _feedback.Defaults ?? new CombatFeedbackSettings(), _world.Resolver.Rules, _feedback.PlayerHitDefaults);
             SetRules(rules);
-            ApplyFeedback(settings);
+            // Keep the instances so active cues can keep reading the live controls.
+            _feedback.Settings.CopyFrom(settings);
+            _feedback.PlayerHits.CopyFrom(playerHits);
+            ApplyFeedback();
             ShowMessage($"Loaded {Path.GetFileName(path)}.", path);
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException)

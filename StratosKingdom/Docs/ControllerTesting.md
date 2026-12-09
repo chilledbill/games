@@ -144,8 +144,8 @@ defeated dummies.
 
 ## J. Sparring enemy playtest
 
-1. Start the Lab and walk forward. The default attacker should spawn once you reach the
-   encounter, approach, stop, and show an orange cue before swinging.
+1. Start the Lab and walk forward. Three attackers should spawn once you reach the encounter.
+   Defeat all three and wait for the next batch. Use **9** to try a single basic attacker.
 2. Step away during the orange windup, then try again and strike the enemy while it is
    winding up. Try landing a hit in recovery. Read the enemy state in the overlay.
 3. Press **9** and load the pursuer, circling, and three-enemy layouts. Note whether the
@@ -153,6 +153,9 @@ defeated dummies.
 4. Type a longer windup and a different speed into the numeric controls. Watch the next
    attack and the next approach. Reset individual settings and save a profile to verify it
    reloads. Test **7** and **8** for the same numeric controls.
+5. Let a swing hit the player. It should flinch and show its own sparks, flash, recoil and
+   camera dip. Open **7**, select **Hits on Player**, and change the player recoil strength.
+   Strike an enemy to compare against the unchanged enemy profile. Save and relaunch.
 
 ## Report back
 

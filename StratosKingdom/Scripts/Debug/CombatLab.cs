@@ -103,6 +103,7 @@ public partial class CombatLab : Node3D
         new DummyLayout("one basic attacker", new[] { new Vector3(0, 0, -4) }, new[] { "attacker" }),
         new DummyLayout("three moving enemies", new[] { new Vector3(-2.5f, 0, -4), new Vector3(2.5f, 0, -4), new Vector3(0, 0, -5.5f) },
             new[] { "pursuer", "circling", "attacker" }),
+        new DummyLayout("automatic waves of three attackers", System.Array.Empty<Vector3>(), AutomaticWaves: true),
     };
 
     public const int Fixture120LayoutIndex = 5;
@@ -123,7 +124,7 @@ public partial class CombatLab : Node3D
         World.RegisterActor(PlayerOne.Pawn);
         if (WalkInEnabled)
         {
-            _layoutIndex = FirstEnemyBehaviorLayout + 2;
+            _layoutIndex = Layouts.Count - 1;
             CombatActor player = PlayerOne.Pawn;
             player.SpawnTransform = new Transform3D(player.SpawnTransform.Basis, new Vector3(0, 0, WalkInStartZ));
             player.Movement?.TeleportTo(player.SpawnTransform);
@@ -260,7 +261,14 @@ public partial class CombatLab : Node3D
 
         if (!_usingEncounter)
         {
-            BuildFixtures();
+            if (Layouts[_layoutIndex].AutomaticWaves && Spawner != null && _spawnerPanel != null)
+            {
+                StartAutomaticWaves();
+            }
+            else
+            {
+                BuildFixtures();
+            }
         }
 
         UpdateLabStatus();
@@ -288,10 +296,25 @@ public partial class CombatLab : Node3D
 
         if (!_waitingForWalkIn && _dummies.Count == 0)
         {
-            BuildFixtures();
+            if (Layouts[_layoutIndex].AutomaticWaves && Spawner != null && _spawnerPanel != null)
+            {
+                // ResetCompleted clears queued spawns later in this boundary. Start on the next tick instead.
+                _waitingForWalkIn = true;
+            }
+            else
+            {
+                BuildFixtures();
+            }
         }
 
         UpdateLabStatus();
+    }
+
+    private void StartAutomaticWaves()
+    {
+        _usingEncounter = true;
+        EnemySpawnSettings settings = _spawnerPanel!.SelectAutomaticWaves();
+        Spawner!.RequestRestart(settings);
     }
 
     private void BuildFixtures()
@@ -672,4 +695,4 @@ public partial class CombatLab : Node3D
 }
 
 /// <summary>Named positions for the three lab dummies.</summary>
-public sealed record DummyLayout(string Name, Vector3[] Positions, string[]? EnemyTypes = null);
+public sealed record DummyLayout(string Name, Vector3[] Positions, string[]? EnemyTypes = null, bool AutomaticWaves = false);

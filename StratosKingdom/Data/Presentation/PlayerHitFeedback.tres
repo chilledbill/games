@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CombatFeedbackSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Presentation/CombatFeedbackSettings.cs" id="1"]
+
+[resource]
+script = ExtResource("1")
+MasterIntensity = 1.35
+CameraShakeStrength = 1.8
+CameraShakeSeconds = 0.24
+SparkSize = 1.25
+SparkCount = 12
+SparkLifetime = 0.22
+FlashTicks = 8
+RecoilStrength = 1.7
+RecoilTicks = 13
+ImpactVolume = 0.85
+FinisherMultiplier = 1.25

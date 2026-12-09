@@ -130,6 +130,21 @@ public partial class EnemySpawnerPanel : PanelContainer
         Seed = (int)_seed.Value,
     };
 
+    internal EnemySpawnSettings SelectAutomaticWaves()
+    {
+        // Keep the user's spacing, health, delay and seed while choosing the Lab's default roster.
+        EnemySpawnSettings settings = ReadSettings() with
+        {
+            Mode = EncounterMode.EndlessWaves,
+            EnemyType = "attacker",
+            Count = 3,
+            Capacity = 3,
+            Randomized = true,
+        };
+        ShowSettings(settings);
+        return settings;
+    }
+
     private void ShowSettings(EnemySpawnSettings value)
     {
         EnemySpawnSettings settings = value.Normalize();

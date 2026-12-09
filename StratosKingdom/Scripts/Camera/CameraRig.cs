@@ -159,6 +159,14 @@ public partial class CameraRig : Node3D
         }
     }
 
+    internal void ClearMutedImpactImpulse()
+    {
+        if (_impactSettings is { } settings && (!settings.Enabled || ImpactStrength(settings, _impactFinisher) <= 0.0f))
+        {
+            ClearImpactImpulse();
+        }
+    }
+
     public override void _Process(double delta)
     {
         if (Camera == null || Model == null)
@@ -196,7 +204,9 @@ public partial class CameraRig : Node3D
         Basis view = Camera.GlobalBasis;
         float magnitude = strength * (1.0f - progress) * (1.0f - progress) * Mathf.Cos(progress * 5.0f);
         Camera.HOffset = _baseCameraOffset.X + _impactDirection.Dot(view.X) * magnitude;
-        Camera.VOffset = _baseCameraOffset.Y + (_impactDirection.Dot(view.Y) + 0.32f) * magnitude;
+        // A hit toward the camera should reinforce the downward dip, not cancel it.
+        float kick = _impactDirection.Dot(view.Z) > 0.35f ? -0.32f : 0.32f;
+        Camera.VOffset = _baseCameraOffset.Y + (_impactDirection.Dot(view.Y) + kick) * magnitude;
         _impactAge += delta;
     }
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=52 format=3]
+[gd_scene load_steps=53 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Debug/CombatLab.cs" id="1_lab"]
 [ext_resource type="Script" path="res://Scripts/Core/CombatWorld.cs" id="2_world"]
@@ -23,6 +23,7 @@
 [ext_resource type="Resource" path="res://Data/Enemies/Pursuer.tres" id="21_pursuer"]
 [ext_resource type="Resource" path="res://Data/Enemies/Circling.tres" id="22_circling"]
 [ext_resource type="Resource" path="res://Data/Enemies/Attacker.tres" id="23_attacker"]
+[ext_resource type="Resource" path="res://Data/Presentation/PlayerHitFeedback.tres" id="24_player_hits"]
 
 [sub_resource type="Resource" id="Resource_training_dummy"]
 script = ExtResource("18_enemy_type")
@@ -300,6 +301,7 @@ script = ExtResource("13_hitboxes")
 [node name="CombatFeedback" type="Node3D" parent="."]
 script = ExtResource("15_feedback")
 Defaults = ExtResource("16_feedback_defaults")
+PlayerHitDefaults = ExtResource("24_player_hits")
 
 [node name="DebugUI" type="CanvasLayer" parent="."]
 
