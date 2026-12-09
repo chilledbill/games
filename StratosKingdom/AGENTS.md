@@ -3,6 +3,15 @@
 Read this file, `DEVELOPMENT_STATUS.md` and the specifications in `Docs/Specs/` before changing
 code. The owner reads and maintains this code by hand: optimize for clarity.
 
+## Where the project lives
+
+- **Source of truth: GitHub**, repository `chilledbill/games`, folder `StratosKingdom/`, branch `main`.
+  Start every session from the latest `main`; push finished work back to `main`.
+- Owner's local copy: `D:\claudegames\0StratosKingdom` (Windows). Keep it in sync with GitHub
+  rather than treating it as a separate version.
+- The repo root is a GitHub Pages site of browser games. This project is a desktop Godot project:
+  do not link it from the root `index.html`.
+
 ## Governing documents (in order of authority for their area)
 
 1. `Docs/Specs/KH2FM_Godot4_CSharp_Master_Specification_v2.1.md` — KH2 gameplay behavior and milestone scope.

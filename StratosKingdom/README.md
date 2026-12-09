@@ -9,6 +9,12 @@ Keyblade, and no original game files are needed or included.
 approval.** Ground combat (Milestone 2) is not implemented yet. See
 [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
+## Where it lives
+
+GitHub is the source of truth: [`chilledbill/games`](https://github.com/chilledbill/games),
+folder `StratosKingdom/`, branch `main`. The owner's local working copy is
+`D:\claudegames\0StratosKingdom`.
+
 ## Pinned toolchain
 
 | Item | Version |
