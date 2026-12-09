@@ -26,6 +26,9 @@ public partial class MovementController : Node, IActorMotion
     private bool _landedSinceLastArbitration;
     private int _worldTick;
 
+    // Reused every tick (no per-tick allocation; the exclude list is set once at initialization).
+    private readonly PhysicsRayQueryParameters3D _groundProbe = new() { CollisionMask = CollisionLayers.World };
+
     [Export]
     public MovementParameters? Parameters { get; set; }
 
@@ -59,6 +62,7 @@ public partial class MovementController : Node, IActorMotion
         }
 
         Model = new LocomotionModel(LocomotionConstants.FromParameters(Parameters));
+        _groundProbe.Exclude = new Godot.Collections.Array<Rid> { body.GetRid() };
         ApplyBodySettings();
         Model.Reset(body.Rotation.Y);
     }
@@ -161,6 +165,20 @@ public partial class MovementController : Node, IActorMotion
         LastHeightAboveGround = ProbeHeightAboveGround();
     }
 
+    /// <summary>
+    /// Phase 4 for an actor in hitstop: no displacement, no clock advance, no contact change.
+    /// Any request submitted this tick is discarded.
+    /// </summary>
+    public void TickFrozen()
+    {
+        _hasPendingRequest = false;
+        _pendingRequest = MotionRequest.FreeLocomotion;
+        Model.StepFrozen();
+        LastIntendedDisplacement = Vector3.Zero;
+        LastActualDisplacement = Vector3.Zero;
+        LastContactChange = ContactChange.None;
+    }
+
     /// <summary>Explicit world operation for spawn and reset. Not used by abilities.</summary>
     public void TeleportTo(Transform3D transform)
     {
@@ -228,9 +246,9 @@ public partial class MovementController : Node, IActorMotion
         }
 
         Vector3 from = _body.GlobalPosition + Vector3.Up * 0.1f;
-        var query = PhysicsRayQueryParameters3D.Create(from, from + Vector3.Down * 50.0f, CollisionLayers.World);
-        query.Exclude = new Godot.Collections.Array<Rid> { _body.GetRid() };
-        Godot.Collections.Dictionary hit = _body.GetWorld3D().DirectSpaceState.IntersectRay(query);
+        _groundProbe.From = from;
+        _groundProbe.To = from + Vector3.Down * 50.0f;
+        Godot.Collections.Dictionary hit = _body.GetWorld3D().DirectSpaceState.IntersectRay(_groundProbe);
         if (hit.Count == 0)
         {
             return 50.0f;

@@ -1,0 +1,332 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using StratosKingdom.Abilities;
+using StratosKingdom.Characters;
+using StratosKingdom.Combat;
+using StratosKingdom.Core;
+using StratosKingdom.Debug;
+using StratosKingdom.InputSystem;
+using StratosKingdom.Tests.Framework;
+
+namespace StratosKingdom.Tests.Integration;
+
+/// <summary>Records attack starts/ends of one actor and every resolved hit in the world.</summary>
+public sealed class CombatRecorder : IDisposable
+{
+    private readonly LabInstance _lab;
+
+    public CombatRecorder(LabInstance lab)
+    {
+        _lab = lab;
+        lab.Player.Abilities!.ExecutionStarted += OnStarted;
+        lab.Player.Abilities.ExecutionEnded += OnEnded;
+        lab.World.Resolver.HitResolved += OnHit;
+    }
+
+    public List<(int WorldTick, string AbilityId, AbilityExecution Execution)> Started { get; } = new();
+
+    public List<AbilityExecution> Ended { get; } = new();
+
+    public List<HitResult> Hits { get; } = new();
+
+    public IEnumerable<string> AttackIds => Started.Where(s => s.Execution.Melee != null).Select(s => s.AbilityId);
+
+    public void Dispose()
+    {
+        _lab.Player.Abilities!.ExecutionStarted -= OnStarted;
+        _lab.Player.Abilities.ExecutionEnded -= OnEnded;
+        _lab.World.Resolver.HitResolved -= OnHit;
+    }
+
+    private void OnStarted(AbilityExecution execution) => Started.Add((_lab.World.WorldTick, execution.Ability.Id.ToString(), execution));
+
+    private void OnEnded(AbilityExecution execution) => Ended.Add(execution);
+
+    private void OnHit(HitResult result) => Hits.Add(result);
+}
+
+/// <summary>
+/// Milestone 2 tests in the real Combat Lab with real physics: connected chains on the
+/// reported fixtures (T04/T05), whiff alternation (T06), buffering (T12), multiple hurt
+/// volumes (T13), root motion into a wall (T14), target defeat mid-swing (T15), hitstop with a
+/// buffered press (T20), repeatability (T24/T26).
+/// </summary>
+public static class CombatIntegrationTests
+{
+    public static IEnumerable<IntegrationTestCase> All()
+    {
+        yield return new IntegrationTestCase("T04-b", "120 u fixture, mashing: 151 -> 153 -> 155 all connect, 3 hits, no duplicates", Fixture120);
+        yield return new IntegrationTestCase("T05-b", "250 u fixture, mashing: 153 -> 151 -> 155 all connect", Fixture250);
+        yield return new IntegrationTestCase("T06-b", "No target in reach, mashing: 151 <-> 153, count stays 1, never the finisher", WhiffAlternationInLab);
+        yield return new IntegrationTestCase("T12-i", "Early press waits for the chain window; one press = one swing; short buffer expires", BufferTiming);
+        yield return new IntegrationTestCase("T13-b", "One swing overlapping head and body registers once", MultipleHurtVolumes);
+        yield return new IntegrationTestCase("T14-b", "Root motion into a wall is truncated; no hit through the wall", RootMotionIntoWall);
+        yield return new IntegrationTestCase("T15-b", "Target defeated mid-swing: swing finishes cleanly, no stale target, next swing has none", TargetDefeatedMidSwing);
+        yield return new IntegrationTestCase("T20-a", "Hitstop: both freeze 3 ticks, one hit event, buffered press survives and lands late", HitstopWithBufferedPress);
+        yield return new IntegrationTestCase("T26-b", "Reset after combat restores HP, ledgers, combo state and buffer", ResetAfterCombat);
+        yield return new IntegrationTestCase("T24-b", "Combat scenario digest is identical on repeated runs", RepeatableCombatScenario);
+    }
+
+    /// <summary>A press every 6 ticks (2 held, 4 released) until <paramref name="untilTick"/>.</summary>
+    public static ScriptedPad Mash(int tick, int untilTick) => new() { Attack = tick < untilTick && tick % 6 < 2 };
+
+    /// <summary>Loads the lab, applies a dummy layout (reset), then installs the script from tick 0.</summary>
+    public static async Task<LabInstance> LoadWithLayout(IntegrationHarness h, int layout, Func<int, ScriptedPad> script)
+    {
+        LabInstance lab = h.LoadLab();
+        lab.Lab.ApplyLayout(layout);
+        await h.RunFrames(2);
+        h.SetScript(lab, script);
+        return lab;
+    }
+
+    private static async Task Fixture120(IntegrationHarness h, TestContext t)
+    {
+        LabInstance lab = await LoadWithLayout(h, CombatLab.Fixture120LayoutIndex, tick => Mash(tick, 70));
+        using var recorder = new CombatRecorder(lab);
+        await h.RunTicks(lab.World, 150);
+        CheckConnectedChain(t, lab, recorder, "ground_slash_a,ground_slash_b,ground_finisher");
+        t.True(lab.Player.AttackBuffer.LastOutcome?.Result.StartsWith("dropped") ?? false,
+            $"presses during the finisher are dropped (no window ahead): {lab.Player.AttackBuffer.LastOutcome}");
+        await h.Unload(lab);
+    }
+
+    private static async Task Fixture250(IntegrationHarness h, TestContext t)
+    {
+        LabInstance lab = await LoadWithLayout(h, CombatLab.Fixture250LayoutIndex, tick => Mash(tick, 70));
+        using var recorder = new CombatRecorder(lab);
+        await h.RunTicks(lab.World, 150);
+        CheckConnectedChain(t, lab, recorder, "ground_slash_b,ground_slash_a,ground_finisher");
+        await h.Unload(lab);
+    }
+
+    private static void CheckConnectedChain(TestContext t, LabInstance lab, CombatRecorder recorder, string expected)
+    {
+        string sequence = string.Join(",", recorder.AttackIds);
+        t.Equal(expected, sequence, "attack sequence");
+        List<AbilityExecution> attacks = recorder.Started.Where(s => s.Execution.Melee != null).Select(s => s.Execution).ToList();
+        t.True(attacks.All(attack => attack.Melee!.Connected), $"every swing connected ({string.Join(", ", attacks.Select(a => $"{a.Ability.Id}:{a.Melee!.EffectiveHits}"))})");
+        List<HitResult> effective = recorder.Hits.Where(hit => hit.Outcome == HitOutcome.Effective).ToList();
+        t.Equal(3, effective.Count, "three effective hits");
+        t.True(effective.GroupBy(hit => hit.Attack).All(group => group.Count() == 1), "no live attack hit twice");
+        CombatActor dummy = lab.Dummy(0);
+        t.Equal(70, dummy.Abilities!.Attributes.Hp, "dummy HP 100 - 3 x 10");
+        List<string> reactions = effective.Select(hit => hit.Reaction.ToString()).ToList();
+        t.Equal("Flinch,Flinch,Launch", string.Join(",", reactions), "reactions");
+        string ticks = string.Join(" ", recorder.Started.Where(s => s.Execution.Melee != null).Select(s => $"{s.AbilityId}@{s.WorldTick}"));
+        string hits = string.Join(" ", effective.Select(hit => $"t{hit.WorldTick}"));
+        t.Note($"starts {ticks}; hits {hits}; dummy ends at {dummy.GlobalPosition} hp {dummy.Abilities.Attributes.Hp}");
+    }
+
+    private static async Task WhiffAlternationInLab(IntegrationHarness h, TestContext t)
+    {
+        // Every dummy far behind the player, who swings (and steps) toward -Z.
+        LabInstance lab = h.LoadLab();
+        lab.Dummy(0).SpawnTransform = new Transform3D(Basis.Identity, new Vector3(0, 0, 6));
+        lab.Dummy(1).SpawnTransform = new Transform3D(Basis.Identity, new Vector3(6, 0, 6));
+        lab.Dummy(2).SpawnTransform = new Transform3D(Basis.Identity, new Vector3(-6, 0, 6));
+        lab.World.RequestReset();
+        await h.RunFrames(2);
+        h.SetScript(lab, tick => Mash(tick, 200));
+        using var recorder = new CombatRecorder(lab);
+        int maxCount = 0;
+        void Watch(int tick) => maxCount = Math.Max(maxCount, lab.Player.Combo!.State.Count);
+        lab.World.TickCompleted += Watch;
+        await h.RunTicks(lab.World, 220);
+        lab.World.TickCompleted -= Watch;
+        List<string> ids = recorder.AttackIds.ToList();
+        t.True(ids.Count >= 6, $"several swings ({ids.Count})");
+        bool alternates = ids.Select((id, index) => id == (index % 2 == 0 ? "ground_slash_a" : "ground_slash_b")).All(ok => ok);
+        t.True(alternates, $"151 <-> 153 alternation: {string.Join(",", ids)}");
+        t.False(ids.Contains("ground_finisher"), "no finisher from whiffs");
+        t.Equal(1, maxCount, "combo count stays 1");
+        t.Equal(0, recorder.Hits.Count, "nothing hit");
+        await h.Unload(lab);
+    }
+
+    private static async Task BufferTiming(IntegrationHarness h, TestContext t)
+    {
+        // Press at 0, then once more at tick 3 (long before the chain window at local 19).
+        LabInstance lab = await LoadWithLayout(h, CombatLab.Fixture120LayoutIndex, tick => new ScriptedPad { Attack = tick is 0 or 3 });
+        using var recorder = new CombatRecorder(lab);
+        await h.RunTicks(lab.World, 120);
+        var starts = recorder.Started.Where(s => s.Execution.Melee != null).ToList();
+        t.Equal(2, starts.Count, "two presses, exactly two swings (no double consume, no skip)");
+        if (starts.Count == 2)
+        {
+            t.Equal(19, starts[1].WorldTick - starts[0].WorldTick, "buffered press starts the next swing on the chain window's first tick (local 19)");
+        }
+
+        // A 5-tick buffer: a press at local 2 expires long before the window.
+        lab.World.SetRules(lab.World.Resolver.Rules.CopyWith(bufferTicks: 5));
+        lab.World.RequestReset();
+        await h.RunFrames(2);
+        h.SetScript(lab, tick => new ScriptedPad { Attack = tick is 0 or 2 });
+        using var second = new CombatRecorder(lab);
+        await h.RunTicks(lab.World, 80);
+        t.Equal(1, second.AttackIds.Count(), "expired press starts nothing");
+        t.Equal("expired", lab.Player.AttackBuffer.LastOutcome?.Result, "the buffer reports the expiry");
+        await h.Unload(lab);
+    }
+
+    private static async Task MultipleHurtVolumes(IntegrationHarness h, TestContext t)
+    {
+        LabInstance lab = await LoadWithLayout(h, CombatLab.Fixture120LayoutIndex, tick => new ScriptedPad { Attack = tick == 0 });
+        using var recorder = new CombatRecorder(lab);
+        CombatActor dummy = lab.Dummy(0);
+        var overlapped = new HashSet<string>();
+        var shapes = new List<HurtShape>();
+        void Watch(int tick)
+        {
+            if (lab.Player.Abilities!.ActiveExecution?.Melee is not { } melee || melee.LastSampleWorldTick != tick)
+            {
+                return;
+            }
+
+            shapes.Clear();
+            dummy.Hurtbox!.CollectShapes(shapes);
+            foreach (Vector3 sample in melee.LastSamples[0])
+            {
+                foreach (HurtShape shape in shapes)
+                {
+                    if (HitShapeMath.Overlaps(sample, melee.Attack.Hits[0].Radius, shape))
+                    {
+                        overlapped.Add(shape.Name);
+                    }
+                }
+            }
+        }
+
+        lab.World.TickCompleted += Watch;
+        await h.RunTicks(lab.World, 40);
+        lab.World.TickCompleted -= Watch;
+        t.Equal(2, dummy.Hurtbox!.Volumes.Count, "dummy has two hurt volumes (body, head)");
+        t.True(overlapped.Count == 2, $"the swing overlapped both volumes during its window ({string.Join(",", overlapped)})");
+        t.Equal(1, recorder.Hits.Count(hit => hit.Outcome == HitOutcome.Effective), "registered once");
+        t.Equal(90, dummy.Abilities!.Attributes.Hp, "damage applied once");
+        await h.Unload(lab);
+    }
+
+    private static async Task RootMotionIntoWall(IntegrationHarness h, TestContext t)
+    {
+        LabInstance lab = h.LoadLab();
+        // Inner wall spans z 7.75..8.25; the player stands just in front, a dummy right behind it.
+        lab.Player.SpawnTransform = new Transform3D(new Basis(Vector3.Up, Mathf.Pi), new Vector3(0, 0, 7.0f));
+        lab.Dummy(0).SpawnTransform = new Transform3D(Basis.Identity, new Vector3(0, 0, 8.75f));
+        lab.Dummy(1).SpawnTransform = new Transform3D(Basis.Identity, new Vector3(-8, 0, -8));
+        lab.Dummy(2).SpawnTransform = new Transform3D(Basis.Identity, new Vector3(8, 0, -8));
+        lab.World.RequestReset();
+        await h.RunFrames(2);
+        h.SetScript(lab, tick => new ScriptedPad { Attack = tick == 0, Stick = tick == 0 ? new Vector2(0, 1) : Vector2.Zero });
+        using var recorder = new CombatRecorder(lab);
+        float maxZ = 0;
+        void Watch(int tick) => maxZ = Mathf.Max(maxZ, lab.Player.GlobalPosition.Z);
+        lab.World.TickCompleted += Watch;
+        await h.RunTicks(lab.World, 40);
+        lab.World.TickCompleted -= Watch;
+
+        t.Equal("ground_slash_a", recorder.AttackIds.FirstOrDefault() ?? "none", "the swing started (no target: fallback row)");
+        t.True(maxZ <= 7.75f - 0.35f + 0.02f, $"stopped at the wall (max z {maxZ:0.000}, wall face 7.75, capsule r 0.35)");
+        t.True(maxZ > 7.3f, $"it did move forward until the wall ({maxZ:0.000})");
+        t.Equal(0, recorder.Hits.Count(hit => hit.Outcome == HitOutcome.Effective), "no hit through the wall");
+        t.True(recorder.Hits.Any(hit => hit.Outcome == HitOutcome.BlockedByWorld), "the overlapping contact was refused as blocked by the wall");
+        t.Equal(100, lab.Dummy(0).Abilities!.Attributes.Hp, "dummy behind the wall untouched");
+        await h.Unload(lab);
+    }
+
+    private static async Task TargetDefeatedMidSwing(IntegrationHarness h, TestContext t)
+    {
+        LabInstance lab = await LoadWithLayout(h, CombatLab.Fixture120LayoutIndex, tick => new ScriptedPad { Attack = tick is 0 or 50 });
+        using var recorder = new CombatRecorder(lab);
+        CombatActor dummy = lab.Dummy(0);
+        void Watch(int tick)
+        {
+            if (lab.Player.Abilities!.ActiveExecution is { Melee: not null, LocalTick: 4 } && !dummy.IsDefeated)
+            {
+                dummy.Defeat(tick, "test: defeated mid-swing");
+            }
+        }
+
+        lab.World.TickCompleted += Watch;
+        await h.RunTicks(lab.World, 90);
+        lab.World.TickCompleted -= Watch;
+        var attacks = recorder.Started.Where(s => s.Execution.Melee != null).Select(s => s.Execution).ToList();
+        t.Require(attacks.Count == 2, $"two swings ({attacks.Count})");
+        t.Equal(dummy.Id, attacks[0].Melee!.Target, "the first swing had chosen the dummy");
+        t.Equal(AbilityEndReason.TimelineFinished, attacks[0].EndReason, "first swing played to its end");
+        t.Equal(0, recorder.Hits.Count, "no hit on a defeated target");
+        t.False(attacks[1].Melee!.Target == dummy.Id, "the next swing does not aim at the defeated dummy");
+        t.False(lab.Player.Targeting!.SoftTarget == dummy.Id, "soft target dropped it");
+        await h.Unload(lab);
+    }
+
+    private static async Task HitstopWithBufferedPress(IntegrationHarness h, TestContext t)
+    {
+        LabInstance lab = await LoadWithLayout(h, CombatLab.Fixture120LayoutIndex, tick => new ScriptedPad { Attack = tick is 0 or 10 });
+        lab.World.SetRules(lab.World.Resolver.Rules.CopyWith(hitstop: true));
+        using var recorder = new CombatRecorder(lab);
+        int pressedWhileFrozen = -1;
+        var localTicks = new List<(int World, int Local, bool Frozen)>();
+        void Watch(int tick)
+        {
+            if (lab.Player.IsFrozenThisTick && lab.Player.CurrentInput.Attack.Pressed)
+            {
+                pressedWhileFrozen = tick;
+            }
+
+            if (recorder.Started.Count > 0 && recorder.Started[0].Execution.IsActive)
+            {
+                localTicks.Add((tick, recorder.Started[0].Execution.LocalTick, lab.Player.IsFrozenThisTick));
+            }
+        }
+
+        lab.World.TickCompleted += Watch;
+        await h.RunTicks(lab.World, 80);
+        lab.World.TickCompleted -= Watch;
+
+        var starts = recorder.Started.Where(s => s.Execution.Melee != null).ToList();
+        t.Require(starts.Count == 2, $"two swings ({starts.Count})");
+        int firstHitTick = recorder.Hits.First(hit => hit.Outcome == HitOutcome.Effective).WorldTick;
+        int effectiveHits = recorder.Hits.Count(hit => hit.Outcome == HitOutcome.Effective);
+        t.Equal(3 * effectiveHits, lab.Player.FrozenTicksTotal, $"attacker frozen 3 ticks per normal hit ({effectiveHits} hits)");
+        t.Equal(3 * effectiveHits, lab.Dummy(0).FrozenTicksTotal, "defender frozen the same ticks");
+        t.Equal(1, recorder.Hits.Count(hit => hit.Attack.Execution == starts[0].Execution.Id && hit.Outcome == HitOutcome.Effective), "one hit event for the first swing, not repeated during the freeze");
+        t.True(localTicks.Where(sample => sample.Frozen).Select(sample => sample.Local).Distinct().Count() == 1, "the swing's local clock does not move while frozen");
+        t.Equal(19 + 3, starts[1].WorldTick - starts[0].WorldTick, "chain window opens 3 ticks later in world time");
+        t.Note($"first hit t{firstHitTick}; frozen t{firstHitTick + 1}..t{firstHitTick + 3}; second press {(pressedWhileFrozen >= 0 ? $"captured while frozen at t{pressedWhileFrozen}" : "not during the freeze")}");
+        t.True(pressedWhileFrozen >= 0, "the second press happened during the freeze (fixture timing)");
+        await h.Unload(lab);
+    }
+
+    private static async Task ResetAfterCombat(IntegrationHarness h, TestContext t)
+    {
+        LabInstance lab = await LoadWithLayout(h, CombatLab.Fixture120LayoutIndex, tick => Mash(tick, 60));
+        CombatActor dummy = lab.Dummy(0);
+        await h.RunTicks(lab.World, 45);
+        t.True(dummy.Abilities!.Attributes.Hp < 100, "dummy took damage before the reset");
+        // The player has lunged into the dummy's spawn spot: reset must still put both back exactly.
+        lab.World.RequestReset();
+        h.SetScript(lab, _ => default);
+        await h.RunFrames(3);
+        t.Equal(100, dummy.Abilities.Attributes.Hp, "HP restored");
+        t.Equal(0, dummy.Ledger.MarkCount, "ledger cleared");
+        t.Equal(0, lab.Player.Combo!.State.Count, "combo state cleared");
+        t.False(lab.Player.AttackBuffer.HasCommand, "buffer cleared");
+        t.Equal(0, lab.World.Resolver.RecentResults.Count, "recent hit results cleared");
+        t.True(dummy.Abilities.ActiveExecution == null, "dummy reaction ended");
+        t.Near(-1.2, dummy.GlobalPosition.Z, 0.001, "dummy back at its spawn (not pushed out of the player's old position)");
+        t.Near(0.0, lab.Player.GlobalPosition.Z, 0.001, "player back at its spawn");
+        await h.Unload(lab);
+    }
+
+    private static async Task RepeatableCombatScenario(IntegrationHarness h, TestContext t)
+    {
+        string first = await CombatScenario.RunAndDigest(h, t);
+        string second = await CombatScenario.RunAndDigest(h, t);
+        t.Equal(first, second, "same combat digest on a second run in the same build");
+        t.Note($"combat digest {first}");
+    }
+}

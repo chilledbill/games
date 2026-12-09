@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using StratosKingdom.Combat;
 
 namespace StratosKingdom.Abilities;
 
@@ -44,6 +45,8 @@ public sealed class AbilitySnapshot
         RequiredTags = definition.RequiredTags.ToArray();
         BlockedTags = definition.BlockedTags.ToArray();
         GrantedTags = definition.GrantedTags.ToArray();
+        RecoveryTicks = System.Math.Max(0, definition.RecoveryTicks);
+        Melee = definition.Melee != null ? MeleeAttackSnapshot.From(definition.Melee, DurationTicks) : null;
     }
 
     public StringName Id { get; }
@@ -65,6 +68,11 @@ public sealed class AbilitySnapshot
     public IReadOnlyList<StringName> BlockedTags { get; }
 
     public IReadOnlyList<StringName> GrantedTags { get; }
+
+    public int RecoveryTicks { get; }
+
+    /// <summary>Melee data copied at activation (null for non-attacks).</summary>
+    public MeleeAttackSnapshot? Melee { get; }
 
     public static AbilitySnapshot From(AbilityDefinition definition) => new(definition);
 

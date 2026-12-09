@@ -6,3 +6,6 @@
 script = ExtResource("1_script")
 MaxHp = 100
 MaxMp = 100
+Strength = 10
+Magic = 10
+Defense = 0

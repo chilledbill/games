@@ -5,9 +5,9 @@ A third-person 3D action-combat prototype that recreates the **gameplay behavior
 fidelity, not visual fidelity: a capsule and a floating sword stand in for Sora and the
 Keyblade, and no original game files are needed or included.
 
-**Current state: Milestone 1 (movement, camera, targeting), finished and waiting for your
-approval.** Ground combat (Milestone 2) is not implemented yet. See
-[DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+**Current state: Milestone 2 (basic ground combat) finished and waiting for your approval.**
+Milestone 1 (movement, camera, targeting) is in place underneath. Contextual ground moves
+(Milestone 3) are not started. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
 ## Where it lives
 
@@ -50,7 +50,7 @@ Controller first (the first connected pad is player 1). Buttons follow the Engli
 | Lock-on toggle | RB | R1 | Tab |
 | Switch locked target | RT + right stick left/right | R2 + right stick | Z / C |
 | Camera reset (behind) | R3 | R3 | F |
-| Attack *(Milestone 2: refused with an explanation for now)* | A | Cross | J or left mouse |
+| Attack (ground combo: two slashes and a finisher) | A | Cross | J or left mouse |
 | Action / Square *(later milestone)* | X | Square | K |
 | Reaction Command *(later milestone)* | Y | Triangle | L |
 
@@ -71,6 +71,11 @@ Combat Lab tools:
 | Camera auto swing-behind on/off | F11 | — |
 | Input Monitor: device, raw/filtered sticks, dead zones, triggers, button edges, history | F12 | — |
 | "Defeat" the current target (tests invalidation) | Delete | D-pad down |
+| Hit and hurt volume drawing | 1 | — |
+| Combo Master on/off (whiffs advance the combo) | 2 | — |
+| Hitstop on/off (off by default) | 3 | — |
+| Targets cannot die on/off | 4 | — |
+| Restore HP/MP | 5 | — |
 
 A step-by-step controller test plan is in [Docs/ControllerTesting.md](Docs/ControllerTesting.md).
 
@@ -100,7 +105,14 @@ Direct command: `godot --headless --path . --fixed-fps 60 res://Tests/TestRunner
   arbitration → timelines → movement → contacts → resolve → end). Rendering runs at any rate and is
   interpolated. Slow motion, pause and single-step never change tick counts.
 - **One action authority.** Each actor's `AbilitySystemComponent` (GAS-Lite) alone starts, cancels and
-  ends actions. Jump takeoff and landing are abilities with authored timelines in `Data/Abilities`.
+  ends actions. Jump takeoff, landing, attacks and hit reactions are abilities with authored
+  timelines in `Data/Abilities`.
+- **Combo choice is data plus a ported rule.** `ComboComponent` builds the situation and asks the
+  KH2 selector (`ComboResolver`, ported from the reference `combo.rs`) which row to use; the ASC
+  still decides whether the attack may start.
+- **Hits are resolved in one place.** `CombatResolver` gathers contacts after movement (explicit hit
+  and hurt volumes, swept) and resolves them in a stable order: hit ledger, damage, reactions,
+  hitstop.
 - **One motion writer.** `MovementController` alone moves the `CharacterBody3D`. Abilities submit
   scoped per-tick motion requests. The KH2 math lives in `LocomotionModel` and `JumpArc`.
 - **Camera and targeting are separate.** `TargetingController` (soft target vs. hard lock) and
@@ -118,6 +130,11 @@ Edit the `.tres` files in `Data/` in the Godot inspector:
 - `Data/Camera/Kh2FieldCamera.tres`: distances, height curve, stick speeds, lock-on framing.
 - `Data/Targeting/DefaultTargeting.tres`: soft range, facing cone, lock and release ranges.
 - `Data/Abilities/jump.tres`, `land.tres`: timelines and windows.
+- `Data/Abilities/ground_slash_a.tres`, `ground_slash_b.tres`, `ground_finisher.tres`: attack length,
+  chain window, root motion keys, hit volume path/radius/window, power, knockback, hitstop.
+- `Data/Abilities/hit_flinch.tres`, `hit_launch.tres`: how long targets stay in hitstun or down.
+- `Data/ComboRules/SoraBaseGround.tres`: the combo rows (ranges, order, substitutes).
+- `Data/Combat/CombatRules.tres`: hitstop on/off, attack buffer length.
 
 While the game runs from the editor, save the resource and press **F4** in the game: new values
 apply from the next tick (movement, camera, targeting) or the next activation (abilities).

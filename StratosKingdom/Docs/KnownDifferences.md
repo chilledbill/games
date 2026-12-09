@@ -52,4 +52,20 @@ Status labels: **OPEN** = unknown, needs evidence; **APPROX** = deliberate appro
 | # | Topic | Status | Detail |
 |---|---|---|---|
 | L1 | Determinism | APPROX | Same build + same inputs gives identical traces in our tests at 30–240 render FPS. Cross-machine determinism is not promised. |
-| L2 | Combat | SCOPE | No attacks, hitboxes, damage, hitstop or enemy reactions yet (Milestone 2). Attack button is refused with an explanation. |
+| L2 | Combat scope | SCOPE | Milestone 2: ground combo only. No air attacks, guard, dodge, magic, enemy attacks or Square moves yet. |
+
+## Combat (Milestone 2)
+
+| # | Topic | Status | Detail |
+|---|---|---|---|
+| C1 | Combo table | PROVISIONAL | Five constructed rows reproduce the reported 120 u / 250 u / no-target sequences; the original 37-row PTYA table is not used (DecisionLog D-015). Selector algorithm: REF-EXE as reported. |
+| C2 | Attack timing | PROVISIONAL | Lengths, hit windows and chain windows from Master §13 bootstrap values, not KH2 motion triggers. Needs footage (MeasurementLog). |
+| C3 | Hit volumes | APPROX | One sphere per swing on an authored path; KH2 uses the Keyblade's bone-attached shapes. Overlap rules and sweep are KH2's. |
+| C4 | Wall contact | DIFFERENT | KH2 base swings recoil off walls (BG-hit flag, motion 41/43); we refuse contacts blocked by walls and do not recoil (D-016). |
+| C5 | Hit reactions | APPROX | Hit-back push and launch flight follow reported formulas; flinch hold (30 ticks) and down time (40 ticks) are PROVISIONAL; no front/back flinch distinction. |
+| C6 | Damage | PARTIAL | KH2 steps 1–4 (stat − defense, clamp, weaknesses × power, round up). Difficulty, boosts, low-HP rules not applied. Lab stats PROVISIONAL (Strength 10, power 100). |
+| C7 | Hitstop | OPEN | Off by default; 3 / 5 ticks when enabled are PROVISIONAL. KH2 behavior to be measured. |
+| C8 | Input buffer | OPEN | One slot, 20 actor ticks, PROVISIONAL (D-017). |
+| C9 | Attack facing | APPROX | The swing turns instantly to its target (else the stick) at its start and keeps that facing; KH2's exact turn rule is not extracted. No combo direction lock (reference PORT-ONLY). |
+| C10 | Body push | DIFFERENT | KH2 pushes overlapping bodies apart by weight; here bodies simply block each other (a lunge stops at the target). |
+

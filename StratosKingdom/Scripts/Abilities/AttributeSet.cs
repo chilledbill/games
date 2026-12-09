@@ -18,6 +18,13 @@ public sealed class AttributeSet
 
     public int Mp { get; private set; } = 100;
 
+    /// <summary>Fixed stats (no progression in the lab): read by the damage calculator.</summary>
+    public int Strength { get; private set; } = 10;
+
+    public int Magic { get; private set; } = 10;
+
+    public int Defense { get; private set; }
+
     /// <summary>Raised after HP changes: (old, new).</summary>
     public event Action<int, int>? HpChanged;
 
@@ -30,6 +37,9 @@ public sealed class AttributeSet
     {
         MaxHp = Math.Max(1, profile?.MaxHp ?? 100);
         MaxMp = Math.Max(0, profile?.MaxMp ?? 100);
+        Strength = Math.Max(0, profile?.Strength ?? 10);
+        Magic = Math.Max(0, profile?.Magic ?? 10);
+        Defense = Math.Max(0, profile?.Defense ?? 0);
         RestoreAll();
     }
 

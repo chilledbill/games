@@ -144,7 +144,15 @@ public partial class PlayerContext : Node
         InputDeviceDiagnostics? device = _commandSource == DeviceInput && DeviceInput != null
             ? DeviceInput.SampleDiagnostics()
             : null;
-        return new PlayerInputMonitorSnapshot(PlayerIndex, CommandSourceDescription, LastFrameTick, LastFrame, device, edges);
+        BufferedCommand? buffered = Pawn?.AttackBuffer.Command;
+        int hitstop = Pawn?.HitstopRemaining ?? 0;
+        return new PlayerInputMonitorSnapshot(PlayerIndex, CommandSourceDescription, LastFrameTick, LastFrame, device, edges)
+        {
+            Buffered = buffered,
+            BufferExpiresAtWorldTick = buffered != null ? LastFrameTick + buffered.RemainingTicks + hitstop : null,
+            LastBufferOutcome = Pawn?.AttackBuffer.LastOutcome,
+            PawnHitstopRemaining = hitstop,
+        };
     }
 
     private Vector2 ToWorldMove(in InputFrame frame)

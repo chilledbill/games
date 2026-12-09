@@ -1,4 +1,5 @@
 using Godot;
+using StratosKingdom.Combat;
 using StratosKingdom.Core;
 
 namespace StratosKingdom.Abilities;
@@ -45,6 +46,14 @@ public partial class AbilityDefinition : Resource
     /// <summary>Granted for the lifetime of the execution, owned by it.</summary>
     [Export]
     public Godot.Collections.Array<StringName> GrantedTags { get; set; } = new();
+
+    /// <summary>Melee data (root motion, hit events) for <see cref="AbilityBehaviorKind.MeleeAttack"/>.</summary>
+    [Export]
+    public MeleeAttackDefinition? Melee { get; set; }
+
+    /// <summary>Ticks of recovery after a phase ends (launch: time down after touchdown). PROVISIONAL per ability.</summary>
+    [Export]
+    public int RecoveryTicks { get; set; }
 
     [Export]
     public EvidenceLabel Evidence { get; set; } = EvidenceLabel.Provisional;

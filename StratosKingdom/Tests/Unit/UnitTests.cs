@@ -37,5 +37,10 @@ public static class UnitTests
         {
             yield return test;
         }
+
+        foreach (UnitTestCase test in CombatTests.All())
+        {
+            yield return test;
+        }
     }
 }

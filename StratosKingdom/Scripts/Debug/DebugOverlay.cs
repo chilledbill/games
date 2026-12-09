@@ -4,6 +4,7 @@ using Godot;
 using StratosKingdom.Abilities;
 using StratosKingdom.Camera;
 using StratosKingdom.Characters;
+using StratosKingdom.Combat;
 using StratosKingdom.Core;
 using StratosKingdom.Targeting;
 
@@ -93,7 +94,7 @@ public partial class DebugOverlay : Label
 
         var text = new StringBuilder();
         string runState = World.IsPaused ? "PAUSED (F7 step)" : World.SlowMotionFactor < 1.0f ? $"SLOW x{World.SlowMotionFactor:0.00}" : "running";
-        text.AppendLine("STRATOS KINGDOM · Combat Lab · Milestone 1: movement / camera / targeting");
+        text.AppendLine("STRATOS KINGDOM · Combat Lab · Milestone 2: basic ground combat");
         text.AppendLine($"render {Engine.GetFramesPerSecond():0} fps | sim 60 Hz | world tick {World.WorldTick} | {runState} | sim cost {World.LastTickMilliseconds:0.00} ms");
         if (!string.IsNullOrEmpty(LabStatus))
         {
@@ -102,10 +103,12 @@ public partial class DebugOverlay : Label
 
         AppendMovement(text, pawn);
         AppendAction(text, pawn);
+        AppendCombat(text, pawn);
         AppendCamera(text);
         AppendTargeting(text, pawn);
         AppendRecentEvents(text);
-        text.Append("F1 overlay  F2 ranges  F3 layout  F4 reload data  F5 reset  F6 pause  F7 step  F8 export  F9 slow  F10 fps cap  F11 auto-cam  F12 input  Del defeat target");
+        text.AppendLine("F1 overlay  F2 ranges  F3 layout  F4 reload data  F5 reset  F6 pause  F7 step  F8 export  F9 slow  F10 fps cap  F11 auto-cam  F12 input  Del defeat target");
+        text.Append("1 hitboxes  2 Combo Master  3 hitstop  4 targets cannot die  5 restore HP/MP");
         return text.ToString();
     }
 
@@ -130,12 +133,71 @@ public partial class DebugOverlay : Label
             text.AppendLine($"{pawn.Abilities.DescribeActive()}{rejection}");
         }
 
+        if (pawn.Combo != null)
+        {
+            text.AppendLine(DescribeCombo(pawn));
+        }
+
         if (pawn.Targeting != null)
         {
             text.Append($"soft {Describe(pawn.Targeting.SoftTarget)} | lock {Describe(pawn.Targeting.HardLock)}");
         }
 
         return text.ToString();
+    }
+
+    private static string DescribeCombo(CombatActor pawn)
+    {
+        ComboComponent combo = pawn.Combo!;
+        string buffer = pawn.AttackBuffer.Command is { } command
+            ? $" | buffered {command.Button} ({command.RemainingTicks} t left)"
+            : string.Empty;
+        if (combo.State.Count == 0)
+        {
+            return $"combo: none{(string.IsNullOrEmpty(combo.LastComboSummary) ? string.Empty : $" ({combo.LastComboSummary})")}{buffer}";
+        }
+
+        string connected = pawn.Abilities?.ActiveExecution?.Melee is { } melee ? (melee.Connected ? "connected" : "no contact yet") : string.Empty;
+        return $"COMBO count {combo.State.Count}/{combo.MaxGroundCount} finishers {combo.State.Finishers} | step {combo.State.StepsThisCombo} hits {combo.State.HitsThisCombo} | {connected}{buffer}";
+    }
+
+    private void AppendCombat(StringBuilder text, CombatActor pawn)
+    {
+        if (pawn.Combo == null || World == null)
+        {
+            return;
+        }
+
+        text.AppendLine(DescribeCombo(pawn) + (pawn.Combo.ComboMaster ? " | Combo Master" : string.Empty));
+        if (pawn.Combo.LastReport is { } report)
+        {
+            string choice = report.Choice?.ToString() ?? "nothing";
+            text.AppendLine($"   last press t={report.WorldTick}: count {report.Count}/{report.MaxCount} {(report.FromAttack ? (report.PreviousConnected ? "after a connected swing" : "after a whiff") : "from free state")} -> {choice} [{report.Result}]");
+            foreach (ComboRowVerdict verdict in report.Verdicts)
+            {
+                text.AppendLine($"     row {verdict.RowId} ({verdict.Motion}): {verdict.Reason}");
+            }
+        }
+
+        foreach (HitResult result in World.Resolver.RecentResults.Reverse().Take(3))
+        {
+            text.AppendLine($"   hit {result}");
+        }
+
+        var targets = new StringBuilder("   targets:");
+        foreach (CombatActor actor in World.Actors)
+        {
+            if (actor == pawn || actor.Abilities == null)
+            {
+                continue;
+            }
+
+            string state = actor.IsDefeated ? "DEFEATED" : actor.Abilities.ActiveExecution?.Ability.Id.ToString() ?? "idle";
+            string stop = actor.HitstopRemaining > 0 ? $" stop {actor.HitstopRemaining}" : string.Empty;
+            targets.Append($" {actor.DisplayName}({actor.Id}) hp {actor.Abilities.Attributes.Hp} {state}{stop} |");
+        }
+
+        text.AppendLine(targets.ToString().TrimEnd('|', ' '));
     }
 
     private static void AppendMovement(StringBuilder text, CombatActor pawn)

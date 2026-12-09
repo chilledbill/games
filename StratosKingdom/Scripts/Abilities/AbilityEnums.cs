@@ -44,6 +44,9 @@ public enum AbilityCategory
     Defense = 3,
     Magic = 4,
     ReactionCommand = 5,
+
+    /// <summary>Forced reactions to being hit (flinch, launch).</summary>
+    HitReaction = 6,
 }
 
 /// <summary>Which code implements an ability's behavior. Serialized: append only.</summary>
@@ -52,6 +55,15 @@ public enum AbilityBehaviorKind
     None = 0,
     JumpTakeoff = 1,
     Landing = 2,
+
+    /// <summary>Melee attack: root motion and hit events from <c>AbilityDefinition.Melee</c>.</summary>
+    MeleeAttack = 3,
+
+    /// <summary>Defender flinch: hit-back push, then held until the timeline ends.</summary>
+    HitFlinch = 4,
+
+    /// <summary>Defender launch: KH2 blow flight until touchdown, then <c>RecoveryTicks</c> down.</summary>
+    HitLaunch = 5,
 }
 
 /// <summary>Voluntary requests come from input or AI; forced ones from game rules (landing, reactions, reset).</summary>
@@ -100,4 +112,7 @@ public enum ActivationFailure
     NotImplemented,
     NoTarget,
     InsufficientMp,
+
+    /// <summary>The combo table produced no row (a table without its fallback row).</summary>
+    NoComboRow,
 }

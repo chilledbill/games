@@ -62,15 +62,18 @@ code. The owner reads and maintains this code by hand: optimize for clarity.
 project.godot  StratosKingdom.csproj  StratosKingdom.sln
 Scenes/   Lab/CombatLab.tscn (main)  Characters/Player.tscn  Enemies/TrainingDummy.tscn
 Scripts/  Core/       CombatWorld (tick phases), PlayerContext (+ PlayerInputMonitorSnapshot), ActorId, TraceLog, Kh2Units, AngleMath, CollisionLayers
-          Input/      PlayerInputSource (device routing), StickConditioner, ScriptedCommandSource, InputFrame  [namespace InputSystem]
-          Characters/ CombatActor (scene root), MovementController, LocomotionModel, JumpArc, MovementParameters, PlayerActionRouter
-          Abilities/  AbilitySystemComponent, AbilityDefinition/Snapshot/Execution, TagContainer, AttributeSet, Behaviors/
+          Input/      PlayerInputSource (device routing), StickConditioner, ScriptedCommandSource, InputFrame, ActionInputBuffer  [namespace InputSystem]
+          Characters/ CombatActor (scene root, actor clock/hitstop, defeat), MovementController, LocomotionModel, JumpArc, MovementParameters, PlayerActionRouter
+          Abilities/  AbilitySystemComponent, AbilityDefinition/Snapshot/Execution, TagContainer, AttributeSet, Behaviors/ (jump, land, melee attack, flinch, launch)
+          Combat/     ComboRule/ComboTable (data), ComboResolver (pure port of combo.rs), ComboComponent (asks the ASC),
+                      MeleeAttackDefinition/HitDefinition (data), MeleeAttackState, HurtboxComponent/HurtVolume,
+                      HitShapeMath, HitLedger (+DamageCalculator), KnockbackMotion, CombatResolver (phases 5/6), CombatRules
           Targeting/  TargetingController, TargetSelector (pure), TargetableComponent, TargetingSettings
           Camera/     CameraRig (presentation), Kh2CameraModel (pure), CameraParameters
           Presentation/ ActorPresenter, Billboard
-          Debug/      CombatLab, DebugOverlay, InputMonitor (F12, read-only), RangeVisualizer, DiagnosticExporter
-          Combat/ Enemies/   reserved for Milestone 2+ (CombatResolver, ComboResolver, EnemyBrain)
-Data/     Movement/ Camera/ Targeting/ Abilities/ Attributes/  (+ reserved Actions/ ComboRules/ Loadouts/ Enemies/ Spells/)
+          Debug/      CombatLab, DebugOverlay, InputMonitor (F12, read-only), RangeVisualizer, HitboxVisualizer (key 1), DiagnosticExporter
+          Enemies/    reserved (EnemyBrain, Milestone 7)
+Data/     Movement/ Camera/ Targeting/ Abilities/ Attributes/ ComboRules/ Combat/  (+ reserved Loadouts/ Enemies/ Spells/)
 Tests/    TestRunner.tscn, Framework/, Unit/ (pure), Integration/ (real scene + physics), LabScreenshot.tscn
 Docs/     Specs/, reference_sources.md, KnownDifferences.md, DecisionLog.md, MeasurementLog.md, ControllerTesting.md
 Tools/    run_tests.sh/.ps1, run_render_rate_check.sh/.ps1
@@ -85,8 +88,12 @@ Collision layers (`Scripts/Core/CollisionLayers.cs`, names in project.godot): 1 
 0 begin (clear commands) → 1 intent (PlayerContext.GatherIntent, camera-relative stick; then
 targeting) → 2 arbitration (ASC syncs physical tags, forced transitions such as landing, then
 voluntary requests via PlayerActionRouter) → 3 timelines (ASC evaluates local tick k) → 4 movement
-(one MoveAndSlide per body) → 5 contacts / 6 resolve (Milestone 2) → 7 end (ASC completion and
-cleanup, clocks, presentation sampling, cameras).
+(one MoveAndSlide per body; frozen actors don't move) → 5 contacts (CombatResolver: live hit
+volumes after movement, swept, vs. hurt volumes) → 6 resolve (stable order: line of sight, ledger,
+damage, contact flag, reaction and hitstop requests) → 7 end (ASC completion and cleanup unless
+frozen, buffer expiry, hitstop clocks, defeat, ledger timers, presentation sampling, cameras).
+Forced hit reactions requested in phase 6 start in phase 2 of the next tick, before voluntary
+requests. The arena reset frame runs no tick (DecisionLog D-018).
 
 ## Build and test commands
 
@@ -105,15 +112,20 @@ dates in DEVELOPMENT_STATUS.md.
 ## Implementation restrictions
 
 - Work milestone by milestone (Master v2.1 §15). **Stop at each milestone boundary for the owner's
-  approval.** Milestone 1 is done; Milestone 2 (basic ground combat) needs approval to start.
-- Do not implement future-milestone systems early (guard, dodge, magic, aerial combos, Reaction
-  Commands, Revenge Value, Drive, summons, party, multiplayer).
+  approval.** Milestones 1 and 2 are done; Milestone 3 (contextual ground moves) needs approval.
+- Do not implement future-milestone systems early (contextual ground modifiers, guard, dodge, magic,
+  aerial combos, Reaction Commands, Revenge Value, Drive, summons, party, multiplayer).
 - No generic unlimited attack homing; attack movement follows authored displacement and collision.
 - Add regression tests and Combat Lab support with every mechanic. Update CHANGELOG.md,
   DEVELOPMENT_STATUS.md, Docs/KnownDifferences.md and this file when decisions change.
 - The Input Monitor is read-only: it reads `PlayerContext.GetInputMonitorSnapshot()` and
   `PlayerInputSource.SampleDiagnostics()`, which must never consume edges or change state. Do not
-  add a second input path for it. **Milestone 2:** when attack buffering exists, add the buffered
-  command and its expiry tick to `PlayerInputMonitorSnapshot` and show it in the monitor footer.
+  add a second input path for it. The snapshot carries the pawn's buffered attack and its expiry
+  world tick (footer line); new buffered commands go into the same snapshot.
+- Attacks are chosen only by `ComboComponent` + `ComboResolver` and started only by the ASC. Damage,
+  reactions and hitstop come only from `CombatResolver`. Hit/hurt volumes are explicit math shapes;
+  do not add Area3D damage callbacks.
+- A hit must never be applied twice for one live attack and target: use the defender's
+  `HitLedger` (re-hit only through an authored interval).
 - Do not require or bundle original Kingdom Hearts files, models, animations, textures or audio.
 - Do not copy PORT-ONLY behavior from the reference as KH2 behavior without evidence.

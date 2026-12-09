@@ -67,7 +67,8 @@ public partial class TestRunner : Node
         if (!unitOnly)
         {
             var harness = new IntegrationHarness(this);
-            foreach (IntegrationTestCase test in IntegrationTests.All().Where(test => Matches(filter, test.Id, test.Name)))
+            IEnumerable<IntegrationTestCase> integration = IntegrationTests.All().Concat(CombatIntegrationTests.All());
+            foreach (IntegrationTestCase test in integration.Where(test => Matches(filter, test.Id, test.Name)))
             {
                 await RunIntegration(harness, test);
             }
@@ -85,7 +86,10 @@ public partial class TestRunner : Node
     {
         var harness = new IntegrationHarness(this);
         var context = new TestContext();
-        string digest = await RenderRateScenario.RunAndDigest(harness, context);
+        // Movement scenario (Milestone 1) and combat scenario (Milestone 2), joined.
+        string movement = await RenderRateScenario.RunAndDigest(harness, context);
+        string combat = await CombatScenario.RunAndDigest(harness, context);
+        string digest = $"{movement}-{combat}";
         GD.Print($"DIGEST {digest} fixed_fps={Engine.GetFramesPerSecond():0} physics={Engine.PhysicsTicksPerSecond}");
         foreach (string note in context.Notes)
         {

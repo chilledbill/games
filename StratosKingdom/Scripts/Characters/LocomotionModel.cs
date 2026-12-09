@@ -36,6 +36,7 @@ public sealed class LocomotionModel
 {
     private bool _jumpHeld;
     private bool _jumpReleased;
+    private bool _drivenRising;
 
     public LocomotionModel(LocomotionConstants constants)
     {
@@ -83,6 +84,7 @@ public sealed class LocomotionModel
         MovementTick = 0;
         _jumpHeld = false;
         _jumpReleased = false;
+        _drivenRising = false;
         LastSpeedClass = "idle";
     }
 
@@ -133,6 +135,18 @@ public sealed class LocomotionModel
             ApplyEarlyJumpRelease();
         }
 
+        if (input.Request.SetFacingYaw is { } setYaw)
+        {
+            FacingYaw = AngleMath.Wrap(setYaw);
+        }
+
+        if (input.Request.Horizontal == HorizontalMotionPolicy.Driven)
+        {
+            return StepDriven(input.Request);
+        }
+
+        _drivenRising = false;
+
         // 2. Facing turns every tick (60 Hz), separately from velocity.
         bool stickMoving = input.MoveWorld.Length() > Constants.MoveTiltDeadZone;
         if (stickMoving && input.Request.AllowTurning)
@@ -152,6 +166,12 @@ public sealed class LocomotionModel
     }
 
     /// <summary>
+    /// A tick in hitstop: nothing moves and no clock advances (the 30 Hz cadence resumes
+    /// exactly where it stopped). Velocities are kept for after the freeze.
+    /// </summary>
+    public Vector3 StepFrozen() => Vector3.Zero;
+
+    /// <summary>
     /// Feeds back the body's state after collision. <paramref name="grounded"/> is the engine's
     /// floor contact; an arc that is still rising keeps the actor airborne (reference rule).
     /// </summary>
@@ -167,7 +187,7 @@ public sealed class LocomotionModel
             change = ContactChange.HitCeiling;
         }
 
-        bool rising = Arc?.IsRising ?? false;
+        bool rising = Arc?.IsRising ?? _drivenRising;
         bool wasAirborne = IsAirborne;
         IsAirborne = !grounded || rising;
 
@@ -235,6 +255,12 @@ public sealed class LocomotionModel
                 break;
         }
 
+        RecomputeVertical();
+    }
+
+    private void RecomputeVertical()
+    {
+        float deltaTicks = Constants.VelocityUpdateIntervalTicks;
         if (!IsAirborne)
         {
             VerticalVelocity = 0.0f;
@@ -243,5 +269,35 @@ public sealed class LocomotionModel
 
         Arc ??= JumpArc.Fall();
         VerticalVelocity = Arc.Advance(deltaTicks, Constants.Gravity, Constants.FallMax) / deltaTicks;
+    }
+
+    /// <summary>
+    /// Ability-driven tick (root motion, hit-back, launch). The planar displacement is used as
+    /// given; it is also stored as the held velocity so the 30 Hz hold after the action is
+    /// continuous. Vertical: replaced by the request (launch) or the normal gravity cadence.
+    /// </summary>
+    private Vector3 StepDriven(in MotionRequest request)
+    {
+        Vector3 displacement = request.Displacement;
+        HorizontalVelocity = new Vector2(displacement.X, displacement.Z);
+        LastSpeedClass = "driven";
+        _drivenRising = false;
+        if (request.DriveVertical)
+        {
+            Arc = null;
+            VerticalVelocity = displacement.Y;
+            _drivenRising = displacement.Y > 0.0f;
+            if (_drivenRising)
+            {
+                IsAirborne = true;
+            }
+        }
+        else if (IsVelocityUpdateTick)
+        {
+            RecomputeVertical();
+        }
+
+        MovementTick++;
+        return new Vector3(displacement.X, VerticalVelocity, displacement.Z);
     }
 }

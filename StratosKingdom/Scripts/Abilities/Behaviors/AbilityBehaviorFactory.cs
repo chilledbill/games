@@ -10,6 +10,9 @@ public static class AbilityBehaviorFactory
     {
         AbilityBehaviorKind.JumpTakeoff => new JumpTakeoffBehavior(),
         AbilityBehaviorKind.Landing => new LandingBehavior(),
+        AbilityBehaviorKind.MeleeAttack => new MeleeAttackBehavior(),
+        AbilityBehaviorKind.HitFlinch => new HitFlinchBehavior(),
+        AbilityBehaviorKind.HitLaunch => new HitLaunchBehavior(),
         _ => new NoBehavior(),
     };
 }

@@ -22,7 +22,9 @@
 | `crates/character-core/src/clip.rs` | Window/event model (half-open windows, root deltas) |
 | `crates/character-core/tests/sim.rs` | Movement test fixtures; the jump/landing tests were run locally (12/12 passed) to confirm frame-level behavior |
 | `crates/kh2-camera/src/lib.rs` | Camera model, ported almost line for line; its unit tests ported to `Tests/Unit/CameraModelTests.cs` |
-| `crates/character-core/src/combo.rs` | Not yet ported (Milestone 2 selector basis) |
+| `crates/character-core/src/combo.rs` | Ported for Milestone 2 (`ComboResolver`); its two unit tests ported to `CombatTests` CMB-01 |
+| `docs/combat-model.md` (Milestone 2) | Hit record / ledger, overlap tests and 1.5 × radius sweep, hit-back push, launch flight, damage steps 1–4, reported first-swing and finisher knockback values |
+| `docs/movement-model.md` "Combo selection" (Milestone 2) | Counter update, row conditions, walk order, fallback, reported sequences (T04/T05/T06), zero lunge speed for ground rows |
 
 ### What the reference itself labels as host/port-specific (not copied as KH2 behavior)
 

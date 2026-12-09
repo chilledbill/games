@@ -12,6 +12,10 @@ https://github.com/PM2CRAZY/KH2-Combat-in-KH1 at commit
   `Scripts/Abilities/Behaviors/LandingBehavior.cs`.
 - `crates/kh2-camera` (field and lock-on camera, spring smoothing, wall pull-in, screen test)
   → `Scripts/Camera/Kh2CameraModel.cs`.
+- `crates/character-core/src/combo.rs` (combo-row conditions, range checks, anti-repeat walk,
+  fallback) → `Scripts/Combat/ComboResolver.cs`. Formulas described in the reference's
+  `docs/combat-model.md` (hit record, overlap and sweep rules, hit-back and launch, damage steps)
+  are reimplemented in `Scripts/Combat/HitLedger.cs`, `HitShapeMath.cs`, `KnockbackMotion.cs`.
 
 Both crates are licensed "MIT OR Apache-2.0". StratosKingdom uses them under the MIT license:
 

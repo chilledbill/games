@@ -135,3 +135,44 @@ character creation). Consequence: when touchdown happens on a velocity tick, the
 still carries one tick of held air velocity (≤ 8 u), exactly as the reference algorithm does. The
 reference's own landing test happens to land on the other parity. Kept (faithful to the model);
 the phase is an OPEN validation question per Spec §3.1.
+
+## D-015 Combo table subset and attack data are constructed, not extracted (2026-12-09)
+
+Spec §8 asks for the reference selector with "the necessary subset of rows"; the original PTYA
+table is read from the user's install by the reference and is not available here. The selector is
+ported as is (REF-EXE as reported). The five rows in `SoraBaseGround.tres` are PROVISIONAL and were
+chosen so the reported sequences come out: 120 u connected 151→153→155, 250 u 153→151→155,
+no target 151↔153. Height (-20/-110) and kind-1 dot windows (0.99996..1) follow the values the
+reference reports for KH2 ground swing rows. Attack timings use the Master §13 bootstrap table;
+first-swing root 1.5 m and the knockback/launch values are reported REF-EXE numbers; the finisher's
+root was lengthened to 0.9 m (table: 0.6) so it reaches a target pushed back by two normals. All
+are labeled in the data and exposed for tuning.
+
+## D-016 Hit detection: explicit math volumes, world-time ledgers, line of sight (2026-12-09)
+
+Runtime §2 prefers explicit queries over Area3D callbacks. Hurt volumes are plain nodes
+(`HurtVolume`: column or sphere) tested with KH2's overlap rules in our own code, after movement in
+phase 5; the old dummy Area3D hurtbox was removed so there is one truth. Ledger timers (group timer,
+re-hit slots) count world ticks, not actor ticks (Spec: "separate counters for … per-target re-hit
+timers"; our choice, OPEN). KH2's base swings carry a "hits background" flag that recoils off walls;
+we do not model the recoil yet. Instead a contact needs a clear line from the attacker's chest to
+the contact point, which satisfies T14 ("no guaranteed hit through obstacle"). Listed in
+KnownDifferences C4.
+
+## D-017 Attack buffer policy (2026-12-09)
+
+Spec T12 ("legal bounded buffer only; no double consume or skip") and Runtime §3 (actor-time
+expiry) set the shape, not the numbers. Chosen: one slot per actor, a new press replaces the
+waiting one, lifetime 20 actor ticks (CombatRules, PROVISIONAL), retried silently every tick, kept
+only while the current action has a window ahead that could accept an attack, dropped otherwise
+(e.g. during a finisher, which has no chain window: no illegal post-finisher buffer). A press during
+hitstop is captured and evaluated after the freeze. KH2's own buffer length is unknown (OPEN).
+
+## D-018 Reset frame runs no tick (2026-12-09)
+
+With dummies moving (knockback), an arena reset could teleport a dummy onto the player's old
+position; Jolt still saw the old position until the next physics step, and the dummy's first
+MoveAndSlide pushed it 0.35 m out. The reset now happens on a physics frame of its own and the first
+tick runs on the next frame. Runtime §6 reset rules are unchanged (no engine restart); T26-b checks
+exact spawn positions after a reset mid-combo.
+

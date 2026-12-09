@@ -19,6 +19,12 @@ public static class Kh2Units
 
     public const float SecondsPerTick = 1.0f / TicksPerSecond;
 
+    /// <summary>KH2 gravity, units per frame² (REF-EXE as reported: 20/49). Movement reads its own copy from MovementParameters.</summary>
+    public const float Gravity = 20.0f / 49.0f;
+
+    /// <summary>KH2 fall speed cap, units per frame (REF-DATA as reported: sstm fall_max 16).</summary>
+    public const float FallMax = 16.0f;
+
     public static float UnitsToMeters(float units) => units * MetersPerUnit;
 
     public static float MetersToUnits(float meters) => meters / MetersPerUnit;

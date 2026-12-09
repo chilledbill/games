@@ -10,7 +10,11 @@ public readonly record struct InputEdgeRecord(int WorldTick, string Button, bool
 /// Read-only input state of one player slot for the Input Monitor (see
 /// <see cref="PlayerContext.GetInputMonitorSnapshot"/>). <see cref="Device"/> is null when the
 /// player is driven by a script or replay.
-/// Milestone 2: add the attack input buffer here (buffered command and its expiry tick).
+///
+/// Attack buffer (Milestone 2): <see cref="Buffered"/> is the pawn's waiting attack press,
+/// <see cref="BufferExpiresAtWorldTick"/> the last world tick it can still start an attack if
+/// no hitstop intervenes (expiry counts actor ticks, so hitstop pushes it later), and
+/// <see cref="LastBufferOutcome"/> how the previous one ended.
 /// </summary>
 public sealed record PlayerInputMonitorSnapshot(
     int PlayerIndex,
@@ -18,4 +22,14 @@ public sealed record PlayerInputMonitorSnapshot(
     int LastFrameTick,
     InputFrame LastFrame,
     InputDeviceDiagnostics? Device,
-    IReadOnlyList<InputEdgeRecord> RecentEdges);
+    IReadOnlyList<InputEdgeRecord> RecentEdges)
+{
+    public BufferedCommand? Buffered { get; init; }
+
+    public int? BufferExpiresAtWorldTick { get; init; }
+
+    public BufferOutcome? LastBufferOutcome { get; init; }
+
+    /// <summary>Pawn hitstop ticks remaining (the buffer does not age while frozen).</summary>
+    public int PawnHitstopRemaining { get; init; }
+}

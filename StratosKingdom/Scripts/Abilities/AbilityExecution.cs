@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using StratosKingdom.Abilities.Behaviors;
+using StratosKingdom.Combat;
 using StratosKingdom.Core;
 
 namespace StratosKingdom.Abilities;
@@ -24,6 +25,18 @@ public sealed class AbilityExecution
     }
 
     public ExecutionId Id { get; }
+
+    /// <summary>Combo row that started this execution (attacks chosen by the combo resolver).</summary>
+    public ComboChoice? Combo { get; internal set; }
+
+    /// <summary>Hit reaction payload (forced reactions).</summary>
+    public HitReactionRequest? Reaction { get; internal set; }
+
+    /// <summary>Melee runtime state (attacks only).</summary>
+    public MeleeAttackState? Melee { get; internal set; }
+
+    /// <summary>Facing an attack commits to on its first tick (null keeps the current facing).</summary>
+    public float? AimYaw { get; internal set; }
 
     public ActorId Owner { get; }
 

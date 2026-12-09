@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=30 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Characters/CombatActor.cs" id="1_actor"]
 [ext_resource type="Script" path="res://Scripts/Abilities/AbilitySystemComponent.cs" id="2_asc"]
@@ -6,14 +6,17 @@
 [ext_resource type="Script" path="res://Scripts/Presentation/ActorPresenter.cs" id="4_presenter"]
 [ext_resource type="Script" path="res://Scripts/Presentation/Billboard.cs" id="5_billboard"]
 [ext_resource type="Resource" path="res://Data/Attributes/LabDummyAttributes.tres" id="6_attributes"]
+[ext_resource type="Script" path="res://Scripts/Characters/MovementController.cs" id="7_movement"]
+[ext_resource type="Resource" path="res://Data/Movement/TrainingDummyMovement.tres" id="8_movement_params"]
+[ext_resource type="Script" path="res://Scripts/Abilities/AbilityDefinition.cs" id="9_ability_script"]
+[ext_resource type="Resource" path="res://Data/Abilities/hit_flinch.tres" id="10_flinch"]
+[ext_resource type="Resource" path="res://Data/Abilities/hit_launch.tres" id="11_launch"]
+[ext_resource type="Script" path="res://Scripts/Combat/HurtboxComponent.cs" id="12_hurtbox"]
+[ext_resource type="Script" path="res://Scripts/Combat/HurtVolume.cs" id="13_hurt_volume"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_body"]
 height = 1.8
 radius = 0.4
-
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hurtbox"]
-radius = 0.45
-height = 1.9
 
 [sub_resource type="StandardMaterial3D" id="Material_body"]
 albedo_color = Color(0.72, 0.22, 0.2, 1)
@@ -84,15 +87,17 @@ height = 0.004
 radial_segments = 24
 rings = 1
 
-[node name="TrainingDummy" type="CharacterBody3D" node_paths=PackedStringArray("Abilities", "Targetable", "Presenter")]
+[node name="TrainingDummy" type="CharacterBody3D" node_paths=PackedStringArray("Movement", "Abilities", "Targetable", "Presenter", "Hurtbox")]
 collision_layer = 4
 collision_mask = 3
 script = ExtResource("1_actor")
 DisplayName = "Dummy"
 Team = 1
+Movement = NodePath("ActorComponents/MovementController")
 Abilities = NodePath("ActorComponents/AbilitySystemComponent")
 Targetable = NodePath("Targetable")
 Presenter = NodePath("ActorComponents/ActorPresenter")
+Hurtbox = NodePath("Hurtbox")
 ChestHeight = 1.2
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
@@ -101,8 +106,13 @@ shape = SubResource("CylinderShape3D_body")
 
 [node name="ActorComponents" type="Node" parent="."]
 
+[node name="MovementController" type="Node" parent="ActorComponents"]
+script = ExtResource("7_movement")
+Parameters = ExtResource("8_movement_params")
+
 [node name="AbilitySystemComponent" type="Node" parent="ActorComponents"]
 script = ExtResource("2_asc")
+InitialGrants = Array[ExtResource("9_ability_script")]([ExtResource("10_flinch"), ExtResource("11_launch")])
 StartingAttributes = ExtResource("6_attributes")
 
 [node name="ActorPresenter" type="Node" parent="ActorComponents" node_paths=PackedStringArray("VisualRoot", "GroundShadow")]
@@ -110,15 +120,22 @@ script = ExtResource("4_presenter")
 VisualRoot = NodePath("../../VisualRoot")
 GroundShadow = NodePath("../../VisualRoot/GroundShadow")
 
-[node name="Hurtbox" type="Area3D" parent="."]
-collision_layer = 8
-collision_mask = 0
-monitoring = false
-monitorable = true
+[node name="Hurtbox" type="Node3D" parent="."]
+script = ExtResource("12_hurtbox")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
-shape = SubResource("CapsuleShape3D_hurtbox")
+[node name="Body" type="Node3D" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.675, 0)
+script = ExtResource("13_hurt_volume")
+Shape = 0
+Radius = 0.42
+HalfHeight = 0.675
+
+[node name="Head" type="Node3D" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.58, 0)
+script = ExtResource("13_hurt_volume")
+Shape = 1
+Radius = 0.26
+HalfHeight = 0.26
 
 [node name="Targetable" type="Node3D" parent="." node_paths=PackedStringArray("TargetPointMarker", "CameraPointMarker", "SoftIndicator", "HardIndicator")]
 script = ExtResource("3_targetable")

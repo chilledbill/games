@@ -150,6 +150,10 @@ public partial class CameraRig : Node3D
         return new CameraSubject(subject.GlobalPosition, subject.FacingYaw, runSpeedUnits);
     }
 
+    // Reused every tick (no per-tick allocation); the exclude list follows the subject.
+    private readonly PhysicsRayQueryParameters3D _wallRay = new() { CollisionMask = CollisionLayers.CameraObstruction };
+    private Rid _wallRayExcluded;
+
     private (Vector3 Position, Vector3 Normal)? QueryWall(Vector3 from, Vector3 to)
     {
         if (_subject == null)
@@ -157,9 +161,16 @@ public partial class CameraRig : Node3D
             return null;
         }
 
-        var query = PhysicsRayQueryParameters3D.Create(from, to, CollisionLayers.CameraObstruction);
-        query.Exclude = new Godot.Collections.Array<Rid> { _subject.GetRid() };
-        Godot.Collections.Dictionary hit = _subject.GetWorld3D().DirectSpaceState.IntersectRay(query);
+        Rid subjectRid = _subject.GetRid();
+        if (_wallRayExcluded != subjectRid)
+        {
+            _wallRay.Exclude = new Godot.Collections.Array<Rid> { subjectRid };
+            _wallRayExcluded = subjectRid;
+        }
+
+        _wallRay.From = from;
+        _wallRay.To = to;
+        Godot.Collections.Dictionary hit = _subject.GetWorld3D().DirectSpaceState.IntersectRay(_wallRay);
         if (hit.Count == 0)
         {
             return null;

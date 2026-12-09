@@ -20,6 +20,9 @@ namespace StratosKingdom.Targeting;
 /// </summary>
 public partial class TargetingController : Node
 {
+    // Reused for every line-of-sight ray (no per-candidate allocation).
+    private readonly PhysicsRayQueryParameters3D _lineOfSight = new() { CollisionMask = CollisionLayers.LineOfSightBlockers };
+
     private readonly List<TargetCandidate> _candidates = new();
     private CombatActor? _self;
     private TraceLog? _trace;
@@ -117,8 +120,9 @@ public partial class TargetingController : Node
             }
 
             Vector3 targetPoint = targetable.TargetPoint;
-            var query = PhysicsRayQueryParameters3D.Create(eye, targetPoint, CollisionLayers.LineOfSightBlockers);
-            bool visible = space.IntersectRay(query).Count == 0;
+            _lineOfSight.From = eye;
+            _lineOfSight.To = targetPoint;
+            bool visible = space.IntersectRay(_lineOfSight).Count == 0;
             _candidates.Add(new TargetCandidate(
                 actor.Id, actor.DisplayName, actor.GlobalPosition, targetPoint, targetable.CameraPoint, targetable.Radius, visible));
         }

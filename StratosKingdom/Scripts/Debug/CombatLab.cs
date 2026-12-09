@@ -3,6 +3,7 @@ using Godot;
 using StratosKingdom.Abilities;
 using StratosKingdom.Camera;
 using StratosKingdom.Characters;
+using StratosKingdom.Combat;
 using StratosKingdom.Core;
 using StratosKingdom.InputSystem;
 using StratosKingdom.Targeting;
@@ -16,6 +17,8 @@ namespace StratosKingdom.Debug;
 /// Keyboard: F1 overlay, F2 range drawing, F3 dummy layout, F4 reload tuning data from disk,
 /// F5 reset, F6 pause, F7 single tick, F8 diagnostic export, F9 slow motion, F10 frame-rate cap,
 /// F11 camera auto-swing, F12 Input Monitor, Delete defeat the current target.
+/// Combat (Milestone 2, number row): 1 hitbox/hurtbox drawing, 2 Combo Master, 3 hitstop,
+/// 4 targets cannot die, 5 restore HP/MP.
 /// Controller (lab only): Back/View reset, Start/Menu pause, D-pad right step,
 /// D-pad up slow motion, D-pad down defeat the current target.
 /// </summary>
@@ -60,6 +63,10 @@ public partial class CombatLab : Node3D
     [Export]
     public InputMonitor? InputMonitor { get; set; }
 
+    /// <summary>Hit and hurt volume drawing (key 1).</summary>
+    [Export]
+    public HitboxVisualizer? Hitboxes { get; set; }
+
     public IReadOnlyList<CombatActor> Dummies => _dummies;
 
     public static IReadOnlyList<DummyLayout> Layouts { get; } = new[]
@@ -69,7 +76,12 @@ public partial class CombatLab : Node3D
         new DummyLayout("surround 2 m", new[] { new Vector3(0, 0, -2), new Vector3(1.732f, 0, 1), new Vector3(-1.732f, 0, 1) }),
         new DummyLayout("far spread (lock range 12 m)", new[] { new Vector3(0, 0, -8), new Vector3(11, 0, -2), new Vector3(-6, 0, 9) }),
         new DummyLayout("occluded behind wall", new[] { new Vector3(0, 0, 9.5f), new Vector3(2.5f, 0, -2), new Vector3(-2.5f, 0, -2) }),
+        new DummyLayout("combo fixture 120 u (T04)", new[] { new Vector3(0, 0, -1.2f), new Vector3(8, 0, 8), new Vector3(-8, 0, 8) }),
+        new DummyLayout("combo fixture 250 u (T05)", new[] { new Vector3(0, 0, -2.5f), new Vector3(8, 0, 8), new Vector3(-8, 0, 8) }),
     };
+
+    public const int Fixture120LayoutIndex = 5;
+    public const int Fixture250LayoutIndex = 6;
 
     public override void _Ready()
     {
@@ -112,6 +124,12 @@ public partial class CombatLab : Node3D
         {
             InputMonitor.World = World;
             InputMonitor.Player = PlayerOne;
+        }
+
+        if (Hitboxes != null)
+        {
+            Hitboxes.World = World;
+            Hitboxes.Visible = false;
         }
 
         if (Ranges != null)
@@ -244,7 +262,74 @@ public partial class CombatLab : Node3D
             case Key.Delete:
                 DefeatCurrentTarget();
                 break;
+            case Key.Key1:
+                if (Hitboxes != null)
+                {
+                    Hitboxes.Visible = !Hitboxes.Visible;
+                }
+
+                break;
+            case Key.Key2:
+                ToggleComboMaster();
+                break;
+            case Key.Key3:
+                ToggleRules(hitstop: true);
+                break;
+            case Key.Key4:
+                ToggleRules(hitstop: false);
+                break;
+            case Key.Key5:
+                RestoreAttributes();
+                break;
         }
+
+        UpdateLabStatus();
+    }
+
+    /// <summary>Lab: Combo Master on/off for player 1 (whiffs advance the count). Applies to the next press.</summary>
+    public void ToggleComboMaster()
+    {
+        ComboComponent? combo = PlayerOne?.Pawn?.Combo;
+        if (combo == null || World == null)
+        {
+            return;
+        }
+
+        combo.ComboMaster = !combo.ComboMaster;
+        World.Trace.Add(World.WorldTick, PlayerOne!.Pawn!.Id, TraceCategory.Lab, $"Combo Master {(combo.ComboMaster ? "on" : "off")}");
+    }
+
+    /// <summary>Lab: toggles hitstop (key 3) or "targets cannot die" (key 4) on a copy of the rules.</summary>
+    public void ToggleRules(bool hitstop)
+    {
+        if (World == null)
+        {
+            return;
+        }
+
+        CombatRules current = World.Resolver.Rules;
+        World.SetRules(hitstop
+            ? current.CopyWith(hitstop: !current.HitstopEnabled)
+            : current.CopyWith(cannotDie: !current.TargetsCannotDie));
+    }
+
+    /// <summary>Lab: refill HP and MP of every actor that is still standing (reset revives defeated ones).</summary>
+    public void RestoreAttributes()
+    {
+        if (World == null)
+        {
+            return;
+        }
+
+        foreach (CombatActor actor in World.Actors)
+        {
+            if (!actor.IsDefeated)
+            {
+                actor.Abilities?.Attributes.RestoreAll();
+            }
+        }
+
+        World.Trace.Add(World.WorldTick, ActorId.None, TraceCategory.Lab, "HP/MP restored (F5 reset revives defeated targets)");
     }
 
     private void TogglePause()
@@ -295,13 +380,7 @@ public partial class CombatLab : Node3D
             return;
         }
 
-        target.Targetable.SetDefeated(true);
-        if (target.Presenter?.VisualRoot != null)
-        {
-            target.Presenter.VisualRoot.Visible = false;
-        }
-
-        World.Trace.Add(World.WorldTick, target.Id, TraceCategory.Lab, $"{target.DisplayName} defeated (lab); reset to restore");
+        target.Defeat(World.WorldTick, "defeated in the lab (reset to restore)");
     }
 
     /// <summary>
@@ -339,6 +418,18 @@ public partial class CombatLab : Node3D
             reloaded.Add("camera");
         }
 
+        if (pawn.Combo?.Table is { ResourcePath: { Length: > 0 } tablePath } && Reload<ComboTable>(tablePath) is { } table)
+        {
+            pawn.Combo.ReplaceTable(table);
+            reloaded.Add("combo table");
+        }
+
+        if (World.Rules is { ResourcePath: { Length: > 0 } rulesPath } && Reload<CombatRules>(rulesPath) is { } rules)
+        {
+            World.SetRules(rules);
+            reloaded.Add("combat rules");
+        }
+
         if (pawn.Abilities != null)
         {
             foreach (StringName id in new List<StringName>(pawn.Abilities.GrantedAbilityIds))
@@ -368,7 +459,10 @@ public partial class CombatLab : Node3D
         }
 
         string export = string.IsNullOrEmpty(_lastExportPath) ? string.Empty : $" | last export {_lastExportPath}";
-        Overlay.LabStatus = $"layout: {Layouts[_layoutIndex].Name} | frame mode: {FrameRateModes[_frameRateIndex].Label}{export}";
+        CombatRules rules = World.Resolver.Rules;
+        bool comboMaster = PlayerOne?.Pawn?.Combo?.ComboMaster ?? false;
+        Overlay.LabStatus = $"layout: {Layouts[_layoutIndex].Name} | frame mode: {FrameRateModes[_frameRateIndex].Label}{export}\n"
+            + $"combat: hitstop {(rules.HitstopEnabled ? "ON" : "off")} | Combo Master {(comboMaster ? "ON" : "off")} | targets {(rules.TargetsCannotDie ? "cannot die" : "can die")} | buffer {rules.AttackBufferTicks} ticks";
     }
 }
 

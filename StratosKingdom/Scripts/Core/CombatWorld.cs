@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using StratosKingdom.Characters;
+using StratosKingdom.Combat;
 
 namespace StratosKingdom.Core;
 
@@ -21,6 +22,11 @@ public partial class CombatWorld : Node
     private bool _stepRequested;
     private bool _resetRequested;
     private float _slowMotionFactor = 1.0f;
+    private CombatResolver? _resolver;
+
+    /// <summary>World combat switches (hitstop, buffer lifetime). Shared resource; the lab swaps copies.</summary>
+    [Export]
+    public CombatRules? Rules { get; set; }
 
     /// <summary>Index of the tick that will run next. Starts at 0 and restarts on reset.</summary>
     public int WorldTick { get; private set; }
@@ -33,6 +39,9 @@ public partial class CombatWorld : Node
     public float SlowMotionFactor => _slowMotionFactor;
 
     public TraceLog Trace { get; } = new();
+
+    /// <summary>Phases 5 and 6: contacts and hit resolution.</summary>
+    public CombatResolver Resolver => _resolver ??= new CombatResolver(Trace, Rules ?? new CombatRules());
 
     public IReadOnlyList<CombatActor> Actors => _actors;
 
@@ -68,6 +77,13 @@ public partial class CombatWorld : Node
         var id = new ActorId(_nextActorNumber++);
         _actors.Add(actor);
         actor.InitializeForWorld(id, Trace);
+        actor.AttackBufferTicks = Resolver.Rules.AttackBufferTicks;
+        if (actor.Abilities != null)
+        {
+            // An attack that ends clears its marks in every ledger (KH2 hit record rule).
+            actor.Abilities.ExecutionEnded += execution => Resolver.OnExecutionEnded(execution.Owner, execution.Id, _actors);
+        }
+
         Trace.Add(WorldTick, id, TraceCategory.World, $"registered {actor.DisplayName} ({actor.Team})");
         return id;
     }
@@ -76,6 +92,19 @@ public partial class CombatWorld : Node
     {
         _players.Add(context);
         context.Initialize();
+    }
+
+    /// <summary>Lab: replace the combat switches. Applies from the next tick.</summary>
+    public void SetRules(CombatRules rules)
+    {
+        Rules = rules;
+        Resolver.Rules = rules;
+        foreach (CombatActor actor in _actors)
+        {
+            actor.AttackBufferTicks = rules.AttackBufferTicks;
+        }
+
+        Trace.Add(WorldTick, ActorId.None, TraceCategory.Lab, $"combat rules: hitstop {(rules.HitstopEnabled ? "on" : "off")}, targets {(rules.TargetsCannotDie ? "cannot die" : "can die")}, buffer {rules.AttackBufferTicks} ticks");
     }
 
     public CombatActor? FindActor(ActorId id)
@@ -125,8 +154,12 @@ public partial class CombatWorld : Node
     {
         if (_resetRequested)
         {
+            // The reset frame runs no tick: teleported bodies must reach the physics server's
+            // broadphase (next physics step) before anyone moves, otherwise a body teleported
+            // onto another's stale position is pushed out of it (found with Jolt in 0.2.0).
             _resetRequested = false;
             ResetArenaNow();
+            return;
         }
 
         if (IsPaused && !_stepRequested)
@@ -170,7 +203,7 @@ public partial class CombatWorld : Node
         // 2. Arbitrate actions: ASC handles forced transitions, then voluntary requests.
         foreach (CombatActor actor in actors)
         {
-            actor.ArbitrateActions(tick);
+            actor.ArbitrateActions(tick, actors);
         }
 
         // 3. Evaluate timelines at each execution's current local tick.
@@ -185,13 +218,19 @@ public partial class CombatWorld : Node
             actor.MoveBody(tick);
         }
 
-        // 5. Gather contacts and 6. resolve combat: Milestone 2 (hitboxes, CombatResolver).
+        // 5. Gather contacts: live hit volumes after movement (no damage yet).
+        Resolver.GatherContacts(tick, actors);
 
-        // 7. End tick: completion and cleanup, clocks, presentation sampling, cameras.
+        // 6. Resolve combat: ledger, damage, contact confirmation, reaction and hitstop requests.
+        Resolver.Resolve(tick);
+
+        // 7. End tick: completion and cleanup, defeat, actor clocks, ledgers, presentation, cameras.
         foreach (CombatActor actor in actors)
         {
             actor.EndTick(tick);
         }
+
+        Resolver.TickLedgers(actors);
 
         foreach (PlayerContext player in _players)
         {
@@ -212,6 +251,7 @@ public partial class CombatWorld : Node
     {
         WorldTick = 0;
         Trace.Clear();
+        Resolver.ResetRuntimeState();
         foreach (CombatActor actor in _actors)
         {
             actor.ResetToSpawn(WorldTick);

@@ -4,13 +4,26 @@ using System.Linq;
 using Godot;
 using StratosKingdom.Abilities.Behaviors;
 using StratosKingdom.Characters;
+using StratosKingdom.Combat;
 using StratosKingdom.Core;
 using StratosKingdom.InputSystem;
 
 namespace StratosKingdom.Abilities;
 
-/// <summary>Who asked for an ability, on which tick, and with which input.</summary>
-public readonly record struct AbilityContext(int WorldTick, AbilityRequestKind Kind, InputFrame Input, string Source);
+/// <summary>
+/// Who asked for an ability, on which tick, and with which input. Optional payloads travel into
+/// the execution: the combo row that chose an attack, the aim the attack commits to, a hit
+/// reaction's parameters.
+/// </summary>
+public readonly record struct AbilityContext(int WorldTick, AbilityRequestKind Kind, InputFrame Input, string Source)
+{
+    public ComboChoice? Combo { get; init; }
+
+    /// <summary>Facing (radians, Godot yaw) an attack turns to on its first tick; null keeps the current facing.</summary>
+    public float? AimYaw { get; init; }
+
+    public HitReactionRequest? Reaction { get; init; }
+}
 
 /// <summary>A rejected request, kept for the Combat Lab's "why didn't that work?" display.</summary>
 public readonly record struct RejectedRequest(int WorldTick, StringName AbilityId, ActivationResult Result, string Source);
@@ -122,8 +135,11 @@ public partial class AbilitySystemComponent : Node
         Tags.SetOwnedTag(GameplayTags.Dead, TagOwner.Attributes, Attributes.IsDepleted);
     }
 
-    /// <summary>Validates a request without side effects.</summary>
-    public ActivationResult CanActivate(StringName abilityId, AbilityRequestKind kind)
+    /// <summary>
+    /// Validates a request without side effects. <paramref name="finisherRequest"/> marks an
+    /// attack chosen from a finisher row (it may also use a finisher-chain window).
+    /// </summary>
+    public ActivationResult CanActivate(StringName abilityId, AbilityRequestKind kind, bool finisherRequest = false)
     {
         if (!_grants.TryGetValue(abilityId, out AbilityDefinition? definition))
         {
@@ -153,10 +169,37 @@ public partial class AbilitySystemComponent : Node
 
         if (ActiveExecution != null && kind == AbilityRequestKind.Voluntary)
         {
-            return CheckCancelPermission(ActiveExecution, definition.Category);
+            return CheckCancelPermission(ActiveExecution, definition.Category, finisherRequest);
         }
 
         return ActivationResult.Success();
+    }
+
+    /// <summary>
+    /// Whether the active execution has a window, now or later, that could let a voluntary
+    /// request of this category in. Used to decide if a refused press is worth buffering.
+    /// </summary>
+    public bool HasWindowAheadFor(AbilityCategory destination)
+    {
+        AbilityExecution? active = ActiveExecution;
+        if (active == null)
+        {
+            return false;
+        }
+
+        int tick = active.LocalTick;
+        AbilitySnapshot ability = active.Ability;
+        if (ability.NextWindowStart(ActionWindowKind.CancelByAnyAction, tick) != null)
+        {
+            return true;
+        }
+
+        return destination switch
+        {
+            AbilityCategory.Attack => ability.NextWindowStart(ActionWindowKind.Chain, tick) != null,
+            AbilityCategory.Jump => ability.NextWindowStart(ActionWindowKind.CancelByJump, tick) != null,
+            _ => false,
+        };
     }
 
     /// <summary>
@@ -165,7 +208,7 @@ public partial class AbilitySystemComponent : Node
     /// </summary>
     public ActivationResult RequestAbility(StringName abilityId, in AbilityContext context)
     {
-        ActivationResult result = CanActivate(abilityId, context.Kind);
+        ActivationResult result = CanActivate(abilityId, context.Kind, context.Combo?.IsFinisher ?? false);
         if (!result.Allowed)
         {
             RememberRejection(new RejectedRequest(context.WorldTick, abilityId, result, context.Source));
@@ -274,7 +317,7 @@ public partial class AbilitySystemComponent : Node
         };
     }
 
-    private ActivationResult CheckCancelPermission(AbilityExecution active, AbilityCategory destination)
+    private ActivationResult CheckCancelPermission(AbilityExecution active, AbilityCategory destination, bool finisherRequest)
     {
         int tick = active.LocalTick;
         AbilitySnapshot ability = active.Ability;
@@ -288,8 +331,29 @@ public partial class AbilitySystemComponent : Node
             return ActivationResult.Success();
         }
 
+        // Combo chaining: the next swing (normal or finisher) in a Chain window; a further
+        // finisher only in a FinisherChain window (Finishing Plus, later milestone).
+        if (destination == AbilityCategory.Attack && ability.IsWindowOpen(ActionWindowKind.Chain, tick))
+        {
+            return ActivationResult.Success();
+        }
+
+        if (destination == AbilityCategory.Attack && finisherRequest && ability.IsWindowOpen(ActionWindowKind.FinisherChain, tick))
+        {
+            return ActivationResult.Success();
+        }
+
         int? next = ability.NextWindowStart(ActionWindowKind.CancelByAnyAction, tick);
-        string nextText = next.HasValue ? $"next any-action window at t={next}" : "no cancel window ahead";
+        if (destination == AbilityCategory.Attack)
+        {
+            int? chain = ability.NextWindowStart(ActionWindowKind.Chain, tick);
+            if (chain != null && (next == null || chain < next))
+            {
+                next = chain;
+            }
+        }
+
+        string nextText = next.HasValue ? $"next window that allows it at t={next}" : "no cancel window ahead";
         return ActivationResult.Rejected(
             ActivationFailure.CancelClosed,
             $"active={ability.Id} {active.Id} local_tick={tick}; {nextText}");
@@ -299,7 +363,20 @@ public partial class AbilitySystemComponent : Node
     {
         AbilitySnapshot snapshot = AbilitySnapshot.From(definition);
         var id = new ExecutionId(_nextExecutionNumber++);
-        var execution = new AbilityExecution(id, OwnerId, snapshot, AbilityBehaviorFactory.Create(snapshot.Behavior), context.WorldTick);
+        var execution = new AbilityExecution(id, OwnerId, snapshot, AbilityBehaviorFactory.Create(snapshot.Behavior), context.WorldTick)
+        {
+            Combo = context.Combo,
+            Reaction = context.Reaction,
+            AimYaw = context.AimYaw,
+        };
+        if (snapshot.Melee != null)
+        {
+            execution.Melee = new MeleeAttackState(snapshot.Melee, context.Combo)
+            {
+                Target = context.Combo?.Target?.Id ?? ActorId.None,
+            };
+        }
+
         ActiveExecution = execution;
 
         foreach (StringName tag in snapshot.GrantedTags)
@@ -307,8 +384,9 @@ public partial class AbilitySystemComponent : Node
             execution.OwnedTags.Add(Tags.Grant(tag, TagOwner.Execution(id)));
         }
 
+        string comboText = context.Combo != null ? $" combo={context.Combo}" : string.Empty;
         Trace(context.WorldTick, TraceCategory.Activation,
-            $"start={snapshot.Id} execution={id} source={context.Source} kind={context.Kind}");
+            $"start={snapshot.Id} execution={id} source={context.Source} kind={context.Kind}{comboText}");
         execution.Behavior.OnStart(execution, new AbilityTickContext(context.WorldTick, OwnerId, context.Input, _motion));
         ExecutionStarted?.Invoke(execution);
     }

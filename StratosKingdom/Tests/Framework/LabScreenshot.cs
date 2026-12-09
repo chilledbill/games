@@ -46,6 +46,30 @@ public partial class LabScreenshot : Node
             await harness.RunTicks(lab.World, 15);
             await Capture("04_input_monitor");
         }
+
+        // Milestone 2: the 120 u combo fixture with hit/hurt volumes, full overlay and the
+        // Input Monitor showing a buffered attack.
+        lab.Lab.ApplyLayout(Debug.CombatLab.Fixture120LayoutIndex);
+        await harness.RunFrames(2);
+        if (lab.Lab.Hitboxes != null)
+        {
+            lab.Lab.Hitboxes.Visible = true;
+        }
+
+        if (lab.Lab.Ranges != null)
+        {
+            lab.Lab.Ranges.Visible = false;
+        }
+
+        lab.Lab.Overlay?.CycleMode();
+        harness.SetScript(lab, tick => new ScriptedPad { Attack = tick < 70 && tick % 6 < 2 });
+        lab.Lab.Overlay?.CycleMode();
+        lab.Lab.Overlay?.CycleMode();
+        await harness.RunTicks(lab.World, 9);
+        await Capture("05_combo_first_hit");
+        lab.Lab.Overlay?.CycleMode();
+        await harness.RunTicks(lab.World, 49);
+        await Capture("06_finisher_launch");
         GetTree().Quit(0);
     }
 

@@ -13,8 +13,8 @@ namespace StratosKingdom.Debug;
 /// without consuming edges, so it cannot influence gameplay. One monitor per PlayerContext, so a
 /// split-screen layout can give each player its own.
 ///
-/// Milestone 2: when attack buffering exists, add the buffered command and its expiry tick to the
-/// snapshot and draw it in the footer line.
+/// The footer shows the attack buffer: the waiting press, the world tick it expires on (actor
+/// time: hitstop pushes it later) and how the previous buffered press ended.
 /// </summary>
 public partial class InputMonitor : Control
 {
@@ -94,7 +94,21 @@ public partial class InputMonitor : Control
 
         y = DrawButtons(font, y, snapshot);
         DrawHistory(font, y, snapshot);
-        Text(font, 8, PanelHeight - 6.0f, "buffer: none yet (attack buffering arrives in Milestone 2)", DimText);
+        Text(font, 8, PanelHeight - 6.0f, DescribeBuffer(snapshot), snapshot.Buffered != null ? TextColor : DimText);
+    }
+
+    private static string DescribeBuffer(PlayerInputMonitorSnapshot snapshot)
+    {
+        string last = snapshot.LastBufferOutcome is { } outcome
+            ? $"last t{outcome.WorldTick} {outcome.Result}"
+            : "nothing buffered yet";
+        if (snapshot.Buffered is not { } command)
+        {
+            return $"buffer: empty | {last}";
+        }
+
+        string frozen = snapshot.PawnHitstopRemaining > 0 ? $", hitstop {snapshot.PawnHitstopRemaining}" : string.Empty;
+        return $"buffer: {command.Button} @t{command.CapturedWorldTick} -> expires t{snapshot.BufferExpiresAtWorldTick} ({command.RemainingTicks} left{frozen}) | {last}";
     }
 
     private static string DescribeSource(PlayerInputMonitorSnapshot snapshot)

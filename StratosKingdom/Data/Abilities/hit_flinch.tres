@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Abilities/AbilityDefinition.cs" id="1_definition"]
+
+[resource]
+script = ExtResource("1_definition")
+Id = &"hit_flinch"
+DisplayName = "Hit Flinch"
+Category = 6
+Behavior = 4
+DurationTicks = 30
+Windows = Array[Resource]([])
+RequiredTags = Array[StringName]([])
+BlockedTags = Array[StringName]([&"State.Dead"])
+GrantedTags = Array[StringName]([&"State.Staggered"])
+RecoveryTicks = 0
+Evidence = 3
+EvidenceNotes = "Defender flinch. Hit-back push curve REF-EXE as reported (start distance x 0.1 per frame, x 0.9 decay, stops below 1). Hold length 30 ticks PROVISIONAL (KH2 damage-lock length unknown; reference hypothesis frame 8 for RC only)."

@@ -1,53 +1,58 @@
 # Development status
 
-Last updated: **2026-12-09** · Build: 0.1.2
+Last updated: **2026-12-09** · Build: 0.2.0
 
 ## Current milestone
 
-**Milestone 1 — movement, camera and targeting: implemented and tested. Waiting for the owner's
-approval** (controller feel test, Docs/ControllerTesting.md) before Milestone 2 starts.
+**Milestone 2 — basic ground combat: implemented and tested. Waiting for the owner's approval**
+(controller feel test, Docs/ControllerTesting.md section G) before Milestone 3 starts.
 
-0.1.1 fixed the camera wobble reported in controller testing (stick held forward). Root cause and
-evidence: Docs/DecisionLog.md D-013. Please re-test section C of the controller plan.
-0.1.2 added the Input Monitor (F12) for checking controller input; see section F of the plan.
-
-Master v2.1 phases covered: 0 (skeleton) and 1 (locomotion, camera, soft/hard lock).
+Master v2.1 phases covered: 0 (skeleton), 1 (locomotion, camera, soft/hard lock) and 2 (basic
+melee: two normals + finisher, data timelines, root motion, hit ledger, contact count, three
+targets).
 
 ## Completed features
 
 | Area | Feature |
 |---|---|
 | Project | Godot 4.7.2 .NET, net8.0, Compatibility renderer, Jolt, 60 Hz physics + interpolation, input map, collision layers, folder structure |
-| Simulation | CombatWorld phases 0–7 (5/6 are placeholders), pause, single step, slow motion, reset, trace |
-| GAS-Lite | ASC (grants, CanActivate/RequestAbility, cancel windows, forced vs voluntary, completion, exactly-once cleanup, rejection memory), definitions/snapshots/executions, tags with owners, attributes |
-| Movement | Camera-relative stick, walk/run, instant start/stop, separate turning, 30 Hz velocity cadence, jump takeoff, double-sine rise, capped fall, variable height, air steering/drag, landing hold, walk-off falls, wall collision, simplified ceiling |
+| Simulation | CombatWorld phases 0–7 (5 contacts and 6 resolve live since 0.2.0), pause, single step, slow motion, reset (own frame), trace |
+| GAS-Lite | ASC (grants, CanActivate/RequestAbility, cancel and chain windows, forced vs voluntary, payloads: combo row, aim, reaction; completion, exactly-once cleanup, rejection memory), definitions/snapshots/executions, tags with owners, attributes (HP, MP, Strength, Magic, Defense) |
+| Movement | Camera-relative stick, walk/run, instant start/stop, separate turning, 30 Hz velocity cadence, jump takeoff, double-sine rise, capped fall, variable height, air steering/drag, landing hold, walk-off falls, wall collision, simplified ceiling; ability-driven displacement (root motion, hit-back, launch) and frozen ticks |
 | Camera | Follow, manual yaw, zoom/height curve, reset, swing-behind, lock-on framing, wall pull-in, spring smoothing, render interpolation, auto-swing toggle |
 | Targeting | Soft target with ranked candidates and reasons, hard lock acquire/switch/release, invalidation on defeat/range, reticles, range drawing |
-| Lab | Arena, player, sword, three dummies, shadows, overlay (compact/full), Input Monitor (F12, per player, read-only), layouts, reload tuning, export, frame-rate modes |
-| Tests | 55 automated tests + render-rate digest script |
+| Combo | One attack button; ported KH2 selector (table order, conditions, range/height/dot windows, anti-repeat, sub, fallback); counter rules (whiff, Combo Master); 5-row provisional ground table; per-row explanations |
+| Attacks | Vertical Slash (151), Horizontal Slash (153), finisher (155) as ASC abilities with root-motion curves, hit windows, chain windows; facing committed at the swing's start |
+| Hits | Explicit hit spheres on authored paths with KH2 sweep; explicit hurt columns/spheres with KH2 overlap; CombatResolver in stable order; line of sight; per-target ledger (once per live attack, re-hit interval, groups, cleared at attack end); KH2 damage steps 1–4; strongest reaction per tick |
+| Reactions | Flinch with KH2 hit-back push; launch with KH2 blow flight and down time; defeat at 0 HP |
+| Hitstop | Per actor, off by default, from the next tick, max of overlapping requests; input captured during it |
+| Buffer | One-slot attack buffer, actor-time expiry, replace/consume/drop/expire explicit |
+| Presentation | Procedural sword following the hit path (wind-up, swing, recovery) |
+| Lab | Arena, player, sword, three dummies, overlay (compact/full, combo counter, row verdicts, hits, target HP), Input Monitor (F12, buffer footer), hit/hurt drawing (1), Combo Master (2), hitstop (3), targets cannot die (4), restore HP/MP (5), combo fixtures 120 u / 250 u, reload tuning (incl. combo table, rules), export, frame-rate modes |
+| Tests | 86 automated tests + render-rate digest script (movement and combat) |
 
 ## Unfinished (by plan)
 
-- Milestone 2: attacks, combo resolver, input buffer for attacks, hitboxes/hurtboxes, hit ledger,
-  damage, hitstun, knockback, hitstop, CombatResolver, sword motion curves.
-- Lab items that belong to combat: hitbox/hurtbox drawing, combo counter, attack-selection
-  explanations, attack parameter tuning UI, tuning preset save/load, enemy spawning (layouts only now),
-  input record/replay.
+- Milestone 3: contextual ground moves (Slapshot, Slide Dash, crowd finisher), ability toggles and
+  more combo rows; KH2 wall recoil for swings (KnownDifferences C4).
+- Later: aerial combat (M4), defense (M5), enemies that attack (M7), magic/RC (M8).
+- Lab items still open: in-game attack tuning UI (edit .tres + F4 works today), tuning preset
+  save/load, enemy spawning at chosen distance/angle (fixed layouts now), input record/replay.
 - Mouse camera; split-screen presentation (architecture is per-player already).
 
 ## Known bugs and limitations
 
 - No bugs known in implemented features at this time (all tests pass). Untested on real hardware:
   controller feel, Windows/macOS builds, laptop performance (T27).
+- Every attack timing, hit volume and the combo rows are PROVISIONAL (DecisionLog D-015): they
+  reproduce the reported selection sequences, not measured KH2 frame data.
 - First landing tick may carry one held tick of air velocity (30 Hz cadence parity, reference-faithful;
   Docs/DecisionLog D-012).
 - Ceiling rule is simplified (KnownDifferences M7). Flat arena only: no slopes/stairs tuning.
 - Godot prints an ALSA warning on Linux machines without audio; harmless.
 - Target indicators are owned per actor, so with two players the last writer wins (co-op later).
-- Each tick allocates small physics ray-query objects (ground probe, line of sight, camera wall
-  ray). Harmless in play, but enough of them left for the garbage collector made the headless test
-  runner abort at shutdown; the runner now collects before quitting. Follow-up: reuse one query
-  object per component (no behavior change; also helps the laptop, spec T27).
+- Fixed in 0.2.0: per-tick ray query allocations (ground probe, line of sight, camera wall ray now
+  reuse one object each).
 
 ## Test results
 
@@ -56,68 +61,63 @@ Executed 2026-12-09 in this workspace (Linux x86_64, Godot 4.7.2 .NET headless, 
 | Command | Result |
 |---|---|
 | `dotnet build` | 0 warnings, 0 errors |
-| `Tools/run_tests.sh` (`godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn`) | **62 passed, 0 failed** (308 checks), exit code 0, clean shutdown, ~1.3 s of tests |
-| `Tools/run_render_rate_check.sh` (T24) | **PASS**: digest `1E84C16EB2AD04DC` identical at 30, 60, 120, 144, 240 fps |
-| `godot --path . res://Tests/LabScreenshot.tscn` (virtual display, software GL) | Scene renders; grid, shadows, reticles, overlay checked visually |
+| `Tools/run_tests.sh` (`godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn`) | **86 passed, 0 failed** (454 checks), exit code 0, clean shutdown, ~2.1 s of tests |
+| `Tools/run_render_rate_check.sh` (T24) | **PASS**: digest `1E84C16EB2AD04DC-D277E16023FBF798` (movement-combat) identical at 30, 60, 120, 144, 240 fps; movement half unchanged since 0.1.0 |
+| `godot --path . res://Tests/LabScreenshot.tscn` (virtual display, software GL) | Scene renders; combo hit frame, finisher launch, hit/hurt drawing, overlay and monitor buffer footer checked visually |
 | `Tools/*.ps1` (Windows PowerShell) | Not executed here (no Windows host); same commands as the .sh scripts |
-| Reference cross-check: `cargo test -p character-core --test sim` (jump/landing subset) on the pinned commit | 12/12 passed; used to confirm frame-level landing behavior |
+| Reference cross-check: `cargo test -p character-core --test sim` (jump/landing subset) on the pinned commit | 12/12 passed (0.1.0); used to confirm frame-level landing behavior |
 
-Camera stability (0.1.1): CAM-08 clean forward run 380 ticks — camera yaw, view and facing
-deviation 0.000°, sideways path 0.00 cm, logical distance unchanged, eye height and trail constant
-once settled (trail 4.621 m = KH2 spring lag at run speed). CAM-09 same run with sideways drift
-0.08 ± 0.07 through the stick conditioner: identical result. The same CAM-09 input through the old
-round dead zone fails (camera turned 124°, path 22 m off line), confirming the regression test
-catches the bug.
-
-Spec acceptance tests covered in Milestone 1: T01 (run/turn/cadence), T02 (jump/land/variable
-height), T03 (lock-on camera), T12 (input edges/routing; attack buffering comes with M2), T14 (wall
-collision for movement; attack displacement in M2), T15 (target invalidation), T19 (cleanup on
-interrupt), T24 (render rate), T25 (two actors / shared resources), T26 (reset/repeatability).
-Not yet executable: T04–T11, T13, T16–T18, T20–T23 (later features), T27 (needs the laptop).
+Spec acceptance tests covered so far: T01, T02, T03, **T04** (120 u: 151→153→155, pure and in
+physics), **T05** (250 u: 153→151→155), **T06** (whiff alternation, count stays 1; Combo Master
+reaches the finisher), **T09** (boundaries), **T10** (repeated row), **T11** (ability off), T12
+(edges, routing and now **attack buffering**: chain-window start, one press = one swing, expiry,
+drop during finisher), **T13** (ledger; two hurt volumes overlapped, one hit), T14 (wall collision
+and **root motion into a wall**, no hit through it), T15 (target invalidation and **defeat
+mid-swing**), T19, **T20** (hitstop with a press captured during the freeze), T24 (movement and
+combat digests), T25, T26 (reset, including after combat). Not yet executable: T07, T08, T16–T18,
+T21–T23 (later features), T27 (needs the laptop).
 
 Measured values (tests print these):
 
 | Quantity | Result | Reference report |
 |---|---|---|
 | Takeoff / apex / landing (held jump) | frame 4 / 185.0 u at frame 33 / contact after frame 64 | 4 / 185 at 33 / 65 |
-| Same in real physics | airborne at tick 4, apex 1.851 m at tick 33, touchdown tick 64 | — |
-| Jump by hold time | 6 ticks 115.1 u, 16 ticks 152.3 u, held 185.0 u | ~115 tapped, 185 held |
-| 1-tick tap | 185.0 u (default exe reading), 115.1 u (port toggle) | OPEN |
-| Run displacement | 8 u per tick in real physics (max error < 0.1 u) | 8 u/frame |
-| 180° turn | 12 ticks | 15°/tick |
-| Camera swing-behind | 9.0° in 10 ticks | ~1°/frame |
-| Simulation cost | 0.07–0.33 ms per tick (whole world, software-rendered VM) | — |
+| Run displacement | 8 u per tick in real physics | 8 u/frame |
+| 120 u fixture, mashing | starts at local 0 / 19 / 39 (chain windows), hits on swing ticks 8 / 10 / 17, dummy HP 100 → 70 | 151→153→155 |
+| 250 u fixture, mashing | 153 / 151 / 155 connected | 153→151→155 |
+| Hit-back, knockback 125 | 115.0 u total slide | about 110 |
+| Finisher launch (up 4, horizontal 45) | dummy flies about 3.6 m in physics | about 300 u |
+| Hitstop (enabled) | hit at tick 9 → attacker and dummy frozen ticks 10–12; next swing 22 ticks after the first instead of 19 | — (PROVISIONAL) |
+| Simulation cost | 0.05–0.33 ms per tick (whole world, software-rendered VM) | — |
 
 ## Provisional and open gameplay parameters
 
 | Parameter | Value | Label | Where |
 |---|---|---|---|
 | Run tilt threshold | 0.5 | PROVISIONAL | SoraBaseMovement.tres |
-| Move-stick per-axis dead zone | 0.2 (rescaled) | PROVISIONAL (engine value 0.47 documented for KH1 PC) | PlayerInputSource |
-| Move "moving" threshold | 0.1 after the dead zone | PROVISIONAL | SoraBaseMovement.tres |
-| Camera-stick drift dead zone | 0.15 round | PROVISIONAL | PlayerInputSource |
+| Move-stick per-axis dead zone | 0.2 (rescaled) | PROVISIONAL | PlayerInputSource |
 | Turn rate | 15°/tick | REF-DATA (reported) | SoraBaseMovement.tres |
-| Count release during takeoff | false | OPEN (exe reading vs port) | SoraBaseMovement.tres |
-| Floor max angle | 38.5° | PROVISIONAL | SoraBaseMovement.tres |
-| Capsule | r 0.35 m, h 1.7 m | PROVISIONAL | Player.tscn |
-| Jump action length | 10 ticks (ends at takeoff tick 4) | PROVISIONAL | jump.tres |
-| Landing any-action window | from tick 8 | PROVISIONAL | land.tres |
-| Landing stick exit | tick 14 | REF-OBS | land.tres |
+| Count release during takeoff | false | OPEN | SoraBaseMovement.tres |
+| Landing any-action window / stick exit | from tick 8 / tick 14 | PROVISIONAL / REF-OBS | land.tres |
 | Soft target range / cone / LOS | 3 m / 100° / required | PROVISIONAL | DefaultTargeting.tres |
 | Lock range / release | 12 m / 15 m | REF-EXE reported, PROVISIONAL per spec | DefaultTargeting.tres |
-| Lock requires LOS | false | PROVISIONAL (reference behavior) | DefaultTargeting.tres |
-| Switch stick threshold | 0.5 | PROVISIONAL | DefaultTargeting.tres |
+| Combo rows (5) | constructed for the reported sequences | PROVISIONAL | ComboRules/SoraBaseGround.tres |
+| Combo length / finishers | 3 / 1 | REF (reported base values) | Player.tscn ComboComponent |
+| Attack lengths, hit and chain windows | 30/[8,12)/[19,25), 30/[9,13)/[20,26), 46/[16,21)/none | PROVISIONAL (Master §13) | ground_*.tres |
+| Root motion | 1.5 m / 0.8 m / 0.9 m | first REF-EXE reported, others PROVISIONAL | ground_*.tres |
+| Hit volume | sphere r 0.35–0.4 m on authored paths | PROVISIONAL | ground_*.tres |
+| Knockback normals / finisher launch | 125 u / up 4, horizontal 45 | REF-EXE reported (first swing, finishers) | ground_*.tres |
+| Damage | Strength 10, power 100, dummy Defense 0, HP 100 | PROVISIONAL (lab) | Data/Attributes, ground_*.tres |
+| Flinch hold / launch down time | 30 / 40 ticks | PROVISIONAL | hit_flinch.tres, hit_launch.tres |
+| Hitstop | off; 3 normals / 5 finisher when on | PROVISIONAL | CombatRules.tres, ground_*.tres |
+| Attack buffer | 20 actor ticks, one slot | PROVISIONAL | CombatRules.tres |
 | Unit mapping | 100 u = 1 m | PROVISIONAL | Kh2Units.cs |
-| Lab HP/MP | 100/100 (dummies 100/0) | PROVISIONAL | Data/Attributes |
 
 All camera parameters are REF-EXE values from the reference camera notes (Kh2FieldCamera.tres).
 
 ## Next development task
 
-After approval of Milestone 1: **Milestone 2 (also: show buffered attack inputs and their expiry
-ticks in the Input Monitor) — basic ground combat** (two normal attacks and a
-finisher on one button, ordered combo-row resolver subset from `combo.rs`, bounded input buffer,
-authored root-motion curves with wall collision, hit windows and events, explicit hitbox queries,
-CombatResolver with per-target hit ledger, damage, hitstun, knockback, hitstop off by default,
-procedural sword motion, Combat Lab hitbox drawing / combo counter / selection explanations /
-live attack tuning). Feedback from the controller test may change the order.
+After approval of Milestone 2: **Milestone 3 — contextual ground** (ordered combo rows with
+Slapshot / Slide Dash, crowd finisher, ability toggles, distance and crowd fixtures, trace of why;
+no unrestricted homing). Feedback from the controller test may change the order, and attack
+timings should be tuned from footage first (Docs/MeasurementLog.md).

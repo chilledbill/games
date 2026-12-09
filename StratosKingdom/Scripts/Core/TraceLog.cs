@@ -16,6 +16,7 @@ public enum TraceCategory
     Targeting,
     Camera,
     Lab,
+    Combat,
 }
 
 /// <summary>One meaningful state change. Not written every tick (GAS-Lite §6).</summary>

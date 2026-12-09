@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=34 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Characters/CombatActor.cs" id="1_actor"]
 [ext_resource type="Script" path="res://Scripts/Characters/MovementController.cs" id="2_movement"]
@@ -12,6 +12,13 @@
 [ext_resource type="Resource" path="res://Data/Abilities/land.tres" id="10_land"]
 [ext_resource type="Resource" path="res://Data/Attributes/LabPlayerAttributes.tres" id="11_attributes"]
 [ext_resource type="Resource" path="res://Data/Targeting/DefaultTargeting.tres" id="12_targeting_settings"]
+[ext_resource type="Resource" path="res://Data/Abilities/ground_slash_a.tres" id="13_slash_a"]
+[ext_resource type="Resource" path="res://Data/Abilities/ground_slash_b.tres" id="14_slash_b"]
+[ext_resource type="Resource" path="res://Data/Abilities/ground_finisher.tres" id="15_finisher"]
+[ext_resource type="Script" path="res://Scripts/Combat/ComboComponent.cs" id="16_combo"]
+[ext_resource type="Resource" path="res://Data/ComboRules/SoraBaseGround.tres" id="17_combo_table"]
+[ext_resource type="Script" path="res://Scripts/Combat/HurtboxComponent.cs" id="18_hurtbox"]
+[ext_resource type="Script" path="res://Scripts/Combat/HurtVolume.cs" id="19_hurt_volume"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -70,7 +77,7 @@ height = 0.004
 radial_segments = 24
 rings = 1
 
-[node name="Player" type="CharacterBody3D" node_paths=PackedStringArray("Movement", "Abilities", "Targeting", "Targetable", "Presenter")]
+[node name="Player" type="CharacterBody3D" node_paths=PackedStringArray("Movement", "Abilities", "Targeting", "Targetable", "Presenter", "Hurtbox", "Combo")]
 collision_layer = 2
 collision_mask = 5
 script = ExtResource("1_actor")
@@ -81,6 +88,8 @@ Abilities = NodePath("ActorComponents/AbilitySystemComponent")
 Targeting = NodePath("ActorComponents/TargetingController")
 Targetable = NodePath("Targetable")
 Presenter = NodePath("ActorComponents/ActorPresenter")
+Hurtbox = NodePath("Hurtbox")
+Combo = NodePath("ActorComponents/ComboComponent")
 ChestHeight = 1.7
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
@@ -95,8 +104,15 @@ Parameters = ExtResource("8_movement_params")
 
 [node name="AbilitySystemComponent" type="Node" parent="ActorComponents"]
 script = ExtResource("3_asc")
-InitialGrants = Array[ExtResource("7_ability_script")]([ExtResource("9_jump"), ExtResource("10_land")])
+InitialGrants = Array[ExtResource("7_ability_script")]([ExtResource("9_jump"), ExtResource("10_land"), ExtResource("13_slash_a"), ExtResource("14_slash_b"), ExtResource("15_finisher")])
 StartingAttributes = ExtResource("11_attributes")
+
+[node name="ComboComponent" type="Node" parent="ActorComponents"]
+script = ExtResource("16_combo")
+Table = ExtResource("17_combo_table")
+MaxGroundCount = 3
+MaxFinishers = 1
+ComboMaster = false
 
 [node name="TargetingController" type="Node" parent="ActorComponents"]
 script = ExtResource("4_targeting")
@@ -119,6 +135,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 
 [node name="CameraPoint" type="Marker3D" parent="Targetable"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+
+[node name="Hurtbox" type="Node3D" parent="."]
+script = ExtResource("18_hurtbox")
+
+[node name="Body" type="Node3D" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+script = ExtResource("19_hurt_volume")
+Shape = 0
+Radius = 0.35
+HalfHeight = 0.85
 
 [node name="VisualRoot" type="Node3D" parent="."]
 

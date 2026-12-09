@@ -427,7 +427,8 @@ public static class IntegrationTests
         var root = (Godot.Collections.Dictionary)json.Data;
         t.Equal(4, ((Godot.Collections.Array)root["actors"]).Count, "player + 3 dummies");
         string text = System.IO.File.ReadAllText(path);
-        t.True(text.Contains("ground_attack") && text.Contains("NOT_GRANTED"), "attack refusal explained in the export");
+        // Attack pressed during the jump: the combo picks a ground row and the ASC explains the refusal.
+        t.True(text.Contains("ground_slash") && (text.Contains("CANCEL_CLOSED") || text.Contains("MISSING_TAG")), "attack refusal explained in the export");
         t.True(text.Contains("jump=pressed"), "input edges recorded");
         t.True(text.Contains("RunSpeedUnitsPerTick"), "tuning values in use recorded");
         System.IO.File.Delete(path);

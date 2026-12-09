@@ -2,6 +2,55 @@
 
 All dates are 2026. Versions are milestone builds of the Combat Lab prototype.
 
+## [0.2.0] — 2026-12-09 — Milestone 2: basic ground combat
+
+### Added
+
+- **Attack button and combo selection.** One button, two ground normals and a finisher
+  (reference motions 151 Vertical Slash, 153 Horizontal Slash, 155 finisher). `ComboResolver` is a
+  C# port of the reference `combo.rs` selector (table order, finisher and normal conditions, kind
+  1/2/3 range checks with near-inclusive/far-exclusive gaps, y-down height window, dot window,
+  anti-repeat walk with `sub` substitutes, fallback row 5). `ComboCounter` keeps the reported
+  counter rules (first step = 1, ground whiffs don't count, Combo Master does).
+  `Data/ComboRules/SoraBaseGround.tres` is a five-row PROVISIONAL subset built to reproduce the
+  reported sequences; it is not the original 37-row table.
+- **Attack abilities** (`ground_slash_a`, `ground_slash_b`, `ground_finisher`) run through the ASC
+  like every other action: authored root-motion curves (`MeleeAttackDefinition.RootMotionKeys`),
+  hit windows and a Chain window for the next swing. The swing commits to a facing at its start
+  (target, else stick) and keeps it; MovementController applies the displacement with collision.
+- **Hits.** Explicit hit volumes (a sphere moving along an authored path, swept between ticks with
+  KH2's 1.5 × radius rule) against explicit hurt volumes (`HurtboxComponent`: columns and spheres,
+  KH2 overlap rules). `CombatResolver` runs world phases 5 (gather contacts) and 6 (resolve) in
+  stable order: line of sight (no hits through walls), per-defender hit ledger (once per live
+  attack, re-hit intervals, attack groups, marks cleared when the attack ends), KH2 damage steps
+  1–4, contact confirmation for the combo, strongest reaction per defender per tick.
+- **Reactions.** `hit_flinch` (KH2 hit-back push 0.1 × distance decaying 0.9 per tick, then held)
+  and `hit_launch` (KH2 blow flight on the 30 Hz tick, then down time). Dummies now have a
+  MovementController so knockback goes through the one motion writer. HP 0 defeats a dummy.
+- **Hitstop** per actor (off by default): timeline, motion, combo windows and buffer expiry freeze;
+  world clock, other actors and ledgers continue; requests apply from the next tick.
+- **Attack input buffer** (one slot, actor-time expiry 20 ticks PROVISIONAL, replaced by a newer
+  press, consumed once, dropped when no window lies ahead, cleared on reactions, death and reset).
+- **Procedural sword**: the blade follows the attack's hit path (wind-up, swing, recovery).
+- **Combat Lab**: key 1 hit/hurt volume drawing, 2 Combo Master, 3 hitstop, 4 targets cannot die,
+  5 restore HP/MP; two combo fixture layouts (120 u and 250 u); overlay combo counter, every row's
+  verdict for the last press, recent hit results, target HP; F4 also reloads the combo table and
+  combat rules. Input Monitor footer shows the buffered attack and the world tick it expires on.
+- Tests: 14 unit (CMB, T04-a, T05-a, T06-a, T09-a, T10-a, T11-a, DMG, HIT, T13-a, KB, ROOT,
+  T12-h) and 10 integration (T04-b, T05-b, T06-b, T12-i, T13-b, T14-b, T15-b, T20-a, T26-b, T24-b).
+  `Tools/run_render_rate_check.*` now compares the movement and the combat digests.
+
+### Changed
+
+- The arena reset frame runs no tick, so teleported bodies reach the physics broadphase before
+  anything moves (a dummy reset onto the player's old position was pushed out of it).
+- Ground probe, line-of-sight and camera wall rays reuse one query object each (no per-tick
+  allocations).
+
+### Unchanged
+
+- Movement and camera behavior: movement digest still `1E84C16EB2AD04DC`.
+
 ## [0.1.2] — 2026-12-09 — Input Monitor (Combat Lab)
 
 ### Added

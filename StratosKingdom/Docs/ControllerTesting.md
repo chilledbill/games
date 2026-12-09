@@ -1,4 +1,4 @@
-# Milestone 1 — controller test plan
+# Controller test plan (Milestones 1–2)
 
 Run the project (F5 in the editor). Plug in the controller before launch; the first connected pad
 is player 1 (the console prints `[CombatLab] Player 1 input: pad 0 (...)`). Press **F1** for the
@@ -77,6 +77,37 @@ Mark each item ✓ / ✗ and note what felt wrong. "Feels wrong" notes are usefu
    the history lists each press/release with its tick. Pull RT past the yellow marker: "RT mod H".
 4. Pause (Start) and press buttons: they show as "waiting for next tick"; step (D-pad right) and
    they appear with that tick number.
+
+## G. Ground combat (Milestone 2)
+
+Press **F3** until the overlay's layout line says **combo fixture 120 u (T04)** (one dummy
+1.2 m in front, the others far away). Press **1** to see hit volumes (yellow/orange spheres) and
+hurt volumes (green, red while the dummy is staggered). **F1** shows the full overlay with the combo
+rows.
+
+1. **Connected combo.** Tap Attack three times at a steady rhythm. Expected: a vertical slash, a
+   horizontal slash, then a spinning finisher that knocks the dummy away. The overlay's COMBO line
+   counts 1/3, 2/3, 3/3 and "hits 3"; the dummy loses 10 HP per hit.
+2. **Mashing.** Mash Attack quickly. Expected: the same three attacks, no extra swing and no
+   skipped one; presses during the finisher do nothing (Input Monitor footer: "dropped").
+3. **Buffer.** Press Attack once, then press again right after the first swing starts. Expected:
+   the second swing starts by itself when the first one's chain window opens. With **F12** open the
+   footer shows "buffer: Attack @t… -> expires t…" while it waits.
+4. **Long opener.** **F5** reset, **F3** to **combo fixture 250 u (T05)**. Three taps: expected
+   horizontal slash first, then vertical, then the finisher.
+5. **Whiffs.** Turn away from the dummies (or **Delete** to defeat them) and mash. Expected: the two
+   normal swings alternate forever, the count stays 1, no finisher. Press **2** (Combo Master):
+   now the third swing is the finisher even without hitting anything.
+6. **Swing into a wall.** Stand right in front of a wall and attack into it. Expected: Sora stops at
+   the wall (no sliding through) and nothing behind the wall is hit.
+7. **Hitstop.** Press **3** and repeat step 1. Expected: a short freeze on each hit, the combo still
+   flows; press **3** again to switch it off.
+8. **Feel.** Compared with KH2FM: does the swing start immediately? Does the lunge distance feel
+   right? Is the gap before the next swing too long or too short? Do the dummies fly too far? Every
+   timing here is PROVISIONAL, so your notes decide the next tuning pass.
+
+**4** makes targets unable to die (they stop at 1 HP), **5** refills HP. **F5** reset revives
+defeated dummies.
 
 ## Report back
 

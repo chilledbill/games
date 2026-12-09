@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Abilities/AbilityDefinition.cs" id="1_definition"]
+[ext_resource type="Script" path="res://Scripts/Abilities/ActionWindowDefinition.cs" id="2_window"]
+[ext_resource type="Script" path="res://Scripts/Combat/HitDefinition.cs" id="3_hit"]
+[ext_resource type="Script" path="res://Scripts/Combat/MeleeAttackDefinition.cs" id="4_melee"]
+
+[sub_resource type="Resource" id="Resource_hit"]
+script = ExtResource("3_hit")
+HitId = &"blade"
+StartTick = 16
+EndTickExclusive = 21
+Radius = 0.4
+PathPoints = PackedVector3Array(0.996, 1.0, -0.575, 0.0, 1.0, -1.15, -0.996, 1.0, -0.575, -0.996, 1.0, 0.575, -0.0, 1.0, 1.15, 0.996, 1.0, 0.575)
+Power = 100
+Stat = 0
+Reaction = 3
+KnockbackUnits = 0.0
+LaunchUpSpeed = 4.0
+LaunchHorizontalSpeed = 45.0
+RehitIntervalTicks = 0
+AttackGroup = 0
+HitstopTicks = 5
+RequiresLineOfSight = true
+Evidence = 3
+EvidenceNotes = "Spin volume PROVISIONAL. Launch with up 4 / horizontal 45 units per frame: REF-EXE as reported for Sora's finishers (ATKP 129/130: reaction 7, knockback 3-5 / 45, launch about 300 units). Power 100, hitstop 5 PROVISIONAL."
+
+[sub_resource type="Resource" id="Resource_melee"]
+script = ExtResource("4_melee")
+ReferenceMotionId = 155
+RootMotionKeys = PackedVector2Array(0, 0.0, 6, 0.2, 16, 0.9)
+Hits = Array[ExtResource("3_hit")]([SubResource("Resource_hit")])
+SwordMotion = 4
+Evidence = 3
+EvidenceNotes = "Root motion 0.9 m: PROVISIONAL (Master table suggests 0.6 m; lengthened so the finisher reaches a target pushed back by two normals; see DecisionLog D-015)."
+
+[resource]
+script = ExtResource("1_definition")
+Id = &"ground_finisher"
+DisplayName = "Ground Finisher (ref motion 155)"
+Category = 2
+Behavior = 3
+DurationTicks = 46
+Windows = Array[ExtResource("2_window")]([])
+RequiredTags = Array[StringName]([&"State.Grounded"])
+BlockedTags = Array[StringName]([&"State.Dead", &"State.Staggered"])
+GrantedTags = Array[StringName]([&"State.Attacking"])
+Melee = SubResource("Resource_melee")
+RecoveryTicks = 0
+Evidence = 3
+EvidenceNotes = "Ground finisher: no normal chain window (combo ends). PROVISIONAL bootstrap timing from Master v2.1 section 13 (not KH2 frame data). Reference motion 155: reported finisher of the connected chains."

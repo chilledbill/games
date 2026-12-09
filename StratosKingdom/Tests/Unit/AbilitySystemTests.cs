@@ -22,6 +22,8 @@ public sealed class FakeMotion : IActorMotion
 
     public bool IsGrounded => Grounded;
 
+    public float FacingYaw { get; set; }
+
     public bool HasMovementIntent(Vector2 moveWorld) => moveWorld.Length() > 0.1f;
 
     public void SubmitMotion(in MotionRequest request) => Requests.Add(request);

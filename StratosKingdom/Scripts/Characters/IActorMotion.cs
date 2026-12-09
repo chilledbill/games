@@ -11,6 +11,9 @@ public interface IActorMotion
 {
     bool IsGrounded { get; }
 
+    /// <summary>Current facing yaw (radians, Godot convention).</summary>
+    float FacingYaw { get; }
+
     /// <summary>Whether a planar move intent counts as "stick moving" for this actor.</summary>
     bool HasMovementIntent(Vector2 moveWorld);
 
