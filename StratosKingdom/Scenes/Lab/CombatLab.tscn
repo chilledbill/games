@@ -1,4 +1,4 @@
-[gd_scene load_steps=53 format=3]
+[gd_scene load_steps=54 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Debug/CombatLab.cs" id="1_lab"]
 [ext_resource type="Script" path="res://Scripts/Core/CombatWorld.cs" id="2_world"]
@@ -146,6 +146,19 @@ size = Vector3(1, 4, 1)
 [sub_resource type="BoxMesh" id="BoxMesh_Pillar"]
 material = SubResource("Material_inner")
 size = Vector3(1, 4, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ControlsHud"]
+content_margin_left = 12.0
+content_margin_top = 7.0
+content_margin_right = 12.0
+content_margin_bottom = 7.0
+bg_color = Color(0.035, 0.052, 0.08, 0.94)
+border_width_top = 1
+border_color = Color(0.32, 0.53, 0.68, 0.8)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
 
 [node name="CombatLab" type="Node3D" node_paths=PackedStringArray("World", "PlayerOne", "DummiesRoot", "Overlay", "Ranges", "InputMonitor", "Hitboxes", "Feedback", "DebugUi", "Spawner")]
 script = ExtResource("1_lab")
@@ -305,10 +318,48 @@ PlayerHitDefaults = ExtResource("24_player_hits")
 
 [node name="DebugUI" type="CanvasLayer" parent="."]
 
-[node name="DebugOverlay" type="Label" parent="DebugUI"]
+[node name="ControlsHud" type="PanelContainer" parent="DebugUI"]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -8.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ControlsHud")
+
+[node name="Rows" type="VBoxContainer" parent="DebugUI/ControlsHud"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="BuildLabel" type="Label" parent="DebugUI/ControlsHud/Rows"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.85, 0.97, 1)
+theme_override_font_sizes/font_size = 15
+text = "StratosKingdom / Combat Lab"
+
+[node name="Shortcuts" type="Label" parent="DebugUI/ControlsHud/Rows"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.95, 0.98, 1)
+theme_override_constants/line_spacing = 0
+theme_override_font_sizes/font_size = 13
+text = "Keyboard | WASD move · Shift walk · J / left click attack · Space jump · Arrows turn / zoom · F recenter · Tab lock · Z / C switch target
+Pad | Left stick move · Right stick turn / zoom · A / Cross attack · B / Circle jump · R3 recenter · RB / R1 lock · RT / R2 + right stick switch target
+Lab | F1 overlay · F2 ranges · F3 layout · F4 reload · F5 reset · F6 pause · F7 step · F8 export · F9 slow · F10 FPS · F11 auto-cam · F12 input
+Combat | Del defeat target · 1 hit / hurt volumes · 2 Combo Master · 3 hitstop · 4 targets cannot die · 5 restore HP / MP · 6 toggle feedback
+Tuning | 7 hit feedback (enemy / player) · 8 spawner · 9 enemy AI / layouts
+Pad lab | View / Share reset · Menu / Options pause · D-pad Right step · D-pad Up slow · D-pad Down defeat target"
+autowrap_mode = 3
+
+[node name="DebugOverlay" type="Label" parent="DebugUI" node_paths=PackedStringArray("BuildLabel")]
 offset_left = 8.0
 offset_top = 8.0
 script = ExtResource("6_overlay")
+BuildLabel = NodePath("../ControlsHud/Rows/BuildLabel")
 
 [node name="InputMonitor" type="Control" parent="DebugUI"]
 layout_mode = 3

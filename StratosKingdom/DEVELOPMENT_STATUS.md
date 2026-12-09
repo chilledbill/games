@@ -1,6 +1,6 @@
 # Development status
 
-Last updated: **2026-12-09** · Build: 0.2.5
+Last updated: **2026-12-09** · Build: 0.2.6
 
 ## Current milestone
 
@@ -58,6 +58,9 @@ targets), plus 2.5 (basic sparring behaviors and walk-in layouts).
   reuse one object each).
 
 ## Test results
+
+Build 0.2.6 (2026-12-09). `Tools/run_tests.ps1` built with 0 warnings and 0 errors and passed
+all 108 tests (643 checks). The Lab screenshot scene verified the bottom shortcut HUD at 960x540.
 
 Executed 2026-12-09 for Milestone 2.5 (Windows x64, Godot 4.7.2 .NET, .NET SDK 10.0.405,
 target framework net8.0). Tests used a writable temporary Godot user-data profile and disabled the

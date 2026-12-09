@@ -40,6 +40,9 @@ Command-line alternative: `dotnet build` in this folder, then `godot --path .`.
 
 ## Controls
 
+The bottom of the Combat Lab shows the build version and a shortcut guide for gameplay,
+Lab tools, and tuning panels. F1 cycles the diagnostics in the upper-left.
+
 Controller first (the first connected pad is player 1). Buttons follow the English KH2FM layout.
 
 | Action | Xbox | PlayStation | Keyboard |

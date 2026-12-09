@@ -32,6 +32,9 @@ public partial class DebugOverlay : Label
     [Export]
     public PlayerContext? Player { get; set; }
 
+    [Export]
+    public Label? BuildLabel { get; set; }
+
     [Export(PropertyHint.Range, "1,60,1")]
     public float RefreshesPerSecond { get; set; } = 12.0f;
 
@@ -56,6 +59,13 @@ public partial class DebugOverlay : Label
 
     public override void _Ready()
     {
+        if (BuildLabel != null)
+        {
+            string name = (string)ProjectSettings.GetSetting("application/config/name");
+            string version = (string)ProjectSettings.GetSetting("application/config/version");
+            BuildLabel.Text = $"{name} / Combat Lab / v{version} - Milestone 2.5";
+        }
+
         AddThemeFontSizeOverride("font_size", 12);
         AddThemeColorOverride("font_color", new Color(0.95f, 0.97f, 1.0f));
         AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.9f));
@@ -108,8 +118,6 @@ public partial class DebugOverlay : Label
         AppendCamera(text);
         AppendTargeting(text, pawn);
         AppendRecentEvents(text);
-        text.AppendLine("F1 overlay  F2 ranges  F3 layout  F4 reload data  F5 reset  F6 pause  F7 step  F8 export  F9 slow  F10 fps cap  F11 auto-cam  F12 input  Del defeat target");
-        text.Append("1 hitboxes  2 Combo Master  3 hitstop  4 targets cannot die  5 restore HP/MP");
         return text.ToString();
     }
 

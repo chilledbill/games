@@ -2,6 +2,11 @@
 
 All dates are 2026. Versions are milestone builds of the Combat Lab prototype.
 
+## [0.2.6] - 2026-12-09 - Combat Lab shortcut HUD
+
+- The bottom HUD shows the build version and current gameplay and testing shortcuts for
+  keyboard, mouse and controller, including the three tuning panels.
+
 ## [0.2.5] - 2026-12-09 - Automatic sparring waves and player hit feedback
 
 - The default walk-in starts a wave of three basic attackers. Defeat all three to advance
