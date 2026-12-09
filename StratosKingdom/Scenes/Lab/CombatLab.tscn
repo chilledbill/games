@@ -351,7 +351,7 @@ text = "Keyboard | WASD move · Shift walk · J / left click attack · Space jum
 Pad | Left stick move · Right stick turn / zoom · A / Cross attack · B / Circle jump · R3 recenter · RB / R1 lock · RT / R2 + right stick switch target
 Lab | F1 overlay · F2 ranges · F3 layout · F4 reload · F5 reset · F6 pause · F7 step · F8 export · F9 slow · F10 FPS · F11 auto-cam · F12 input
 Combat | Del defeat target · 1 hit / hurt volumes · 2 Combo Master · 3 hitstop · 4 targets cannot die · 5 restore HP / MP · 6 toggle feedback
-Tuning | 7 hit feedback (enemy / player) · 8 spawner · 9 enemy AI / layouts
+Tuning | 7 hit feedback (enemy / player) · 8 spawner · 9 enemy AI / layouts · 0 combo abilities
 Pad lab | View / Share reset · Menu / Options pause · D-pad Right step · D-pad Up slow · D-pad Down defeat target"
 autowrap_mode = 3
 

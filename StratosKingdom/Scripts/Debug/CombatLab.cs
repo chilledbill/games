@@ -21,7 +21,7 @@ namespace StratosKingdom.Debug;
 /// F5 reset, F6 pause, F7 single tick, F8 diagnostic export, F9 slow motion, F10 frame-rate cap,
 /// F11 camera auto-swing, F12 Input Monitor, Delete defeat the current target.
 /// Combat (Milestone 2, number row): 1 hitbox/hurtbox drawing, 2 Combo Master, 3 hitstop,
-/// 4 targets cannot die, 5 restore HP/MP, 6 feedback comparison, 7 feedback settings, 8 encounter settings.
+/// 4 targets cannot die, 5 restore HP/MP, 6 feedback comparison, 7 feedback settings, 8 encounter settings, 9 enemy behavior, 0 combo abilities (Milestone 3).
 /// Controller (lab only): Back/View reset, Start/Menu pause, D-pad right step,
 /// D-pad up slow motion, D-pad down defeat the current target.
 /// </summary>
@@ -48,6 +48,7 @@ public partial class CombatLab : Node3D
     private string _lastExportPath = string.Empty;
     private CombatFeedbackPanel? _feedbackPanel;
     private EnemySpawnerPanel? _spawnerPanel;
+    private AbilityLoadoutPanel? _loadoutPanel;
     private EnemyBehaviorPanel? _enemyPanel;
     private bool _usingEncounter;
     private bool _waitingForWalkIn;
@@ -98,6 +99,9 @@ public partial class CombatLab : Node3D
         new DummyLayout("occluded behind wall", new[] { new Vector3(0, 0, 9.5f), new Vector3(2.5f, 0, -2), new Vector3(-2.5f, 0, -2) }),
         new DummyLayout("combo fixture 120 u (T04)", new[] { new Vector3(0, 0, -1.2f), new Vector3(8, 0, 8), new Vector3(-8, 0, 8) }),
         new DummyLayout("combo fixture 250 u (T05)", new[] { new Vector3(0, 0, -2.5f), new Vector3(8, 0, 8), new Vector3(-8, 0, 8) }),
+        new DummyLayout("M3 close 0.9 m (Slapshot)", new[] { new Vector3(0, 0, -0.9f), new Vector3(8, 0, 8), new Vector3(-8, 0, 8) }),
+        new DummyLayout("M3 far 5 m (Slide Dash, lock on)", new[] { new Vector3(0, 0, -5.0f), new Vector3(8, 0, 8), new Vector3(-8, 0, 8) }),
+        new DummyLayout("M3 crowd: front 1.2 m + one beside (crowd finisher)", new[] { new Vector3(0, 0, -1.2f), new Vector3(1.3f, 0, 0.2f), new Vector3(-8, 0, 8) }),
         new DummyLayout("one passive pursuer", new[] { new Vector3(0, 0, -4) }, new[] { "pursuer" }),
         new DummyLayout("one circling enemy", new[] { new Vector3(0, 0, -4) }, new[] { "circling" }),
         new DummyLayout("one basic attacker", new[] { new Vector3(0, 0, -4) }, new[] { "attacker" }),
@@ -108,7 +112,12 @@ public partial class CombatLab : Node3D
 
     public const int Fixture120LayoutIndex = 5;
     public const int Fixture250LayoutIndex = 6;
-    public const int FirstEnemyBehaviorLayout = 7;
+    public const int CloseLayoutIndex = 7;
+    public const int FarLayoutIndex = 8;
+    public const int CrowdLayoutIndex = 9;
+    public const int FirstEnemyBehaviorLayout = 10;
+
+    public static readonly int[] Milestone3LayoutIndices = { CloseLayoutIndex, FarLayoutIndex, CrowdLayoutIndex };
     private const float WalkInStartZ = 6.0f;
     private const float WalkInTriggerZ = 0.1f;
 
@@ -159,10 +168,18 @@ public partial class CombatLab : Node3D
             _enemyPanel.Initialize(World, Spawner.Catalog, ApplyLayout, LoadSavedBehavior);
         }
 
+        if (PlayerOne.Pawn.Combo != null && DebugUi != null)
+        {
+            _loadoutPanel = new AbilityLoadoutPanel();
+            DebugUi.AddChild(_loadoutPanel);
+            _loadoutPanel.Initialize(PlayerOne.Pawn.Combo, ApplyLayout, UpdateLabStatus);
+        }
+
         if (PlayerOne.DeviceInput != null)
         {
             PlayerOne.DeviceInput.IgnoreMousePressAt = position =>
                 (_feedbackPanel is { Visible: true } && _feedbackPanel.GetGlobalRect().HasPoint(position))
+                || (_loadoutPanel is { Visible: true } && _loadoutPanel.GetGlobalRect().HasPoint(position))
                 || (_spawnerPanel is { Visible: true } && _spawnerPanel.GetGlobalRect().HasPoint(position))
                 || (_enemyPanel is { Visible: true } && _enemyPanel.GetGlobalRect().HasPoint(position));
         }
@@ -466,6 +483,7 @@ public partial class CombatLab : Node3D
                     _feedbackPanel.Visible = !_feedbackPanel.Visible;
                     if (_feedbackPanel.Visible)
                     {
+                        _loadoutPanel?.Hide();
                         _spawnerPanel?.Hide();
                         _enemyPanel?.Hide();
                     }
@@ -477,10 +495,25 @@ public partial class CombatLab : Node3D
                     _spawnerPanel.Visible = !_spawnerPanel.Visible;
                     if (_spawnerPanel.Visible)
                     {
+                        _loadoutPanel?.Hide();
                         _feedbackPanel?.Hide();
                         _enemyPanel?.Hide();
                     }
                 }
+                break;
+            case Key.Key0:
+                if (_loadoutPanel != null)
+                {
+                    _loadoutPanel.Visible = !_loadoutPanel.Visible;
+                    if (_loadoutPanel.Visible)
+                    {
+                        _loadoutPanel.Refresh();
+                        _feedbackPanel?.Hide();
+                        _spawnerPanel?.Hide();
+                        _enemyPanel?.Hide();
+                    }
+                }
+
                 break;
             case Key.Key9:
                 if (_enemyPanel != null)
@@ -488,6 +521,7 @@ public partial class CombatLab : Node3D
                     _enemyPanel.Visible = !_enemyPanel.Visible;
                     if (_enemyPanel.Visible)
                     {
+                        _loadoutPanel?.Hide();
                         _feedbackPanel?.Hide();
                         _spawnerPanel?.Hide();
                     }
@@ -496,6 +530,21 @@ public partial class CombatLab : Node3D
         }
 
         UpdateLabStatus();
+    }
+
+    /// <summary>Lab: shows the combo abilities panel (key 0) and hides the other panels.</summary>
+    public void ShowLoadoutPanel()
+    {
+        if (_loadoutPanel == null)
+        {
+            return;
+        }
+
+        _loadoutPanel.Refresh();
+        _loadoutPanel.Show();
+        _feedbackPanel?.Hide();
+        _spawnerPanel?.Hide();
+        _enemyPanel?.Hide();
     }
 
     /// <summary>Lab: Combo Master on/off for player 1 (whiffs advance the count). Applies to the next press.</summary>
@@ -508,6 +557,7 @@ public partial class CombatLab : Node3D
         }
 
         combo.ComboMaster = !combo.ComboMaster;
+        _loadoutPanel?.Refresh();
         World.Trace.Add(World.WorldTick, PlayerOne!.Pawn!.Id, TraceCategory.Lab, $"Combo Master {(combo.ComboMaster ? "on" : "off")}");
     }
 
@@ -681,6 +731,7 @@ public partial class CombatLab : Node3D
         string export = string.IsNullOrEmpty(_lastExportPath) ? string.Empty : $" | last export {_lastExportPath}";
         CombatRules rules = World.Resolver.Rules;
         bool comboMaster = PlayerOne?.Pawn?.Combo?.ComboMaster ?? false;
+        string loadout = PlayerOne?.Pawn?.Combo?.Loadout.Describe() ?? "none";
         string layout = _usingEncounter ? "spawner encounter" : Layouts[_layoutIndex].Name;
         if (_waitingForWalkIn)
         {
@@ -690,7 +741,8 @@ public partial class CombatLab : Node3D
         Overlay.WalkInPending = _waitingForWalkIn;
         Overlay.LabStatus = $"layout: {layout} | frame mode: {FrameRateModes[_frameRateIndex].Label}{export}\n"
             + $"combat: hitstop {(rules.HitstopEnabled ? "ON" : "off")} | Combo Master {(comboMaster ? "ON" : "off")} | targets {(rules.TargetsCannotDie ? "cannot die" : "can die")} | buffer {rules.AttackBufferTicks} ticks\n"
-            + $"feedback {(Feedback?.Settings.Enabled == true ? "ON" : "off")} [6 toggle, 7 settings] | 8 spawner | 9 enemy AI";
+            + $"abilities: {loadout} [0 panel]\n"
+            + $"feedback {(Feedback?.Settings.Enabled == true ? "ON" : "off")} [6 toggle, 7 settings] | 8 spawner | 9 enemy AI | 0 combo abilities";
     }
 }
 

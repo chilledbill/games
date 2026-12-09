@@ -63,7 +63,7 @@ public partial class DebugOverlay : Label
         {
             string name = (string)ProjectSettings.GetSetting("application/config/name");
             string version = (string)ProjectSettings.GetSetting("application/config/version");
-            BuildLabel.Text = $"{name} / Combat Lab / v{version} - Milestone 2.5";
+            BuildLabel.Text = $"{name} / Combat Lab / v{version} - Milestone 3";
         }
 
         AddThemeFontSizeOverride("font_size", 12);
@@ -105,7 +105,7 @@ public partial class DebugOverlay : Label
 
         var text = new StringBuilder();
         string runState = World.IsPaused ? "PAUSED (F7 step)" : World.SlowMotionFactor < 1.0f ? $"SLOW x{World.SlowMotionFactor:0.00}" : "running";
-        text.AppendLine("STRATOS KINGDOM · Combat Lab · Milestone 2.5: sparring");
+        text.AppendLine("STRATOS KINGDOM · Combat Lab · Milestone 3: contextual ground combo");
         text.AppendLine($"render {Engine.GetFramesPerSecond():0} fps | sim 60 Hz | world tick {World.WorldTick} | {runState} | sim cost {World.LastTickMilliseconds:0.00} ms");
         if (!string.IsNullOrEmpty(LabStatus))
         {

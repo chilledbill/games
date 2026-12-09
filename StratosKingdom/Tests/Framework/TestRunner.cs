@@ -68,7 +68,7 @@ public partial class TestRunner : Node
         {
             var harness = new IntegrationHarness(this);
             IEnumerable<IntegrationTestCase> integration = IntegrationTests.All()
-                .Concat(CombatIntegrationTests.All()).Concat(EnemySpawnerTests.All()).Concat(EnemyBehaviorTests.All());
+                .Concat(CombatIntegrationTests.All()).Concat(EnemySpawnerTests.All()).Concat(EnemyBehaviorTests.All()).Concat(Milestone3IntegrationTests.All());
             foreach (IntegrationTestCase test in integration.Where(test => Matches(filter, test.Id, test.Name)))
             {
                 await RunIntegration(harness, test);

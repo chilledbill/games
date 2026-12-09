@@ -70,6 +70,17 @@ public partial class LabScreenshot : Node
         lab.Lab.Overlay?.CycleMode();
         await harness.RunTicks(lab.World, 49);
         await Capture("06_finisher_launch");
+
+        // Milestone 3: crowd fixture, Slapshot equipped, abilities panel open.
+        var loadout = new Combat.AbilityLoadout();
+        loadout.SetEquipped(Combat.AbilityLoadout.Slapshot, true);
+        lab.Player.Combo!.SetLoadout(loadout);
+        lab.Lab.ApplyLayout(Debug.CombatLab.CrowdLayoutIndex);
+        await harness.RunFrames(2);
+        lab.Lab.ShowLoadoutPanel();
+        harness.SetScript(lab, tick => new ScriptedPad { Attack = tick < 70 && tick % 6 < 2 });
+        await harness.RunTicks(lab.World, 58);
+        await Capture("07_crowd_finisher_abilities_panel");
         GetTree().Quit(0);
     }
 

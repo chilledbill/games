@@ -42,5 +42,10 @@ public static class UnitTests
         {
             yield return test;
         }
+
+        foreach (UnitTestCase test in Milestone3Tests.All())
+        {
+            yield return test;
+        }
     }
 }
