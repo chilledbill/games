@@ -55,6 +55,8 @@ Dash, crowd finisher, ability toggles, Combo Plus / Negative Combo / Finishing P
 - First landing tick may carry one held tick of air velocity (30 Hz cadence parity, reference-faithful;
   Docs/DecisionLog D-012).
 - Ceiling rule is simplified (KnownDifferences M7). Flat arena only: no slopes/stairs tuning.
+- **Owner note (0.3.1 playtest): Slapshot has very low visual readability.** It is still hard to
+  recognize on screen after the readability pass. Recorded only; no change requested yet.
 - Godot prints an ALSA warning on Linux machines without audio; harmless.
 - Target indicators are owned per actor, so with two players the last writer wins (co-op later).
 - Fixed in 0.2.0: per-tick ray query allocations (ground probe, line of sight, camera wall ray now
