@@ -1,15 +1,15 @@
 # Development status
 
-Last updated: **2026-12-09** · Build: 0.2.6
+Last updated: **2026-12-09** · Build: 0.3.0
 
 ## Current milestone
 
-**Milestone 2.5 — automatic sparring waves and player-hit tuning are ready for manual playtesting.**
-See section J in Docs/ControllerTesting.md. Milestone 3 requires the owner's approval.
+**Milestone 3 — contextual ground combo: implemented and tested. Waiting for the owner's approval**
+(controller test, Docs/ControllerTesting.md section K) before Milestone 4 (aerial combat) starts.
 
-Master v2.1 phases covered: 0 (skeleton), 1 (locomotion, camera, soft/hard lock) and 2 (basic
-melee: two normals + finisher, data timelines, root motion, hit ledger, contact count, three
-targets), plus 2.5 (basic sparring behaviors and walk-in layouts).
+Master v2.1 phases covered: 0 (skeleton), 1 (locomotion, camera, soft/hard lock), 2 (basic melee),
+2.5 (sparring AI, walk-in waves; owner addition) and 3 (ordered contextual rows, Slapshot, Slide
+Dash, crowd finisher, ability toggles, Combo Plus / Negative Combo / Finishing Plus).
 
 ## Completed features
 
@@ -21,8 +21,9 @@ targets), plus 2.5 (basic sparring behaviors and walk-in layouts).
 | Movement | Camera-relative stick, walk/run, instant start/stop, separate turning, 30 Hz velocity cadence, jump takeoff, double-sine rise, capped fall, variable height, air steering/drag, landing hold, walk-off falls, wall collision, simplified ceiling; ability-driven displacement (root motion, hit-back, launch) and frozen ticks |
 | Camera | Follow, manual yaw, zoom/height curve, reset, swing-behind, lock-on framing, wall pull-in, spring smoothing, render interpolation, auto-swing toggle |
 | Targeting | Soft target with ranked candidates and reasons, hard lock acquire/switch/release, invalidation on defeat/range, reticles, range drawing |
-| Combo | One attack button; ported KH2 selector (table order, conditions, range/height/dot windows, anti-repeat, sub, fallback); counter rules (whiff, Combo Master); 5-row provisional ground table; per-row explanations |
-| Attacks | Vertical Slash (151), Horizontal Slash (153), finisher (155) as ASC abilities with root-motion curves, hit windows, chain windows; facing committed at the swing's start |
+| Combo | One attack button; ported KH2 selector (table order, conditions, range/height/dot windows, anti-repeat, sub, fallback; kind-2 every-target rule); counter rules (whiff, Combo Master); 8-row provisional ground table; per-row explanations; combo ends after its last finisher |
+| Loadout | AbilityLoadout: Slapshot, Slide Dash, Combo Plus, Negative Combo, Finishing Plus, Combo Master; per-actor copy, Lab panel (key 0) |
+| Attacks | Vertical Slash (151), Horizontal Slash (153), finisher (155), crowd finisher (154), Slapshot (162), Slide Dash (164, fixed 4 m dash) as ASC abilities with root-motion curves, hit windows, chain and finisher-chain windows; facing committed at the swing's start |
 | Hits | Explicit hit spheres on authored paths with KH2 sweep; explicit hurt columns/spheres with KH2 overlap; CombatResolver in stable order; line of sight; per-target ledger (once per live attack, re-hit interval, groups, cleared at attack end); KH2 damage steps 1–4; strongest reaction per tick |
 | Reactions | Flinch with KH2 hit-back push; launch with KH2 blow flight and down time; defeat at 0 HP |
 | Hitstop | Per actor, off by default, from the next tick, max of overlapping requests; input captured during it. Independent 0–300 tick normal and finisher overrides in the Lab |
@@ -32,12 +33,12 @@ targets), plus 2.5 (basic sparring behaviors and walk-in layouts).
 | Enemy AI | Passive pursuer, circling, and deliberately slow melee attacker. Per-behavior resources and persisted Lab tuning; attacks use ASC and existing reactions |
 | Tuning | Wide sliders with numeric entries, units, individual resets, and tooltips. Up to 10× visual gain |
 | Encounters | Default walk-in starts automatic waves of three basic attackers. Manual, auto respawn, fixed rosters and endless waves use validated fixed or seeded random positions, stable actor removal, and persistent Lab settings |
-| Tests | 108 automated tests + render-rate digest script (movement and combat) |
+| Tests | 118 automated tests + render-rate digest script (movement and combat) |
 
 ## Unfinished (by plan)
 
-- Milestone 3: contextual ground moves (Slapshot, Slide Dash, crowd finisher), ability toggles and
-  more combo rows; KH2 wall recoil for swings (KnownDifferences C4).
+- More contextual ground rows (Vicinity Break, Guard Break, Explosion, Dodge Slash...) and KH2
+  wall recoil for swings (KnownDifferences C4, C12).
 - Later: aerial combat (M4), defense (M5), specialized encounter roles (M7), magic/RC (M8).
 - Lab items still open: in-game attack-data tuning UI (edit .tres + F4 works today) and
   input record/replay.
@@ -59,19 +60,18 @@ targets), plus 2.5 (basic sparring behaviors and walk-in layouts).
 
 ## Test results
 
-Build 0.2.6 (2026-12-09). `Tools/run_tests.ps1` built with 0 warnings and 0 errors and passed
-all 108 tests (643 checks). The Lab screenshot scene verified the bottom shortcut HUD at 960x540.
-
-Executed 2026-12-09 for Milestone 2.5 (Windows x64, Godot 4.7.2 .NET, .NET SDK 10.0.405,
-target framework net8.0). Tests used a writable temporary Godot user-data profile and disabled the
-NuGet audit for this offline run.
+Executed 2026-12-09 for Milestone 3 in this workspace (Linux x86_64, Godot 4.7.2 .NET headless,
+.NET SDK 8.0.134):
 
 | Command | Result |
 |---|---|
-| `dotnet build` | 0 warnings, 0 errors with audit disabled |
-| `Tools/run_tests.ps1 -Godot <console-exe>` | **108 passed, 0 failed** (643 checks), including full three-enemy wave replacement, player flinch from a confirmed enemy strike, independent player-hit feedback and tuning, and separate hitstop tests |
-| `Tools/run_render_rate_check.ps1 -Godot <console-exe>` | **PASS**. Digest `1E84C16EB2AD04DC-D277E16023FBF798` matches 0.2.0 at 30, 60, 120, 144 and 240 fps |
-| Scripted graphical launches at 960x540 | Checked the first three enemies after walking in, a player hit and the player-hit controls. A fresh process restored player recoil at 2.35× and reported the original enemy recoil at 1.25×. Controller feel awaits manual playtesting. |
+| `dotnet build` | 0 warnings, 0 errors |
+| `godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn` | **118 passed, 0 failed** (691 checks), exit code 0 |
+| `Tools/run_render_rate_check.sh` | **PASS**. Digest `1E84C16EB2AD04DC-D277E16023FBF798` (unchanged: base loadout behaves as before) at 30, 60, 120, 144 and 240 fps |
+| `godot --path . res://Tests/LabScreenshot.tscn` (virtual display) | Crowd finisher in the crowd fixture with the abilities panel open, checked visually |
+
+Earlier, for 0.2.6 the owner's Windows run (`Tools/run_tests.ps1`, .NET SDK 10.0.405) passed all
+108 tests and the render-rate check with the same digest.
 
 Spec acceptance tests covered so far: T01, T02, T03, **T04** (120 u: 151→153→155, pure and in
 physics), **T05** (250 u: 153→151→155), **T06** (whiff alternation, count stays 1; Combo Master
@@ -80,7 +80,9 @@ reaches the finisher), **T09** (boundaries), **T10** (repeated row), **T11** (ab
 drop during finisher), **T13** (ledger; two hurt volumes overlapped, one hit), T14 (wall collision
 and **root motion into a wall**, no hit through it), T15 (target invalidation and **defeat
 mid-swing**), T19, **T20** (hitstop with a press captured during the freeze), T24 (movement and
-combat digests), T25, T26 (reset, including after combat). Not yet executable: T07, T08, T16–T18,
+combat digests), T25, T26 (reset, including after combat), **T08** (Combo Plus / Negative / Finishing
+Plus / Combo Master counts, pure and in physics). Milestone 3 fixtures: M3-01..05, M3-I1..I3. Not yet
+executable: T07, T16–T18,
 T21–T23 (later features), T27 (needs the laptop).
 
 Measured values (tests print these):
@@ -107,8 +109,11 @@ Measured values (tests print these):
 | Landing any-action window / stick exit | from tick 8 / tick 14 | PROVISIONAL / REF-OBS | land.tres |
 | Soft target range / cone / LOS | 3 m / 100° / required | PROVISIONAL | DefaultTargeting.tres |
 | Lock range / release | 12 m / 15 m | REF-EXE reported, PROVISIONAL per spec | DefaultTargeting.tres |
-| Combo rows (5) | constructed for the reported sequences | PROVISIONAL | ComboRules/SoraBaseGround.tres |
-| Combo length / finishers | 3 / 1 | REF (reported base values) | Player.tscn ComboComponent |
+| Combo rows (8) | constructed for the reported sequences and Milestone 3 contexts | PROVISIONAL | ComboRules/SoraBaseGround.tres |
+| Slapshot / Slide Dash / crowd finisher rows | gap 0..70 u / 300..650 u / foe within 300 u, >45° off aim | PROVISIONAL (D-024) | ComboRules/SoraBaseGround.tres |
+| Slide Dash distance | fixed 4.0 m | PROVISIONAL | slide_dash.tres |
+| Finisher-chain window | [26,36) on finishers (Finishing Plus only) | PROVISIONAL | ground_finisher*.tres |
+| Combo length / finishers | 3 / 1, +1 per Combo Plus, -1 Negative, +1 finisher per Finishing Plus | REF (reported) | AbilityLoadout |
 | Attack lengths, hit and chain windows | 30/[8,12)/[19,25), 30/[9,13)/[20,26), 46/[16,21)/none | PROVISIONAL (Master §13) | ground_*.tres |
 | Root motion | 1.5 m / 0.8 m / 0.9 m | first REF-EXE reported, others PROVISIONAL | ground_*.tres |
 | Hit volume | sphere r 0.35–0.4 m on authored paths | PROVISIONAL | ground_*.tres |
@@ -123,7 +128,6 @@ All camera parameters are REF-EXE values from the reference camera notes (Kh2Fie
 
 ## Next development task
 
-After approval of Milestone 2.5: **Milestone 3 — contextual ground** (ordered combo rows with
-Slapshot / Slide Dash, crowd finisher, ability toggles, distance and crowd fixtures, trace of why;
-no unrestricted homing). Feedback from the controller test may change the order, and attack
-timings should be tuned from footage first (Docs/MeasurementLog.md).
+After approval of Milestone 3: **Milestone 4 — aerial combat** (air rows and air finishers, Air
+Combo Plus, air whiff counting per T07, no perpetual flight). Controller feedback on Slapshot /
+Slide Dash ranges may come first; all attack timings still want footage (Docs/MeasurementLog.md).

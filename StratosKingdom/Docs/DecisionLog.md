@@ -271,3 +271,31 @@ recoil, camera shake and sound use the existing effect code. A head-on hit towar
 reinforces the vertical dip. Hitstop remains a shared CombatRules setting. Profiles without
 player-hit entries load the authored defaults for that bank.
 
+## D-024 Milestone 3 rows and moves are constructed (2026-12-09)
+
+The original PTYA rows for Slapshot, Slide Dash and the base crowd finisher are not available. The
+rows follow the ported selector and the reference's qualitative notes (Vicinity Break-style kind-2
+row for "foes around him", kind-1 rows for the aimed foe), with constructed ranges: Slapshot gap
+0..70 u, Slide Dash 300..650 u, crowd finisher a foe within 300 u more than 45 degrees off the aim.
+Table order puts the crowd finisher before the single finisher and the ability rows before the base
+swings, so they win when they pass. Reference motion ids 162 / 164 come from the reference's logged
+ability motion list (order not verified); 154 vs 155 for crowd vs single finisher is OPEN. Slide
+Dash is a fixed authored 4.0 m dash (Master §7: no target-seeking movement with a guaranteed stop
+distance). Everything is labeled PROVISIONAL in the data.
+
+## D-025 Kind-2 candidates: KH2's every-target rule (2026-12-09)
+
+The ported `combo.rs` measured kind-2 rows without a required ability against the locked target
+alone while locked on. The reference documents this as its own user's preference (s206), not KH2
+(KH2's kind-2 rows see every target near, Checked (data) in the reference notes). Master §8 says
+port-only changes need validation, so the default is now KH2's rule, which matters for the new
+crowd finisher. The reference's filter stays as `ComboComponent.PortLockFiltersBaseKind2Rows`
+(Lab panel), off by default.
+
+## D-026 Combo ends after its last finisher (2026-12-09)
+
+Finishers now carry a finisher-chain window (for Finishing Plus). To keep "no illegal post-finisher
+buffer", `ComboComponent` refuses any attack after a finisher unless the finisher counter advanced
+(the finisher connected and another is allowed): reason `COMBO_COMPLETE`, and the buffer drops the
+press. Reference: "after the combo's last finisher nothing new starts until that animation ended".
+

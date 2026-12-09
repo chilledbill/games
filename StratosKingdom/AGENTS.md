@@ -67,13 +67,14 @@ Scripts/  Core/       CombatWorld (tick phases), PlayerContext (+ PlayerInputMon
           Abilities/  AbilitySystemComponent, AbilityDefinition/Snapshot/Execution, TagContainer, AttributeSet, Behaviors/ (jump, land, melee attack, flinch, launch)
           Combat/     ComboRule/ComboTable (data), ComboResolver (pure port of combo.rs), ComboComponent (asks the ASC),
                       MeleeAttackDefinition/HitDefinition (data), MeleeAttackState, HurtboxComponent/HurtVolume,
-                      HitShapeMath, HitLedger (+DamageCalculator), KnockbackMotion, CombatResolver (phases 5/6), CombatRules
+                      HitShapeMath, HitLedger (+DamageCalculator), KnockbackMotion, CombatResolver (phases 5/6), CombatRules,
+                      AbilityLoadout (equipped combo abilities; ComboComponent keeps a per-actor copy)
           Targeting/  TargetingController, TargetSelector (pure), TargetableComponent, TargetingSettings
           Camera/     CameraRig (presentation), Kh2CameraModel (pure), CameraParameters
           Presentation/ ActorPresenter, CombatFeedback (+ settings, sword trail, generated audio), Billboard
-          Debug/      CombatLab, DebugOverlay, InputMonitor (F12, read-only), RangeVisualizer, HitboxVisualizer (key 1), DiagnosticExporter
+          Debug/      CombatLab, DebugOverlay, InputMonitor (F12, read-only), RangeVisualizer, HitboxVisualizer (key 1), AbilityLoadoutPanel (key 0), DiagnosticExporter
           Enemies/    EnemyBrain, EnemyBehaviorProfile, EnemySpawner, EnemySpawnSettings, EnemySpawnType, SpawnPlacement
-Data/     Movement/ Camera/ Targeting/ Abilities/ Attributes/ ComboRules/ Combat/  (+ reserved Loadouts/ Enemies/ Spells/)
+Data/     Movement/ Camera/ Targeting/ Abilities/ Attributes/ ComboRules/ Combat/ Loadouts/ Enemies/ Presentation/  (+ reserved Spells/)
 Tests/    TestRunner.tscn, Framework/, Unit/ (pure), Integration/ (real scene + physics), LabScreenshot.tscn
 Docs/     Specs/, reference_sources.md, KnownDifferences.md, DecisionLog.md, MeasurementLog.md, ControllerTesting.md
 Tools/    run_tests.sh/.ps1, run_render_rate_check.sh/.ps1
@@ -112,9 +113,10 @@ dates in DEVELOPMENT_STATUS.md.
 ## Implementation restrictions
 
 - Work milestone by milestone (Master v2.1 §15). **Stop at each milestone boundary for the owner's
-  approval.** Milestone 2.5 adds basic sparring AI. Milestone 3 (contextual ground moves) needs approval.
-- Do not implement future-milestone systems early (contextual ground modifiers, guard, dodge, magic,
-  aerial combos, Reaction Commands, Revenge Value, Drive, summons, party, multiplayer).
+  approval.** Milestone 3 (contextual ground: loadout, Slapshot, Slide Dash, crowd finisher,
+  Combo Plus / Negative / Finishing Plus) is done; Milestone 4 (aerial combat) needs approval.
+- Do not implement future-milestone systems early (air combos and air abilities, guard, dodge, magic,
+  Reaction Commands, Revenge Value, Drive, summons, party, multiplayer).
 - No generic unlimited attack homing; attack movement follows authored displacement and collision.
 - Add regression tests and Combat Lab support with every mechanic. Update CHANGELOG.md,
   DEVELOPMENT_STATUS.md, Docs/KnownDifferences.md and this file when decisions change.
@@ -126,6 +128,9 @@ dates in DEVELOPMENT_STATUS.md.
   swing after forced reactions in phase 2. The ASC alone starts either kind of attack. Damage,
   reactions and hitstop come only from `CombatResolver`. Hit/hurt volumes are explicit math shapes;
   do not add Area3D damage callbacks.
+- Kind-2 combo rows use KH2's every-target rule; the reference's lock-only filter is a port option
+  (`PortLockFiltersBaseKind2Rows`, off). Contextual moves (Slide Dash etc.) use authored
+  displacement only, never target-seeking movement.
 - A hit must never be applied twice for one live attack and target: use the defender's
   `HitLedger` (re-hit only through an authored interval).
 - CombatFeedback reads effective `HitResolved` results and the posed blade. Keep render impulses

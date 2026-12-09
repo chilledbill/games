@@ -79,6 +79,7 @@ Combat Lab tools:
 | Hitstop on/off (off by default) | 3 | — |
 | Targets cannot die on/off | 4 | — |
 | Restore HP/MP | 5 | — |
+| Combo abilities panel (Slapshot, Slide Dash, Combo Plus, Negative Combo, Finishing Plus, Combo Master) and Milestone 3 fixtures | 0 | — |
 | Toggle combat feedback for an A/B comparison | 6 | - |
 | Open the scrollable feedback panel (presets, effects, audio, hitstop and profiles) | 7 | - |
 | Open enemy spawner and encounter settings | 8 | - |
@@ -167,6 +168,8 @@ Edit the `.tres` files in `Data/` in the Godot inspector:
   chain window, root motion keys, hit volume path/radius/window, power, knockback, hitstop.
 - `Data/Abilities/hit_flinch.tres`, `hit_launch.tres`: how long targets stay in hitstun or down.
 - `Data/ComboRules/SoraBaseGround.tres`: the combo rows (ranges, order, substitutes).
+- `Data/Abilities/slapshot.tres`, `slide_dash.tres`, `ground_finisher_crowd.tres`: Milestone 3 moves.
+- `Data/Loadouts/SoraLabLoadout.tres`: what is equipped at start (the Lab panel changes a copy).
 - `Data/Combat/CombatRules.tres`: hitstop on/off, attack buffer length.
 
 While the game runs from the editor, save the resource and press **F4** in the game: new values

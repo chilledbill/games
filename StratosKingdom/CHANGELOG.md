@@ -2,6 +2,38 @@
 
 All dates are 2026. Versions are milestone builds of the Combat Lab prototype.
 
+## [0.3.0] - 2026-12-09 - Milestone 3: contextual ground combo
+
+### Added
+
+- **Ability loadout** (`AbilityLoadout`, `Data/Loadouts/SoraLabLoadout.tres`): Slapshot, Slide Dash,
+  Combo Plus (+1 ground step each), Negative Combo (-1), Finishing Plus (+1 finisher each) and Combo
+  Master. Combo length and finisher count come from it; each actor works on its own copy.
+- **Contextual moves** (all PROVISIONAL data, DecisionLog D-024):
+  - Slapshot (`slapshot`, ref motion 162): quick close swing, row gap 0..70 u, needs the ability.
+  - Slide Dash (`slide_dash`, ref motion 164): fixed 4.0 m dash along the facing committed at the
+    start, then a strike; row gap 300..650 u, needs the ability. No homing; walls and the target
+    stop it.
+  - Crowd finisher (`ground_finisher_crowd`, ref motion 154, OPEN which of 154/155 it is): kind-2
+    finisher row that needs a foe within 300 u more than 45 degrees off the aim; a full ring swing.
+- **Finishing Plus**: finishers have a finisher-chain window; a further finisher starts only after a
+  connected one while another is allowed. After the last finisher the combo is over
+  (`COMBO_COMPLETE`), and buffered presses are dropped.
+- **Combat Lab**: key 0 opens the combo abilities panel (loadout toggles and the three Milestone 3
+  fixtures: close 0.9 m, far 5 m, crowd); the status lines show the loadout.
+- Tests: M3-01..05 and T08-a (pure, real table), M3-I1..I3 and T08-b (physics). 118 tests pass.
+
+### Changed
+
+- Kind-2 rows follow KH2's rule (every target near counts, locked on or not). The reference's
+  lock-only filter for rows without an ability is a port choice; it stays available as an opt-in
+  Lab option (DecisionLog D-025).
+- Version 0.3.0; overlay and HUD say Milestone 3.
+
+### Unchanged
+
+- Base loadout behavior: render-rate digests identical (`1E84C16EB2AD04DC-D277E16023FBF798`).
+
 ## [0.2.6] - 2026-12-09 - Combat Lab shortcut HUD
 
 - The bottom HUD shows the build version and current gameplay and testing shortcuts for

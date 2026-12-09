@@ -157,6 +157,24 @@ defeated dummies.
    camera dip. Open **7**, select **Hits on Player**, and change the player recoil strength.
    Strike an enemy to compare against the unchanged enemy profile. Save and relaunch.
 
+## K. Contextual ground combo (Milestone 3)
+
+Press **0** for the combo abilities panel. Its "Milestone 3 fixture" list moves the dummies.
+
+1. **Slapshot.** Tick Slapshot, pick **M3 close 0.9 m**, press Attack once. Expected: a quick close
+   swing (overlay ACTION `slapshot`). Untick it: the same press gives the normal vertical slash.
+2. **Slide Dash.** Tick Slide Dash, pick **M3 far 5 m**, lock on (RB/R1), press Attack. Expected: a
+   straight 4 m dash and a strike that reaches the dummy. Move the dummy's spot (another fixture)
+   and check the dash never curves toward it.
+3. **Crowd finisher.** Pick **M3 crowd**, tap Attack three times. Expected: the third step is a full
+   ring swing (`ground_finisher_crowd`) that also clips the dummy beside you. With only one dummy
+   near (T04 fixture) the finisher is the normal one.
+4. **Combo Plus / Negative Combo / Finishing Plus.** Set Combo Plus 1: four steps before the
+   finisher. Negative Combo: two steps. Finishing Plus 1: after a finisher that hits, one more
+   finisher. After the last finisher, mashing does nothing until it ends.
+5. **Feel.** Do Slapshot and Slide Dash trigger at the distances you expect from KH2? Too eager, too
+   rare? All ranges are guesses; your notes decide the next pass.
+
 ## Report back
 
 For each ✗ please note: what you did, what you expected from KH2FM, and what happened. A short

@@ -72,4 +72,7 @@ Status labels: **OPEN** = unknown, needs evidence; **APPROX** = deliberate appro
 | C9 | Attack facing | APPROX | The swing turns instantly to its target (else the stick) at its start and keeps that facing; KH2's exact turn rule is not extracted. No combo direction lock (reference PORT-ONLY). |
 | C10 | Body push | DIFFERENT | KH2 pushes overlapping bodies apart by weight; here bodies simply block each other (a lunge stops at the target). |
 | C11 | Impact presentation | PROVISIONAL | Blade trails, hurt-surface sparks, white flash, mesh recoil, camera impulse and synthesized audio are original tuning for the capsule prototype. |
+| C12 | Contextual rows | PROVISIONAL | Slapshot, Slide Dash and crowd finisher rows are constructed (D-024): ranges, angles and table order are not KH2 data. Only these three contextual moves exist; Vicinity Break, Explosion, Guard Break etc. are later work. |
+| C13 | Slide Dash | APPROX | Fixed 4.0 m dash along the facing committed at the start. KH2's own displacement profile is not measured. |
+| C14 | Air abilities in the loadout | SCOPE | Air Combo Plus and air rows wait for Milestone 4. |
 
