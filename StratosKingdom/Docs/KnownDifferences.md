@@ -8,7 +8,7 @@ Status labels: **OPEN** = unknown, needs evidence; **APPROX** = deliberate appro
 | # | Topic | Status | Detail |
 |---|---|---|---|
 | M1 | Walk/run tilt threshold | OPEN | 0.5 tilt (reference hypothesis). Walk is a fixed 2 u/frame below it, not analog. |
-| M2 | Move dead zone | APPROX | 0.1 tilt (reference host value) plus a 0.15 hardware dead zone in `PlayerInputSource` for pad drift. KH2's own dead zone is unknown. |
+| M2 | Move dead zone | APPROX | Pad: per-axis dead zone first (see I1), then the 0.1 "moving" threshold (reference host value). |
 | M3 | Turn rate | OPEN | 15°/tick as reported in the spec; actual prty value not independently confirmed. |
 | M4 | Takeoff release | OPEN | Default follows the reference author's exe reading (a release during the 4 takeoff frames does not shorten the jump; a 1-frame tap gives 185 u). Port behavior available as a toggle. |
 | M5 | 30 Hz cadence phase | OPEN | Even ticks from spawn/reset. Can make the first landing tick carry one held air tick of motion (≤ 8 u). |
@@ -17,6 +17,13 @@ Status labels: **OPEN** = unknown, needs evidence; **APPROX** = deliberate appro
 | M8 | Landing button acceptance | OPEN | Buttons other than jump accepted from landing tick 8 (reference hypothesis). |
 | M9 | Ledge grab, High Jump, Aerial Dodge, Glide, Quick Run, Dodge Roll | SCOPE | Later milestones. Airborne jump is refused with MISSING_TAG. |
 | M10 | Air target speed | OPEN | Air steering targets the walk/run speed of the current tilt (reference hypothesis). |
+
+## Input
+
+| # | Topic | Status | Detail |
+|---|---|---|---|
+| I1 | Move-stick dead zone | OPEN | Per-axis dead zone 0.2 with rescale (PROVISIONAL). The engine's documented pad step uses 60/127.5 ≈ 0.47 per axis (KH1 PC exe); KH2's value is unknown. The reference's KH1 logs also suggest KH2 walks from about 0.28 and runs from about 0.6 tilt; our walk/run thresholds (0.1/0.5 after the dead zone) are unverified. |
+| I2 | Camera-relative input | APPROX | The stick is turned by the smoothed view direction of the previous tick (as the reference host does); KH2's exact source angle is not documented. |
 
 ## Camera
 
@@ -28,6 +35,7 @@ Status labels: **OPEN** = unknown, needs evidence; **APPROX** = deliberate appro
 | C4 | Camera collision | APPROX | Single ray from chest to eye against layer 8, like the reference; no camera volumes. |
 | C5 | Screen test frame | APPROX | Uses the game's 4:3 512×416 frame internally even on 16:9 displays (as the reference). |
 | C6 | Mouse camera | SCOPE | Not implemented; keyboard arrows emulate the right stick. |
+| C8 | Running camera trail | REF-EXE | While running, the eye trails the goal by the KH2 spring: horizontal eye distance grows from 4.20 m to about 4.62 m and returns on stopping. Intended, not a distance change. |
 | C7 | Soft-target camera influence | OPEN | Only the hard lock moves the camera (as the reference); unknown whether KH2's auto-target affects it. |
 
 ## Targeting

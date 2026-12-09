@@ -62,7 +62,7 @@ code. The owner reads and maintains this code by hand: optimize for clarity.
 project.godot  StratosKingdom.csproj  StratosKingdom.sln
 Scenes/   Lab/CombatLab.tscn (main)  Characters/Player.tscn  Enemies/TrainingDummy.tscn
 Scripts/  Core/       CombatWorld (tick phases), PlayerContext, ActorId, TraceLog, Kh2Units, AngleMath, CollisionLayers
-          Input/      PlayerInputSource (device routing), ScriptedCommandSource, InputFrame  [namespace InputSystem]
+          Input/      PlayerInputSource (device routing), StickConditioner, ScriptedCommandSource, InputFrame  [namespace InputSystem]
           Characters/ CombatActor (scene root), MovementController, LocomotionModel, JumpArc, MovementParameters, PlayerActionRouter
           Abilities/  AbilitySystemComponent, AbilityDefinition/Snapshot/Execution, TagContainer, AttributeSet, Behaviors/
           Targeting/  TargetingController, TargetSelector (pure), TargetableComponent, TargetingSettings

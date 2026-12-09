@@ -44,7 +44,7 @@ Controller first (the first connected pad is player 1). Buttons follow the Engli
 
 | Action | Xbox | PlayStation | Keyboard |
 |---|---|---|---|
-| Move (tilt < 50% walks, ≥ 50% runs) | Left stick | Left stick | WASD (hold Shift to walk) |
+| Move (light tilt walks, firm tilt runs) | Left stick | Left stick | WASD (hold Shift to walk) |
 | Turn camera / zoom (up = in) | Right stick | Right stick | Arrow keys |
 | Jump (hold for full height) | B | Circle | Space |
 | Lock-on toggle | RB | R1 | Tab |

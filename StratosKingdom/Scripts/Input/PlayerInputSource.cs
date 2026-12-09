@@ -77,12 +77,23 @@ public partial class PlayerInputSource : Node, ICommandSource
     public bool UsesKeyboardAndMouse { get; set; } = true;
 
     /// <summary>
-    /// Radial hardware dead zone applied to raw sticks before gameplay sees them. PROVISIONAL:
-    /// only meant to hide pad drift. The gameplay move threshold (reference DEAD_ZONE 0.1) and
-    /// the walk/run threshold are applied later by the movement model on the unscaled tilt.
+    /// Per-axis dead zone for the move (left) stick, removed and rescaled like the KH engine's
+    /// pad step (see <see cref="StickConditioner"/>). Makes a stick held straight forward read
+    /// exactly straight despite sideways noise or drift. PROVISIONAL 0.2; the documented KH1 PC
+    /// value is 0.47 (<see cref="StickConditioner.KhPcAxisDeadZone"/>).
+    /// </summary>
+    [Export(PropertyHint.Range, "0,0.6,0.01")]
+    public float MoveStickAxisDeadZone { get; set; } = DefaultMoveStickAxisDeadZone;
+
+    /// <summary>PROVISIONAL default for <see cref="MoveStickAxisDeadZone"/> (also used by tests).</summary>
+    public const float DefaultMoveStickAxisDeadZone = 0.2f;
+
+    /// <summary>
+    /// Radial dead zone for the camera (right) stick, only to hide pad drift. The camera applies
+    /// KH2's own half-tilt rule per axis on top (Kh2CameraModel). PROVISIONAL.
     /// </summary>
     [Export(PropertyHint.Range, "0,0.5,0.01")]
-    public float StickHardwareDeadZone { get; set; } = 0.15f;
+    public float LookStickHardwareDeadZone { get; set; } = 0.15f;
 
     /// <summary>Tilt produced by WASD while the walk modifier (Shift) is held. Below the run threshold.</summary>
     [Export(PropertyHint.Range, "0.11,0.49,0.01")]
@@ -242,7 +253,7 @@ public partial class PlayerInputSource : Node, ICommandSource
         var raw = new Vector2(
             Input.GetJoyAxis(JoypadDevice, JoyAxis.LeftX),
             -Input.GetJoyAxis(JoypadDevice, JoyAxis.LeftY));
-        return ApplyRadialDeadZone(raw);
+        return StickConditioner.Condition(raw, MoveStickAxisDeadZone);
     }
 
     private Vector2 ReadLookStick()
@@ -264,7 +275,7 @@ public partial class PlayerInputSource : Node, ICommandSource
         var raw = new Vector2(
             Input.GetJoyAxis(JoypadDevice, JoyAxis.RightX),
             -Input.GetJoyAxis(JoypadDevice, JoyAxis.RightY));
-        return ApplyRadialDeadZone(raw);
+        return ApplyRadialDeadZone(raw, LookStickHardwareDeadZone);
     }
 
     private float Axis(TrackedAction negative, TrackedAction positive)
@@ -283,15 +294,15 @@ public partial class PlayerInputSource : Node, ICommandSource
         return value;
     }
 
-    private Vector2 ApplyRadialDeadZone(Vector2 raw)
+    private static Vector2 ApplyRadialDeadZone(Vector2 raw, float deadZone)
     {
         float magnitude = raw.Length();
-        if (magnitude < StickHardwareDeadZone)
+        if (magnitude < deadZone)
         {
             return Vector2.Zero;
         }
 
-        // No rescaling: KH2 thresholds (move 0.1, run 0.5) are defined on the real tilt.
+        // No rescaling: the camera's half-tilt threshold is defined on the real tilt.
         return magnitude > 1.0f ? raw / magnitude : raw;
     }
 

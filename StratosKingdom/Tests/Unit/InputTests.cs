@@ -15,6 +15,7 @@ public static class InputTests
         yield return new UnitTestCase("T12-c", "Events from another pad or a disabled keyboard are ignored", DeviceRouting);
         yield return new UnitTestCase("T12-d", "Key echo is not a new press; trigger axis drives the target modifier", EchoAndTrigger);
         yield return new UnitTestCase("T12-e", "Scripted source derives edges from held levels", ScriptedEdges);
+        yield return new UnitTestCase("T12-f", "Move stick: per-axis dead zone removes sideways drift, keeps diagonals", StickConditioning);
     }
 
     private static InputEventJoypadButton PadButton(int device, JoyButton button, bool pressed) =>
@@ -85,6 +86,25 @@ public static class InputTests
         source.HandleInputEvent(new InputEventJoypadMotion { Device = 0, Axis = JoyAxis.TriggerRight, AxisValue = 0.1f });
         t.False(source.CaptureFrame(3).TargetModifierHeld, "RT released");
         source.Free();
+    }
+
+    private static void StickConditioning(TestContext t)
+    {
+        const float deadZone = PlayerInputSource.DefaultMoveStickAxisDeadZone;
+        foreach (float drift in new[] { -0.15f, -0.08f, 0.0f, 0.05f, 0.12f, 0.2f })
+        {
+            Vector2 forward = StickConditioner.Condition(new Vector2(drift, 0.99f), deadZone);
+            t.Equal(0.0f, forward.X, $"sideways {drift} on a forward stick reads exactly 0");
+            t.True(forward.Y > 0.98f, $"forward still full tilt ({forward.Y:0.000})");
+        }
+
+        t.Equal(Vector2.Zero, StickConditioner.Condition(new Vector2(0.12f, -0.15f), deadZone), "resting-stick drift reads as neutral");
+        Vector2 diagonal = StickConditioner.Condition(new Vector2(0.7071f, 0.7071f), deadZone);
+        t.Near(diagonal.X, diagonal.Y, 1e-6, "45 degree diagonal stays 45 degrees");
+        t.Near(0.0, StickConditioner.Condition(new Vector2(0.2001f, 0), deadZone).X, 0.001, "continuous at the dead zone edge");
+        t.Near(1.0, StickConditioner.Condition(new Vector2(1, 0), deadZone).X, 1e-6, "full tilt still reaches 1");
+        t.True(StickConditioner.Condition(new Vector2(1, 1), deadZone).Length() <= 1.0f + 1e-6f, "clamped to length 1");
+        t.True(StickConditioner.Condition(new Vector2(0.45f, 0.9f), deadZone).X > 0.25f, "a deliberate sideways tilt still steers");
     }
 
     private static void ScriptedEdges(TestContext t)

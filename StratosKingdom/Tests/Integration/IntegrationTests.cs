@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using StratosKingdom.Abilities;
+using StratosKingdom.Camera;
 using StratosKingdom.Characters;
 using StratosKingdom.Core;
 using StratosKingdom.InputSystem;
@@ -33,6 +34,9 @@ public static class IntegrationTests
         yield return new IntegrationTestCase("T15-a", "Soft target follows facing; occluded target is soft-ineligible but lockable", SoftTargetAndOcclusion);
         yield return new IntegrationTestCase("I-03", "Camera eye is pulled in front of the arena wall", CameraWallInArena);
         yield return new IntegrationTestCase("I-04", "Move stick is camera-relative and follows manual camera turns", CameraRelativeMovement);
+        yield return new IntegrationTestCase("CAM-08", "Sustained forward run: straight path, camera yaw and distance stable", SustainedForwardRunCameraStable);
+        yield return new IntegrationTestCase("CAM-09", "Forward run with pad noise and drift (conditioned): camera stays stable", ForwardRunWithDriftCameraStable);
+        yield return new IntegrationTestCase("CAM-10", "A deliberate sideways angle still swings the camera behind", DeliberateAngleStillSwings);
         yield return new IntegrationTestCase("I-05", "Pause stops ticks; single step advances exactly one", PauseAndStep);
         yield return new IntegrationTestCase("I-06", "Slow motion keeps per-tick displacement identical", SlowMotionKeepsTicks);
         yield return new IntegrationTestCase("I-07", "Diagnostic export writes JSON with actors, inputs and trace", DiagnosticExport);
@@ -279,6 +283,102 @@ public static class IntegrationTests
         Vector3 turnedMove = lab.Player.Movement.LastActualDisplacement;
         t.True(turnedMove.X > 0.07f, $"after turning the view right, stick up moves +X: {turnedMove}");
         await h.Unload(lab);
+    }
+
+    /// <summary>Per-tick camera and body readings for the camera stability tests.</summary>
+    private readonly record struct CameraSample(int Tick, float Yaw, float ViewYaw, float Facing, float Distance, float EyeLookPlanar, float EyeHeight, Vector3 Position, bool WallHit);
+
+    /// <summary>
+    /// Runs the lab with a camera-relative (device-space) stick, no lock-on, right stick neutral,
+    /// from (-15, 0, 14) facing -Z down an unobstructed lane (the eye starts 4.2 m behind,
+    /// clear of the south wall at z = 20), and records the camera every tick.
+    /// </summary>
+    private static async Task<(List<CameraSample> Samples, bool LockStayedOff)> RunForwardLane(IntegrationHarness h, System.Func<int, Vector2> stick, int ticks)
+    {
+        LabInstance lab = h.LoadLab(tick => new ScriptedPad { Stick = stick(tick) }, worldSpaceStick: false);
+        lab.Player.Movement!.TeleportTo(new Transform3D(Basis.Identity, new Vector3(-15, 0, 14)));
+        lab.Context.CameraRig!.SnapBehindSubject();
+        var samples = new List<CameraSample>();
+        void Record(int tick)
+        {
+            Kh2CameraModel model = lab.Context.CameraRig.Model!;
+            Vector3 feet = lab.Player.GlobalPosition;
+            samples.Add(new CameraSample(
+                tick,
+                model.Yaw,
+                AngleMath.YawFromDirection(model.PlanarViewForward),
+                lab.Player.FacingYaw,
+                model.Distance,
+                AngleMath.ToPlanar(model.LookPoint - model.Eye).Length(),
+                model.Eye.Y - feet.Y,
+                feet,
+                model.LastTickWallHit));
+        }
+
+        lab.World.TickCompleted += Record;
+        await h.RunTicks(lab.World, ticks);
+        lab.World.TickCompleted -= Record;
+        bool lockStayedOff = !lab.Player.Targeting!.HardLock.IsValid;
+        await h.Unload(lab);
+        return (samples, lockStayedOff);
+    }
+
+    private static float MaxAbsDegrees(IEnumerable<float> radians, float reference) =>
+        radians.Max(value => Mathf.Abs(Mathf.RadToDeg(AngleMath.Wrap(value - reference))));
+
+    private static void CheckStraightAndStable(TestContext t, (List<CameraSample> Samples, bool LockStayedOff) run, string label)
+    {
+        List<CameraSample> s = run.Samples;
+        t.True(run.LockStayedOff, $"{label}: no hard lock during the run");
+        float yawDeviation = MaxAbsDegrees(s.Select(x => x.Yaw), 0.0f);
+        float viewDeviation = MaxAbsDegrees(s.Select(x => x.ViewYaw), 0.0f);
+        float facingDeviation = MaxAbsDegrees(s.Select(x => x.Facing), 0.0f);
+        float lateral = s.Max(x => Mathf.Abs(x.Position.X + 15.0f));
+        float distanceChange = s.Max(x => Mathf.Abs(x.Distance - 4.2f));
+        List<CameraSample> settled = s.Where(x => x.Tick >= 120).ToList();
+        float trailSpread = settled.Max(x => x.EyeLookPlanar) - settled.Min(x => x.EyeLookPlanar);
+        float heightSpread = s.Max(x => x.EyeHeight) - s.Min(x => x.EyeHeight);
+
+        t.True(yawDeviation < 0.01f, $"{label}: camera yaw stays put (max {yawDeviation:0.000} deg)");
+        t.True(viewDeviation < 0.01f, $"{label}: view direction stays put (max {viewDeviation:0.000} deg)");
+        t.True(facingDeviation < 0.01f, $"{label}: facing stays straight (max {facingDeviation:0.000} deg)");
+        t.True(lateral < 0.005f, $"{label}: path stays straight (sideways {lateral * 100:0.00} cm)");
+        t.True(distanceChange < 1e-5f, $"{label}: logical camera distance unchanged (max change {distanceChange:0.00000} m)");
+        t.True(trailSpread < 0.005f, $"{label}: no distance oscillation once settled (spread {trailSpread * 100:0.00} cm)");
+        t.True(heightSpread < 0.005f, $"{label}: eye height constant (spread {heightSpread * 100:0.00} cm)");
+        t.True(s[^1].Position.Z < -15.0f, $"{label}: actually ran the lane (z = {s[^1].Position.Z:0.0})");
+        t.True(s.All(x => !x.WallHit), $"{label}: unobstructed (no camera wall hits)");
+        t.Note($"{label}: yaw {yawDeviation:0.000} deg, sideways {lateral * 100:0.00} cm, steady eye trail {settled[^1].EyeLookPlanar:0.000} m (spring lag at run speed)");
+    }
+
+    private static async Task SustainedForwardRunCameraStable(IntegrationHarness h, TestContext t)
+    {
+        CheckStraightAndStable(t, await RunForwardLane(h, _ => new Vector2(0, 1), 380), "clean stick");
+    }
+
+    private static async Task ForwardRunWithDriftCameraStable(IntegrationHarness h, TestContext t)
+    {
+        // A worn pad held straight forward: constant sideways drift plus jitter, |x| <= 0.15,
+        // passed through the same conditioning PlayerInputSource applies to a real pad.
+        var rng = new RandomNumberGenerator { Seed = 20261209 };
+        var run = await RunForwardLane(h, _ =>
+        {
+            var raw = new Vector2(0.08f + rng.RandfRange(-0.07f, 0.07f), rng.RandfRange(0.97f, 1.0f));
+            return StickConditioner.Condition(raw, PlayerInputSource.DefaultMoveStickAxisDeadZone);
+        }, 380);
+        CheckStraightAndStable(t, run, "drifting stick");
+    }
+
+    private static async Task DeliberateAngleStillSwings(IntegrationHarness h, TestContext t)
+    {
+        // Pushing up-and-right on purpose: KH2 curves the run and swings the camera behind.
+        Vector2 conditioned = StickConditioner.Condition(new Vector2(0.5f, 0.85f), PlayerInputSource.DefaultMoveStickAxisDeadZone);
+        List<CameraSample> samples = (await RunForwardLane(h, _ => conditioned, 150)).Samples;
+        float turned = Mathf.RadToDeg(Mathf.Abs(AngleMath.Wrap(samples[^1].Yaw - samples[0].Yaw)));
+        t.True(turned > 20.0f, $"camera swung toward the facing ({turned:0.0} deg in 150 ticks)");
+        float lastStep = Mathf.RadToDeg(Mathf.Abs(AngleMath.Wrap(samples[^1].Yaw - samples[^2].Yaw)));
+        // Swing step = 2 (|x|+1)(|y|+1) tilt x 0.25 deg, so never above 2 deg/tick.
+        t.True(lastStep <= 2.0f + 1e-3f, $"swing rate within KH2's formula cap ({lastStep:0.00} deg/tick)");
     }
 
     // ---- World tools ----

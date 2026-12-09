@@ -2,6 +2,24 @@
 
 All dates are 2026. Versions are milestone builds of the Combat Lab prototype.
 
+## [0.1.1] — 2026-12-09 — Camera stability fix (Milestone 1)
+
+### Fixed
+
+- Camera turned left/right and the run curved while the left stick was held straight forward
+  (no lock-on, right stick neutral). Root cause: the move stick had only a round dead zone, so
+  sideways pad noise and drift reached the character's facing and, through KH2's swing-behind,
+  the camera. Added `StickConditioner`: per-axis dead zone with rescale, as the KH engine's pad
+  step does (amount 0.2, PROVISIONAL). Swing-behind, spring smoothing and distance behavior are
+  unchanged. See Docs/DecisionLog.md D-013.
+
+### Added
+
+- Regression tests CAM-08 (sustained forward run, clean stick), CAM-09 (same with conditioned
+  noise and drift), CAM-10 (deliberate angle still swings the camera) and T12-f (stick conditioning).
+- `PlayerInputSource.MoveStickAxisDeadZone` (Inspector) and `LookStickHardwareDeadZone` replace
+  the single `StickHardwareDeadZone`.
+
 ## [0.1.0] — 2026-12-08 — Milestone 1: movement, camera, targeting
 
 ### Added

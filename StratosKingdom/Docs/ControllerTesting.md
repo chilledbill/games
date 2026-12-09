@@ -33,12 +33,16 @@ Mark each item ✓ / ✗ and note what felt wrong. "Feels wrong" notes are usefu
 
 ## C. Camera
 
-1. Run left/right with the right stick untouched: the camera slowly swings behind him (about 1° per frame).
-2. Right stick left/right turns the view (only past half tilt). Up zooms in and lowers the camera;
+1. Hold the left stick straight forward for several seconds, right stick untouched, no lock-on:
+   he runs in a straight line and the camera stays still behind him. When he starts running the
+   camera drops back a little (about 0.4 m, KH2's smoothing) and settles; it must not keep turning
+   or pumping in and out. (Fixed in 0.1.1.)
+2. Run left/right with the right stick untouched: the camera slowly swings behind him (about 1° per frame).
+3. Right stick left/right turns the view (only past half tilt). Up zooms in and lowers the camera;
    down zooms out and raises it. There is no pitch control: this is KH2's design.
-3. **R3**: camera returns behind him (a hard cut if you are holding the left stick).
-4. Back him against a wall and turn the camera toward the wall: the camera moves in front of the wall.
-5. At high and low frame rates (**F10** cycles vsync / uncapped / 30 / 60 / 120 / 144 / 240) movement
+4. **R3**: camera returns behind him (a hard cut if you are holding the left stick).
+5. Back him against a wall and turn the camera toward the wall: the camera moves in front of the wall.
+6. At high and low frame rates (**F10** cycles vsync / uncapped / 30 / 60 / 120 / 144 / 240) movement
    distance and timing stay the same; only smoothness changes.
 
 ## D. Targeting

@@ -1,11 +1,14 @@
 # Development status
 
-Last updated: **2026-12-08** · Build: 0.1.0
+Last updated: **2026-12-09** · Build: 0.1.1
 
 ## Current milestone
 
 **Milestone 1 — movement, camera and targeting: implemented and tested. Waiting for the owner's
 approval** (controller feel test, Docs/ControllerTesting.md) before Milestone 2 starts.
+
+0.1.1 fixed the camera wobble reported in controller testing (stick held forward). Root cause and
+evidence: Docs/DecisionLog.md D-013. Please re-test section C of the controller plan.
 
 Master v2.1 phases covered: 0 (skeleton) and 1 (locomotion, camera, soft/hard lock).
 
@@ -43,16 +46,23 @@ Master v2.1 phases covered: 0 (skeleton) and 1 (locomotion, camera, soft/hard lo
 
 ## Test results
 
-Executed 2026-12-08 in this workspace (Linux x86_64, Godot 4.7.2 .NET headless, .NET SDK 8.0.134):
+Executed 2026-12-09 in this workspace (Linux x86_64, Godot 4.7.2 .NET headless, .NET SDK 8.0.134):
 
 | Command | Result |
 |---|---|
 | `dotnet build` | 0 warnings, 0 errors |
-| `Tools/run_tests.sh` (`godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn`) | **55 passed, 0 failed** (253 checks), exit code 0, ~1 s of tests |
+| `Tools/run_tests.sh` (`godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn`) | **59 passed, 0 failed** (293 checks), exit code 0, ~1.2 s of tests |
 | `Tools/run_render_rate_check.sh` (T24) | **PASS**: digest `1E84C16EB2AD04DC` identical at 30, 60, 120, 144, 240 fps |
 | `godot --path . res://Tests/LabScreenshot.tscn` (virtual display, software GL) | Scene renders; grid, shadows, reticles, overlay checked visually |
 | `Tools/*.ps1` (Windows PowerShell) | Not executed here (no Windows host); same commands as the .sh scripts |
 | Reference cross-check: `cargo test -p character-core --test sim` (jump/landing subset) on the pinned commit | 12/12 passed; used to confirm frame-level landing behavior |
+
+Camera stability (0.1.1): CAM-08 clean forward run 380 ticks — camera yaw, view and facing
+deviation 0.000°, sideways path 0.00 cm, logical distance unchanged, eye height and trail constant
+once settled (trail 4.621 m = KH2 spring lag at run speed). CAM-09 same run with sideways drift
+0.08 ± 0.07 through the stick conditioner: identical result. The same CAM-09 input through the old
+round dead zone fails (camera turned 124°, path 22 m off line), confirming the regression test
+catches the bug.
 
 Spec acceptance tests covered in Milestone 1: T01 (run/turn/cadence), T02 (jump/land/variable
 height), T03 (lock-on camera), T12 (input edges/routing; attack buffering comes with M2), T14 (wall
@@ -78,7 +88,9 @@ Measured values (tests print these):
 | Parameter | Value | Label | Where |
 |---|---|---|---|
 | Run tilt threshold | 0.5 | PROVISIONAL | SoraBaseMovement.tres |
-| Move dead zone | 0.1 (+0.15 pad hardware dead zone) | PROVISIONAL | SoraBaseMovement.tres, PlayerInputSource |
+| Move-stick per-axis dead zone | 0.2 (rescaled) | PROVISIONAL (engine value 0.47 documented for KH1 PC) | PlayerInputSource |
+| Move "moving" threshold | 0.1 after the dead zone | PROVISIONAL | SoraBaseMovement.tres |
+| Camera-stick drift dead zone | 0.15 round | PROVISIONAL | PlayerInputSource |
 | Turn rate | 15°/tick | REF-DATA (reported) | SoraBaseMovement.tres |
 | Count release during takeoff | false | OPEN (exe reading vs port) | SoraBaseMovement.tres |
 | Floor max angle | 38.5° | PROVISIONAL | SoraBaseMovement.tres |
