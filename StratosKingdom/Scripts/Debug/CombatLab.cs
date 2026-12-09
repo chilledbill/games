@@ -1,0 +1,363 @@
+using System.Collections.Generic;
+using Godot;
+using StratosKingdom.Abilities;
+using StratosKingdom.Camera;
+using StratosKingdom.Characters;
+using StratosKingdom.Core;
+using StratosKingdom.InputSystem;
+using StratosKingdom.Targeting;
+
+namespace StratosKingdom.Debug;
+
+/// <summary>
+/// The Combat Lab scene controller: explicit scene wiring (registers actors and the player
+/// context with the <see cref="CombatWorld"/>) plus the Milestone 1 lab tools.
+///
+/// Keyboard: F1 overlay, F2 range drawing, F3 dummy layout, F4 reload tuning data from disk,
+/// F5 reset, F6 pause, F7 single tick, F8 diagnostic export, F9 slow motion, F10 frame-rate cap,
+/// F11 camera auto-swing, Delete defeat the current target.
+/// Controller (lab only): Back/View reset, Start/Menu pause, D-pad right step,
+/// D-pad up slow motion, D-pad down defeat the current target.
+/// </summary>
+public partial class CombatLab : Node3D
+{
+    private static readonly float[] SlowMotionSteps = { 1.0f, 0.5f, 0.25f, 0.1f };
+
+    /// <summary>(label, vsync, max fps). Max fps 0 = uncapped.</summary>
+    private static readonly (string Label, bool Vsync, int MaxFps)[] FrameRateModes =
+    {
+        ("vsync", true, 0),
+        ("uncapped", false, 0),
+        ("cap 30", false, 30),
+        ("cap 60", false, 60),
+        ("cap 120", false, 120),
+        ("cap 144", false, 144),
+        ("cap 240", false, 240),
+    };
+
+    private readonly List<CombatActor> _dummies = new();
+    private int _layoutIndex;
+    private int _slowMotionIndex;
+    private int _frameRateIndex;
+    private string _lastExportPath = string.Empty;
+
+    [Export]
+    public CombatWorld? World { get; set; }
+
+    [Export]
+    public PlayerContext? PlayerOne { get; set; }
+
+    [Export]
+    public Node3D? DummiesRoot { get; set; }
+
+    [Export]
+    public DebugOverlay? Overlay { get; set; }
+
+    [Export]
+    public RangeVisualizer? Ranges { get; set; }
+
+    public IReadOnlyList<CombatActor> Dummies => _dummies;
+
+    public static IReadOnlyList<DummyLayout> Layouts { get; } = new[]
+    {
+        new DummyLayout("default trio", new[] { new Vector3(0, 0, -3), new Vector3(2.5f, 0, -5), new Vector3(-3, 0, -6) }),
+        new DummyLayout("distance ladder 1.2 / 2.5 / 6 m", new[] { new Vector3(0, 0, -1.2f), new Vector3(1.0f, 0, -2.3f), new Vector3(-1.5f, 0, -5.8f) }),
+        new DummyLayout("surround 2 m", new[] { new Vector3(0, 0, -2), new Vector3(1.732f, 0, 1), new Vector3(-1.732f, 0, 1) }),
+        new DummyLayout("far spread (lock range 12 m)", new[] { new Vector3(0, 0, -8), new Vector3(11, 0, -2), new Vector3(-6, 0, 9) }),
+        new DummyLayout("occluded behind wall", new[] { new Vector3(0, 0, 9.5f), new Vector3(2.5f, 0, -2), new Vector3(-2.5f, 0, -2) }),
+    };
+
+    public override void _Ready()
+    {
+        if (World == null || PlayerOne?.Pawn == null)
+        {
+            GD.PushError("[CombatLab] World or PlayerOne/Pawn is not assigned in the scene.");
+            return;
+        }
+
+        // Explicit registration: the player pawn first (stable ID A1), then dummies in scene order.
+        World.RegisterActor(PlayerOne.Pawn);
+        if (DummiesRoot != null)
+        {
+            foreach (Node child in DummiesRoot.GetChildren())
+            {
+                if (child is CombatActor dummy)
+                {
+                    // Place each dummy at its slot of the default layout before registration, so
+                    // its spawn transform (used by reset) is the layout position.
+                    DummyLayout layout = Layouts[0];
+                    if (_dummies.Count < layout.Positions.Length)
+                    {
+                        dummy.GlobalTransform = LayoutTransform(layout.Positions[_dummies.Count]);
+                    }
+
+                    _dummies.Add(dummy);
+                    World.RegisterActor(dummy);
+                }
+            }
+        }
+
+        World.RegisterPlayer(PlayerOne);
+        if (Overlay != null)
+        {
+            Overlay.World = World;
+            Overlay.Player = PlayerOne;
+        }
+
+        if (Ranges != null)
+        {
+            Ranges.World = World;
+            Ranges.Player = PlayerOne;
+            Ranges.Visible = false;
+        }
+
+        if (PlayerOne.DeviceInput != null)
+        {
+            GD.Print($"[CombatLab] Player 1 input: {PlayerOne.DeviceInput.Describe()}; joypads connected: {Godot.Input.GetConnectedJoypads().Count}");
+        }
+
+        UpdateLabStatus();
+    }
+
+    /// <summary>Moves the dummies to a layout and resets the arena on the next physics frame.</summary>
+    public void ApplyLayout(int index)
+    {
+        if (World == null)
+        {
+            return;
+        }
+
+        _layoutIndex = ((index % Layouts.Count) + Layouts.Count) % Layouts.Count;
+        DummyLayout layout = Layouts[_layoutIndex];
+        for (int dummyIndex = 0; dummyIndex < _dummies.Count && dummyIndex < layout.Positions.Length; dummyIndex++)
+        {
+            _dummies[dummyIndex].SpawnTransform = LayoutTransform(layout.Positions[dummyIndex]);
+        }
+
+        World.Trace.Add(World.WorldTick, ActorId.None, TraceCategory.Lab, $"layout: {layout.Name}");
+        World.RequestReset();
+        UpdateLabStatus();
+    }
+
+    /// <summary>A dummy at a layout position, turned to face the player spawn so its front is readable.</summary>
+    private static Transform3D LayoutTransform(Vector3 position)
+    {
+        Vector2 toOrigin = AngleMath.ToPlanar(-position);
+        float yaw = toOrigin.LengthSquared() > 1e-6f ? AngleMath.YawFromDirection(toOrigin) : 0.0f;
+        return new Transform3D(new Basis(Vector3.Up, yaw), position);
+    }
+
+    public override void _UnhandledInput(InputEvent inputEvent)
+    {
+        if (World == null)
+        {
+            return;
+        }
+
+        if (inputEvent is InputEventKey { Pressed: true, Echo: false } key)
+        {
+            HandleLabKey(key.PhysicalKeycode);
+            return;
+        }
+
+        if (inputEvent.IsActionPressed(InputActionNames.LabReset))
+        {
+            World.RequestReset();
+        }
+        else if (inputEvent.IsActionPressed(InputActionNames.LabPause))
+        {
+            TogglePause();
+        }
+        else if (inputEvent.IsActionPressed(InputActionNames.LabStep))
+        {
+            StepOneTick();
+        }
+        else if (inputEvent.IsActionPressed(InputActionNames.LabSlowMotion))
+        {
+            CycleSlowMotion();
+        }
+        else if (inputEvent.IsActionPressed(InputActionNames.LabDefeatTarget))
+        {
+            DefeatCurrentTarget();
+        }
+    }
+
+    private void HandleLabKey(Key key)
+    {
+        switch (key)
+        {
+            case Key.F1:
+                Overlay?.CycleMode();
+                break;
+            case Key.F2:
+                if (Ranges != null)
+                {
+                    Ranges.Visible = !Ranges.Visible;
+                }
+
+                break;
+            case Key.F3:
+                ApplyLayout(_layoutIndex + 1);
+                break;
+            case Key.F4:
+                ReloadTuningData();
+                break;
+            case Key.F5:
+                World!.RequestReset();
+                break;
+            case Key.F6:
+                TogglePause();
+                break;
+            case Key.F7:
+                StepOneTick();
+                break;
+            case Key.F8:
+                _lastExportPath = DiagnosticExporter.Export(World!, Layouts[_layoutIndex].Name);
+                UpdateLabStatus();
+                break;
+            case Key.F9:
+                CycleSlowMotion();
+                break;
+            case Key.F10:
+                CycleFrameRateMode();
+                break;
+            case Key.F11:
+                if (PlayerOne?.CameraRig != null)
+                {
+                    PlayerOne.CameraRig.AutoSwingBehind = !PlayerOne.CameraRig.AutoSwingBehind;
+                }
+
+                break;
+            case Key.Delete:
+                DefeatCurrentTarget();
+                break;
+        }
+    }
+
+    private void TogglePause()
+    {
+        World!.SetPaused(!World.IsPaused);
+        UpdateLabStatus();
+    }
+
+    private void StepOneTick()
+    {
+        if (!World!.IsPaused)
+        {
+            World.SetPaused(true);
+        }
+
+        World.RequestSingleStep();
+        UpdateLabStatus();
+    }
+
+    private void CycleSlowMotion()
+    {
+        _slowMotionIndex = (_slowMotionIndex + 1) % SlowMotionSteps.Length;
+        World!.SetSlowMotion(SlowMotionSteps[_slowMotionIndex]);
+        UpdateLabStatus();
+    }
+
+    private void CycleFrameRateMode()
+    {
+        _frameRateIndex = (_frameRateIndex + 1) % FrameRateModes.Length;
+        (string _, bool vsync, int maxFps) = FrameRateModes[_frameRateIndex];
+        DisplayServer.WindowSetVsyncMode(vsync ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
+        Engine.MaxFps = maxFps;
+        UpdateLabStatus();
+    }
+
+    /// <summary>Lab stand-in for a kill: tests target invalidation. Reset restores it.</summary>
+    private void DefeatCurrentTarget()
+    {
+        TargetingController? targeting = PlayerOne?.Pawn?.Targeting;
+        if (World == null || targeting == null || !targeting.PrimaryTarget.IsValid)
+        {
+            return;
+        }
+
+        CombatActor? target = World.FindActor(targeting.PrimaryTarget);
+        if (target?.Targetable == null)
+        {
+            return;
+        }
+
+        target.Targetable.SetDefeated(true);
+        if (target.Presenter?.VisualRoot != null)
+        {
+            target.Presenter.VisualRoot.Visible = false;
+        }
+
+        World.Trace.Add(World.WorldTick, target.Id, TraceCategory.Lab, $"{target.DisplayName} defeated (lab); reset to restore");
+    }
+
+    /// <summary>
+    /// F4: re-reads the tuning resources from disk (edit and save them in the Godot editor while
+    /// the game runs). New values apply to future ticks and future activations only.
+    /// </summary>
+    private void ReloadTuningData()
+    {
+        CombatActor? pawn = PlayerOne?.Pawn;
+        if (pawn == null || World == null)
+        {
+            return;
+        }
+
+        var reloaded = new List<string>();
+        if (pawn.Movement?.Parameters is { ResourcePath: { Length: > 0 } movementPath }
+            && Reload<MovementParameters>(movementPath) is { } movement)
+        {
+            pawn.Movement.ReloadParameters(movement);
+            reloaded.Add("movement");
+        }
+
+        if (pawn.Targeting?.Settings is { ResourcePath: { Length: > 0 } targetingPath }
+            && Reload<TargetingSettings>(targetingPath) is { } targeting)
+        {
+            pawn.Targeting.ReloadSettings(targeting);
+            reloaded.Add("targeting");
+        }
+
+        if (PlayerOne?.CameraRig is { Parameters.ResourcePath: { Length: > 0 } cameraPath } rig
+            && Reload<CameraParameters>(cameraPath) is { } camera)
+        {
+            rig.Parameters = camera;
+            rig.Model?.ReplaceParameters(camera);
+            reloaded.Add("camera");
+        }
+
+        if (pawn.Abilities != null)
+        {
+            foreach (StringName id in new List<StringName>(pawn.Abilities.GrantedAbilityIds))
+            {
+                AbilityDefinition? current = pawn.Abilities.GetGrantedDefinition(id);
+                if (current is { ResourcePath: { Length: > 0 } abilityPath } && Reload<AbilityDefinition>(abilityPath) is { } ability)
+                {
+                    pawn.Abilities.ReplaceGrantedDefinition(ability);
+                    reloaded.Add(id.ToString());
+                }
+            }
+        }
+
+        World.Trace.Add(World.WorldTick, pawn.Id, TraceCategory.Lab, $"reloaded tuning: {string.Join(", ", reloaded)}");
+    }
+
+    private static T? Reload<T>(string path) where T : Resource
+    {
+        return ResourceLoader.Load<T>(path, null, ResourceLoader.CacheMode.Replace);
+    }
+
+    private void UpdateLabStatus()
+    {
+        if (Overlay == null || World == null)
+        {
+            return;
+        }
+
+        string export = string.IsNullOrEmpty(_lastExportPath) ? string.Empty : $" | last export {_lastExportPath}";
+        Overlay.LabStatus = $"layout: {Layouts[_layoutIndex].Name} | frame mode: {FrameRateModes[_frameRateIndex].Label}{export}";
+    }
+}
+
+/// <summary>Named positions for the three lab dummies.</summary>
+public sealed record DummyLayout(string Name, Vector3[] Positions);

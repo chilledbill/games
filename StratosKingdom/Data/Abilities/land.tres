@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Abilities/AbilityDefinition.cs" id="1_definition"]
+[ext_resource type="Script" path="res://Scripts/Abilities/ActionWindowDefinition.cs" id="2_window"]
+
+[sub_resource type="Resource" id="Resource_jump_cancel"]
+script = ExtResource("2_window")
+Kind = 11
+StartTick = 0
+EndTickExclusive = -1
+Evidence = 2
+EvidenceNotes = "REF-OBS: a jump ends the landing hold at any frame (reference author's user report)."
+
+[sub_resource type="Resource" id="Resource_any_cancel"]
+script = ExtResource("2_window")
+Kind = 10
+StartTick = 8
+EndTickExclusive = -1
+Evidence = 3
+EvidenceNotes = "PROVISIONAL: buttons are accepted again from the landing motion's 'allow reaction command' window (frame 8 for Sora). The reference labels this a hypothesis."
+
+[sub_resource type="Resource" id="Resource_stick_exit"]
+script = ExtResource("2_window")
+Kind = 12
+StartTick = 14
+EndTickExclusive = -1
+Evidence = 2
+EvidenceNotes = "REF-OBS: with the stick held Sora stands in the landing for 14 frames, then runs (60 fps KH2 footage measured by the reference author). Replaces the exe reading of 'at once'."
+
+[resource]
+script = ExtResource("1_definition")
+Id = &"land"
+DisplayName = "Landing"
+Category = 1
+Behavior = 2
+DurationTicks = 26
+Windows = Array[ExtResource("2_window")]([SubResource("Resource_jump_cancel"), SubResource("Resource_any_cancel"), SubResource("Resource_stick_exit")])
+RequiredTags = Array[StringName]([])
+BlockedTags = Array[StringName]([&"State.Dead"])
+GrantedTags = Array[StringName]([])
+Evidence = 1
+EvidenceNotes = "REF-EXE: touchdown discards air momentum; horizontal velocity is held at zero during the hold and the landing motion is 26 frames long. Started as a forced transition by the ASC when the MovementController reports touchdown."

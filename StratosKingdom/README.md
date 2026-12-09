@@ -1,0 +1,134 @@
+# StratosKingdom
+
+A third-person 3D action-combat prototype that recreates the **gameplay behavior** of
+*Kingdom Hearts II Final Mix*, base-form Sora, in Godot 4 .NET with C#. The goal is mechanical
+fidelity, not visual fidelity: a capsule and a floating sword stand in for Sora and the
+Keyblade, and no original game files are needed or included.
+
+**Current state: Milestone 1 (movement, camera, targeting), finished and waiting for your
+approval.** Ground combat (Milestone 2) is not implemented yet. See
+[DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+
+## Pinned toolchain
+
+| Item | Version |
+|---|---|
+| Godot | **4.7.2-stable, .NET edition** (`Godot_v4.7.2-stable_mono_*`) |
+| .NET SDK | **8.0.x** (built and tested with 8.0.134; target framework `net8.0`) |
+| Renderer | Compatibility (OpenGL 3.3 / GLES3) |
+| Physics | Jolt Physics (Godot built-in), 60 ticks per second, physics interpolation on |
+| NuGet packages | None beyond the Godot SDK packages; no test framework packages |
+| Reference | PM2CRAZY/KH2-Combat-in-KH1 @ `4adb946b642f6b9bd84f83d12ec16944e0638b8b` (see [Docs/reference_sources.md](Docs/reference_sources.md)) |
+
+## Setup
+
+1. Install the **.NET 8 SDK** (https://dotnet.microsoft.com/download/dotnet/8.0).
+2. Download **Godot 4.7.2 .NET** for your OS from the release page
+   https://github.com/godotengine/godot/releases/tag/4.7.2-stable (files named `..._mono_...`,
+   e.g. `Godot_v4.7.2-stable_mono_win64.zip`; the standard build cannot run C#).
+3. Open Godot, *Import* this folder (select `project.godot`), and open it.
+4. Press **Build** (hammer icon, top right) once, then **Run Project** (F5). The project starts
+   in the Combat Lab.
+
+Command-line alternative: `dotnet build` in this folder, then `godot --path .`.
+
+## Controls
+
+Controller first (the first connected pad is player 1). Buttons follow the English KH2FM layout.
+
+| Action | Xbox | PlayStation | Keyboard |
+|---|---|---|---|
+| Move (tilt < 50% walks, ≥ 50% runs) | Left stick | Left stick | WASD (hold Shift to walk) |
+| Turn camera / zoom (up = in) | Right stick | Right stick | Arrow keys |
+| Jump (hold for full height) | B | Circle | Space |
+| Lock-on toggle | RB | R1 | Tab |
+| Switch locked target | RT + right stick left/right | R2 + right stick | Z / C |
+| Camera reset (behind) | R3 | R3 | F |
+| Attack *(Milestone 2: refused with an explanation for now)* | A | Cross | J or left mouse |
+| Action / Square *(later milestone)* | X | Square | K |
+| Reaction Command *(later milestone)* | Y | Triangle | L |
+
+Combat Lab tools:
+
+| Tool | Keyboard | Controller |
+|---|---|---|
+| Overlay: compact → full → hidden | F1 | — |
+| Targeting range drawing | F2 | — |
+| Next dummy layout | F3 | — |
+| Reload tuning data from disk | F4 | — |
+| Reset arena | F5 | View / Back (Share) |
+| Pause / resume | F6 | Menu / Start (Options) |
+| Advance one tick (pauses first) | F7 | D-pad right |
+| Diagnostic export (JSON) | F8 | — |
+| Slow motion 1 → ½ → ¼ → 1/10 | F9 | D-pad up |
+| Frame-rate mode (vsync, uncapped, 30–240 cap) | F10 | — |
+| Camera auto swing-behind on/off | F11 | — |
+| "Defeat" the current target (tests invalidation) | Delete | D-pad down |
+
+A step-by-step controller test plan is in [Docs/ControllerTesting.md](Docs/ControllerTesting.md).
+
+## Tests
+
+All tests run inside Godot headless; there is no external test framework.
+
+```bash
+# Linux / macOS (GODOT defaults to "godot" on PATH)
+GODOT=/path/to/Godot_v4.7.2-stable_mono_linux.x86_64 Tools/run_tests.sh
+GODOT=... Tools/run_tests.sh --filter=T02      # only matching tests
+GODOT=... Tools/run_render_rate_check.sh       # T24: same trace at 30/60/120/144/240 fps
+```
+
+```powershell
+# Windows
+.\Tools\run_tests.ps1 -Godot "C:\Godot\Godot_v4.7.2-stable_mono_win64.exe"
+.\Tools\run_render_rate_check.ps1 -Godot "C:\Godot\Godot_v4.7.2-stable_mono_win64.exe"
+```
+
+Direct command: `godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn`
+(exit code 0 = all passed). Latest results are recorded in DEVELOPMENT_STATUS.md.
+
+## How it is built
+
+- **One simulation.** `CombatWorld` runs a fixed 60 Hz tick in a fixed phase order (begin → intent →
+  arbitration → timelines → movement → contacts → resolve → end). Rendering runs at any rate and is
+  interpolated. Slow motion, pause and single-step never change tick counts.
+- **One action authority.** Each actor's `AbilitySystemComponent` (GAS-Lite) alone starts, cancels and
+  ends actions. Jump takeoff and landing are abilities with authored timelines in `Data/Abilities`.
+- **One motion writer.** `MovementController` alone moves the `CharacterBody3D`. Abilities submit
+  scoped per-tick motion requests. The KH2 math lives in `LocomotionModel` and `JumpArc`.
+- **Camera and targeting are separate.** `TargetingController` (soft target vs. hard lock) and
+  `CameraRig` (KH2 field/lock-on camera) never move the character or start actions.
+- **Data with evidence labels.** Every reference number is stored in its original KH2 units with a
+  label (REF-DATA, REF-EXE, REF-OBS, PROVISIONAL, OPEN, PORT-ONLY).
+
+Details: [AGENTS.md](AGENTS.md) (rules and layout) and [Docs/DecisionLog.md](Docs/DecisionLog.md).
+
+## Tuning
+
+Edit the `.tres` files in `Data/` in the Godot inspector:
+
+- `Data/Movement/SoraBaseMovement.tres`: speeds, turn rate, jump, gravity, air steering.
+- `Data/Camera/Kh2FieldCamera.tres`: distances, height curve, stick speeds, lock-on framing.
+- `Data/Targeting/DefaultTargeting.tres`: soft range, facing cone, lock and release ranges.
+- `Data/Abilities/jump.tres`, `land.tres`: timelines and windows.
+
+While the game runs from the editor, save the resource and press **F4** in the game: new values
+apply from the next tick (movement, camera, targeting) or the next activation (abilities).
+C# changes need a rebuild.
+
+## Documents
+
+| Document | Purpose |
+|---|---|
+| [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) | Milestone, features, bugs, test results, provisional values, next task |
+| [CHANGELOG.md](CHANGELOG.md) | Dated revisions |
+| [AGENTS.md](AGENTS.md) | Rules for future (AI or human) coding sessions |
+| [Docs/Specs/](Docs/Specs) | The three governing specifications and the development brief |
+| [Docs/reference_sources.md](Docs/reference_sources.md) | Pinned reference commit, what was used, port-only notes |
+| [Docs/KnownDifferences.md](Docs/KnownDifferences.md) | Known or suspected differences from KH2FM |
+| [Docs/DecisionLog.md](Docs/DecisionLog.md) | Spec conflicts found and how they were resolved |
+| [Docs/MeasurementLog.md](Docs/MeasurementLog.md) | Template for footage-based calibration |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Licenses of adapted code |
+
+*Kingdom Hearts is a trademark of Disney and Square Enix. This is an unofficial fan prototype
+with no affiliation and no game assets.*

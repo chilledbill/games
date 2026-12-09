@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MovementParameters" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Characters/MovementParameters.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+WalkSpeedUnitsPerTick = 2.0
+RunSpeedUnitsPerTick = 8.0
+RunTiltThreshold = 0.5
+MoveTiltDeadZone = 0.1
+TurnRateDegreesPerTick = 15.0
+VelocityUpdateIntervalTicks = 2
+JumpHeightUnits = 185.0
+GravityUnitsPerTickSquared = 0.40816327
+FallMaxUnitsPerTick = 16.0
+JumpReleaseMinRiseTicks = 6.0
+JumpReleaseApexMarginTicks = 5.0
+JumpReleaseHopTicks = 5.0
+CountJumpReleaseDuringTakeoff = false
+AirSteerKeep = 0.9
+AirNoInputDrag = 0.95
+FloorSnapUnits = 24.0
+FloorMaxAngleDegrees = 38.5

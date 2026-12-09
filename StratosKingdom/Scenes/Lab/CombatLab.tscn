@@ -1,0 +1,258 @@
+[gd_scene load_steps=35 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Debug/CombatLab.cs" id="1_lab"]
+[ext_resource type="Script" path="res://Scripts/Core/CombatWorld.cs" id="2_world"]
+[ext_resource type="Script" path="res://Scripts/Core/PlayerContext.cs" id="3_context"]
+[ext_resource type="Script" path="res://Scripts/Input/PlayerInputSource.cs" id="4_input"]
+[ext_resource type="Script" path="res://Scripts/Camera/CameraRig.cs" id="5_camera_rig"]
+[ext_resource type="Script" path="res://Scripts/Debug/DebugOverlay.cs" id="6_overlay"]
+[ext_resource type="Script" path="res://Scripts/Debug/RangeVisualizer.cs" id="7_ranges"]
+[ext_resource type="Shader" path="res://Assets/Shaders/grid_floor.gdshader" id="8_grid"]
+[ext_resource type="PackedScene" path="res://Scenes/Characters/Player.tscn" id="9_player"]
+[ext_resource type="PackedScene" path="res://Scenes/Enemies/TrainingDummy.tscn" id="10_dummy"]
+[ext_resource type="Resource" path="res://Data/Camera/Kh2FieldCamera.tres" id="11_camera_params"]
+
+[sub_resource type="ProceduralSkyMaterial" id="Sky_material"]
+sky_top_color = Color(0.2, 0.27, 0.42, 1)
+sky_horizon_color = Color(0.5, 0.55, 0.62, 1)
+ground_bottom_color = Color(0.1, 0.1, 0.12, 1)
+ground_horizon_color = Color(0.5, 0.55, 0.62, 1)
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = SubResource("Sky_material")
+
+[sub_resource type="Environment" id="Environment_lab"]
+background_mode = 2
+sky = SubResource("Sky_main")
+ambient_light_source = 3
+ambient_light_color = Color(0.75, 0.78, 0.85, 1)
+ambient_light_energy = 0.7
+tonemap_mode = 2
+
+[sub_resource type="ShaderMaterial" id="Material_grid"]
+render_priority = 0
+shader = ExtResource("8_grid")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
+material = SubResource("Material_grid")
+size = Vector2(40, 40)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(40, 1, 40)
+
+[sub_resource type="StandardMaterial3D" id="Material_wall"]
+albedo_color = Color(0.45, 0.47, 0.52, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Material_inner"]
+albedo_color = Color(0.55, 0.5, 0.42, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Material_platform"]
+albedo_color = Color(0.35, 0.55, 0.42, 1)
+roughness = 0.85
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_WallNorth"]
+size = Vector3(41, 3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_WallNorth"]
+material = SubResource("Material_wall")
+size = Vector3(41, 3, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_WallSouth"]
+size = Vector3(41, 3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_WallSouth"]
+material = SubResource("Material_wall")
+size = Vector3(41, 3, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_WallEast"]
+size = Vector3(1, 3, 41)
+
+[sub_resource type="BoxMesh" id="BoxMesh_WallEast"]
+material = SubResource("Material_wall")
+size = Vector3(1, 3, 41)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_WallWest"]
+size = Vector3(1, 3, 41)
+
+[sub_resource type="BoxMesh" id="BoxMesh_WallWest"]
+material = SubResource("Material_wall")
+size = Vector3(1, 3, 41)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_InnerWall"]
+size = Vector3(6, 3, 0.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_InnerWall"]
+material = SubResource("Material_inner")
+size = Vector3(6, 3, 0.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_Platform"]
+size = Vector3(4, 1, 4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Platform"]
+material = SubResource("Material_platform")
+size = Vector3(4, 1, 4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_Pillar"]
+size = Vector3(1, 4, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Pillar"]
+material = SubResource("Material_inner")
+size = Vector3(1, 4, 1)
+
+[node name="CombatLab" type="Node3D" node_paths=PackedStringArray("World", "PlayerOne", "DummiesRoot", "Overlay", "Ranges")]
+script = ExtResource("1_lab")
+World = NodePath("CombatWorld")
+PlayerOne = NodePath("PlayerContext")
+DummiesRoot = NodePath("Dummies")
+Overlay = NodePath("DebugUI/DebugOverlay")
+Ranges = NodePath("RangeVisualizer")
+
+[node name="CombatWorld" type="Node" parent="."]
+script = ExtResource("2_world")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_lab")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 10, 0)
+light_energy = 1.1
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 40.0
+
+[node name="Arena" type="Node3D" parent="."]
+
+[node name="Floor" type="StaticBody3D" parent="Arena"]
+collision_layer = 129
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Arena/Floor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("BoxShape3D_floor")
+
+[node name="Mesh" type="MeshInstance3D" parent="Arena/Floor"]
+mesh = SubResource("PlaneMesh_floor")
+
+[node name="WallNorth" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -20.5)
+collision_layer = 129
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Arena/WallNorth"]
+shape = SubResource("BoxShape3D_WallNorth")
+
+[node name="Mesh" type="MeshInstance3D" parent="Arena/WallNorth"]
+mesh = SubResource("BoxMesh_WallNorth")
+
+[node name="WallSouth" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 20.5)
+collision_layer = 129
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Arena/WallSouth"]
+shape = SubResource("BoxShape3D_WallSouth")
+
+[node name="Mesh" type="MeshInstance3D" parent="Arena/WallSouth"]
+mesh = SubResource("BoxMesh_WallSouth")
+
+[node name="WallEast" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 1.5, 0)
+collision_layer = 129
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Arena/WallEast"]
+shape = SubResource("BoxShape3D_WallEast")
+
+[node name="Mesh" type="MeshInstance3D" parent="Arena/WallEast"]
+mesh = SubResource("BoxMesh_WallEast")
+
+[node name="WallWest" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.5, 1.5, 0)
+collision_layer = 129
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Arena/WallWest"]
+shape = SubResource("BoxShape3D_WallWest")
+
+[node name="Mesh" type="MeshInstance3D" parent="Arena/WallWest"]
+mesh = SubResource("BoxMesh_WallWest")
+
+[node name="InnerWall" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 8)
+collision_layer = 129
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Arena/InnerWall"]
+shape = SubResource("BoxShape3D_InnerWall")
+
+[node name="Mesh" type="MeshInstance3D" parent="Arena/InnerWall"]
+mesh = SubResource("BoxMesh_InnerWall")
+
+[node name="Platform" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0.5, -6)
+collision_layer = 129
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Arena/Platform"]
+shape = SubResource("BoxShape3D_Platform")
+
+[node name="Mesh" type="MeshInstance3D" parent="Arena/Platform"]
+mesh = SubResource("BoxMesh_Platform")
+
+[node name="Pillar" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 2, -3)
+collision_layer = 129
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Arena/Pillar"]
+shape = SubResource("BoxShape3D_Pillar")
+
+[node name="Mesh" type="MeshInstance3D" parent="Arena/Pillar"]
+mesh = SubResource("BoxMesh_Pillar")
+
+[node name="Dummies" type="Node3D" parent="."]
+
+[node name="DummyA" parent="Dummies" instance=ExtResource("10_dummy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
+DisplayName = "Dummy A"
+
+[node name="DummyB" parent="Dummies" instance=ExtResource("10_dummy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, -5)
+DisplayName = "Dummy B"
+
+[node name="DummyC" parent="Dummies" instance=ExtResource("10_dummy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -6)
+DisplayName = "Dummy C"
+
+[node name="Player" parent="." instance=ExtResource("9_player")]
+
+[node name="PlayerContext" type="Node" parent="." node_paths=PackedStringArray("Pawn", "DeviceInput", "CameraRig")]
+script = ExtResource("3_context")
+Pawn = NodePath("../Player")
+DeviceInput = NodePath("PlayerInputSource")
+CameraRig = NodePath("../CameraRig")
+
+[node name="PlayerInputSource" type="Node" parent="PlayerContext"]
+script = ExtResource("4_input")
+
+[node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("Camera")]
+script = ExtResource("5_camera_rig")
+Camera = NodePath("Camera3D")
+Parameters = ExtResource("11_camera_params")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+transform = Transform3D(1, 0, 0, 0, 0.98, 0.2, 0, -0.2, 0.98, 0, 2.5, 4.2)
+current = true
+fov = 69.9
+
+[node name="RangeVisualizer" type="MeshInstance3D" parent="."]
+script = ExtResource("7_ranges")
+
+[node name="DebugUI" type="CanvasLayer" parent="."]
+
+[node name="DebugOverlay" type="Label" parent="DebugUI"]
+offset_left = 8.0
+offset_top = 8.0
+script = ExtResource("6_overlay")

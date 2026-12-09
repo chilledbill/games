@@ -1,0 +1,154 @@
+[gd_scene load_steps=26 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Characters/CombatActor.cs" id="1_actor"]
+[ext_resource type="Script" path="res://Scripts/Characters/MovementController.cs" id="2_movement"]
+[ext_resource type="Script" path="res://Scripts/Abilities/AbilitySystemComponent.cs" id="3_asc"]
+[ext_resource type="Script" path="res://Scripts/Targeting/TargetingController.cs" id="4_targeting"]
+[ext_resource type="Script" path="res://Scripts/Targeting/TargetableComponent.cs" id="5_targetable"]
+[ext_resource type="Script" path="res://Scripts/Presentation/ActorPresenter.cs" id="6_presenter"]
+[ext_resource type="Script" path="res://Scripts/Abilities/AbilityDefinition.cs" id="7_ability_script"]
+[ext_resource type="Resource" path="res://Data/Movement/SoraBaseMovement.tres" id="8_movement_params"]
+[ext_resource type="Resource" path="res://Data/Abilities/jump.tres" id="9_jump"]
+[ext_resource type="Resource" path="res://Data/Abilities/land.tres" id="10_land"]
+[ext_resource type="Resource" path="res://Data/Attributes/LabPlayerAttributes.tres" id="11_attributes"]
+[ext_resource type="Resource" path="res://Data/Targeting/DefaultTargeting.tres" id="12_targeting_settings"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.35
+height = 1.7
+
+[sub_resource type="StandardMaterial3D" id="Material_body"]
+albedo_color = Color(0.22, 0.42, 0.86, 1)
+roughness = 0.6
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
+material = SubResource("Material_body")
+radius = 0.35
+height = 1.7
+
+[sub_resource type="StandardMaterial3D" id="Material_facing"]
+albedo_color = Color(1, 0.85, 0.2, 1)
+emission_enabled = true
+emission = Color(0.5, 0.42, 0.1, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_facing"]
+material = SubResource("Material_facing")
+size = Vector3(0.22, 0.12, 0.16)
+
+[sub_resource type="StandardMaterial3D" id="Material_blade"]
+albedo_color = Color(0.82, 0.86, 0.95, 1)
+metallic = 0.6
+roughness = 0.25
+
+[sub_resource type="BoxMesh" id="BoxMesh_blade"]
+material = SubResource("Material_blade")
+size = Vector3(0.07, 0.85, 0.025)
+
+[sub_resource type="StandardMaterial3D" id="Material_hilt"]
+albedo_color = Color(0.85, 0.65, 0.15, 1)
+metallic = 0.5
+roughness = 0.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_guard"]
+material = SubResource("Material_hilt")
+size = Vector3(0.3, 0.05, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_grip"]
+material = SubResource("Material_hilt")
+size = Vector3(0.045, 0.22, 0.045)
+
+[sub_resource type="StandardMaterial3D" id="Material_shadow"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0, 0, 0, 0.45)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_shadow"]
+material = SubResource("Material_shadow")
+top_radius = 0.42
+bottom_radius = 0.42
+height = 0.004
+radial_segments = 24
+rings = 1
+
+[node name="Player" type="CharacterBody3D" node_paths=PackedStringArray("Movement", "Abilities", "Targeting", "Targetable", "Presenter")]
+collision_layer = 2
+collision_mask = 5
+script = ExtResource("1_actor")
+DisplayName = "Player 1"
+Team = 0
+Movement = NodePath("ActorComponents/MovementController")
+Abilities = NodePath("ActorComponents/AbilitySystemComponent")
+Targeting = NodePath("ActorComponents/TargetingController")
+Targetable = NodePath("Targetable")
+Presenter = NodePath("ActorComponents/ActorPresenter")
+ChestHeight = 1.7
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="ActorComponents" type="Node" parent="."]
+
+[node name="MovementController" type="Node" parent="ActorComponents"]
+script = ExtResource("2_movement")
+Parameters = ExtResource("8_movement_params")
+
+[node name="AbilitySystemComponent" type="Node" parent="ActorComponents"]
+script = ExtResource("3_asc")
+InitialGrants = Array[ExtResource("7_ability_script")]([ExtResource("9_jump"), ExtResource("10_land")])
+StartingAttributes = ExtResource("11_attributes")
+
+[node name="TargetingController" type="Node" parent="ActorComponents"]
+script = ExtResource("4_targeting")
+Settings = ExtResource("12_targeting_settings")
+
+[node name="ActorPresenter" type="Node" parent="ActorComponents" node_paths=PackedStringArray("VisualRoot", "WeaponPivot", "GroundShadow")]
+script = ExtResource("6_presenter")
+VisualRoot = NodePath("../../VisualRoot")
+WeaponPivot = NodePath("../../VisualRoot/WeaponPivot")
+GroundShadow = NodePath("../../VisualRoot/GroundShadow")
+
+[node name="Targetable" type="Node3D" parent="." node_paths=PackedStringArray("TargetPointMarker", "CameraPointMarker")]
+script = ExtResource("5_targetable")
+TargetPointMarker = NodePath("TargetPoint")
+CameraPointMarker = NodePath("CameraPoint")
+Radius = 0.35
+
+[node name="TargetPoint" type="Marker3D" parent="Targetable"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+
+[node name="CameraPoint" type="Marker3D" parent="Targetable"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+
+[node name="VisualRoot" type="Node3D" parent="."]
+
+[node name="PlaceholderCapsule" type="MeshInstance3D" parent="VisualRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+mesh = SubResource("CapsuleMesh_body")
+
+[node name="FacingMarker" type="MeshInstance3D" parent="VisualRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, -0.33)
+mesh = SubResource("BoxMesh_facing")
+
+[node name="WeaponPivot" type="Node3D" parent="VisualRoot"]
+transform = Transform3D(0.966, -0.259, 0, 0.259, 0.966, 0, 0, 0, 1, 0.6, 1.0, 0.18)
+
+[node name="Blade" type="MeshInstance3D" parent="VisualRoot/WeaponPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, 0)
+mesh = SubResource("BoxMesh_blade")
+
+[node name="Guard" type="MeshInstance3D" parent="VisualRoot/WeaponPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
+mesh = SubResource("BoxMesh_guard")
+
+[node name="Grip" type="MeshInstance3D" parent="VisualRoot/WeaponPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0)
+mesh = SubResource("BoxMesh_grip")
+
+[node name="GroundShadow" type="MeshInstance3D" parent="VisualRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_shadow")
+
+[node name="CameraAnchor" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)

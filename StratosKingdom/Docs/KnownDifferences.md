@@ -1,0 +1,47 @@
+# Known differences from KH2FM (base-form Sora)
+
+Status labels: **OPEN** = unknown, needs evidence; **APPROX** = deliberate approximation;
+**SCOPE** = not implemented yet by plan. Update this file instead of claiming fidelity.
+
+## Movement
+
+| # | Topic | Status | Detail |
+|---|---|---|---|
+| M1 | Walk/run tilt threshold | OPEN | 0.5 tilt (reference hypothesis). Walk is a fixed 2 u/frame below it, not analog. |
+| M2 | Move dead zone | APPROX | 0.1 tilt (reference host value) plus a 0.15 hardware dead zone in `PlayerInputSource` for pad drift. KH2's own dead zone is unknown. |
+| M3 | Turn rate | OPEN | 15°/tick as reported in the spec; actual prty value not independently confirmed. |
+| M4 | Takeoff release | OPEN | Default follows the reference author's exe reading (a release during the 4 takeoff frames does not shorten the jump; a 1-frame tap gives 185 u). Port behavior available as a toggle. |
+| M5 | 30 Hz cadence phase | OPEN | Even ticks from spawn/reset. Can make the first landing tick carry one held air tick of motion (≤ 8 u). |
+| M6 | Collision body | APPROX | Capsule r 0.35 m / h 1.7 m instead of KH2's r 0.9 m sphere + lower wall sphere. Wall standoff and step behavior differ. Stairs/slopes not modeled (flat arena). |
+| M7 | Ceilings | APPROX | Rising into a ceiling switches to a fall from rest. KH2's "<49% of intended rise" test and 16-frame air-command lock are not implemented. |
+| M8 | Landing button acceptance | OPEN | Buttons other than jump accepted from landing tick 8 (reference hypothesis). |
+| M9 | Ledge grab, High Jump, Aerial Dodge, Glide, Quick Run, Dodge Roll | SCOPE | Later milestones. Airborne jump is refused with MISSING_TAG. |
+| M10 | Air target speed | OPEN | Air steering targets the walk/run speed of the current tilt (reference hypothesis). |
+
+## Camera
+
+| # | Topic | Status | Detail |
+|---|---|---|---|
+| C1 | Field row | APPROX | Only row 0 (normal field) is used; large-room rows and per-room camera objects are not modeled. |
+| C2 | Lock-on side offset direction | OPEN | 20° added in the direction the camera already turns (reference "Inferred"). |
+| C3 | Stick scaling past half tilt | OPEN | Speed scales with tilt after the half-tilt threshold (reference "Inferred"). |
+| C4 | Camera collision | APPROX | Single ray from chest to eye against layer 8, like the reference; no camera volumes. |
+| C5 | Screen test frame | APPROX | Uses the game's 4:3 512×416 frame internally even on 16:9 displays (as the reference). |
+| C6 | Mouse camera | SCOPE | Not implemented; keyboard arrows emulate the right stick. |
+| C7 | Soft-target camera influence | OPEN | Only the hard lock moves the camera (as the reference); unknown whether KH2's auto-target affects it. |
+
+## Targeting
+
+| # | Topic | Status | Detail |
+|---|---|---|---|
+| T1 | Soft target selection | OPEN | Nearest within 3 m, 100° facing cone, line of sight: all PROVISIONAL. Reference: "nearest within reach", approximate. Stick/camera influence not modeled. |
+| T2 | Lock-on ranges | OPEN | 12 m acquire / 15 m release (reported sstm 1200/1500), labeled PROVISIONAL per spec. |
+| T3 | Lock-on and walls | OPEN | No visibility requirement for hard lock (reference behavior); toggle available. |
+| T4 | Reticles | APPROX | Small blue ring (soft) and large orange ring (lock) as simple meshes. |
+
+## Combat Lab and simulation
+
+| # | Topic | Status | Detail |
+|---|---|---|---|
+| L1 | Determinism | APPROX | Same build + same inputs gives identical traces in our tests at 30–240 render FPS. Cross-machine determinism is not promised. |
+| L2 | Combat | SCOPE | No attacks, hitboxes, damage, hitstop or enemy reactions yet (Milestone 2). Attack button is refused with an explanation. |

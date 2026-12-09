@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Abilities/AbilityDefinition.cs" id="1_definition"]
+[ext_resource type="Script" path="res://Scripts/Abilities/ActionEventDefinition.cs" id="2_event"]
+
+[sub_resource type="Resource" id="Resource_takeoff"]
+script = ExtResource("2_event")
+Kind = 0
+Tick = 4
+Evidence = 0
+EvidenceNotes = "Reference (PM2CRAZY) checked on a real install: takeoff frame 4, apex 185 at frame 33, landing at frame 65. Value comes from Sora's jump motion trigger; reported, not extracted by us."
+
+[resource]
+script = ExtResource("1_definition")
+Id = &"jump"
+DisplayName = "Jump (takeoff)"
+Category = 0
+Behavior = 1
+DurationTicks = 10
+Events = Array[ExtResource("2_event")]([SubResource("Resource_takeoff")])
+RequiredTags = Array[StringName]([&"State.Grounded"])
+BlockedTags = Array[StringName]([&"State.Dead"])
+GrantedTags = Array[StringName]([])
+Evidence = 3
+EvidenceNotes = "The action covers only the grounded takeoff frames; it completes at the takeoff event and the airborne arc is free movement. DurationTicks is a PROVISIONAL safety length (never reached while the takeoff event exists). No cancel windows: buttons are refused during takeoff (OPEN: verify)."

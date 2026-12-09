@@ -1,0 +1,69 @@
+# Milestone 1 — controller test plan
+
+Run the project (F5 in the editor). Plug in the controller before launch; the first connected pad
+is player 1 (the console prints `[CombatLab] Player 1 input: pad 0 (...)`). Press **F1** for the
+full overlay when you want numbers. **F2** draws the targeting ranges. **F5** or **View/Back** resets.
+
+Mark each item ✓ / ✗ and note what felt wrong. "Feels wrong" notes are useful even without numbers.
+
+## A. Ground movement
+
+1. Tilt the left stick fully: Sora (capsule) runs at full speed immediately, no ramp-up. Release:
+   stops immediately (within one or two frames).
+2. Tilt the stick gently (less than half): he walks (overlay "walk", 1.2 m/s). Past half: runs (4.8 m/s).
+3. Flick the stick to the opposite direction: he starts moving the new way at once, while the yellow
+   facing marker turns over about 12 frames (slightly sideways movement while turning is expected).
+4. Run in a circle with small stick changes: no jitter in direction (velocity updates at 30 Hz by design).
+5. Run into the arena wall and the brown inner wall at angles: he slides along, never passes through.
+
+## B. Jump
+
+1. Hold **B/Circle**: short crouch (4 frames on the ground), fast rise, long hang at the top (1.85 m),
+   then a parabolic fall. The ground shadow stays on the floor and shrinks with height.
+2. Tap B quickly (release about 0.1 s after pressing): noticeably lower jump (~1.15 m).
+3. Very quick tap (a single frame): with the default setting this gives the **full** jump (exe
+   reading, see KnownDifferences M4). Tell us which matches your memory of KH2.
+4. Jump while running and steer in the air: momentum carries; steering is gradual; releasing the
+   stick lets the speed decay slowly.
+5. Land with the stick held: he stands for about a quarter second, then runs. Land with the stick
+   neutral: he stops dead, no slide.
+6. Press jump during that landing pause: he jumps immediately.
+7. Press jump in mid-air: nothing happens; the full overlay shows the refusal `MISSING_TAG (requires State.Grounded)`.
+8. Jump onto the green platform (1 m high) and walk off its edge: he falls and lands normally.
+
+## C. Camera
+
+1. Run left/right with the right stick untouched: the camera slowly swings behind him (about 1° per frame).
+2. Right stick left/right turns the view (only past half tilt). Up zooms in and lowers the camera;
+   down zooms out and raises it. There is no pitch control: this is KH2's design.
+3. **R3**: camera returns behind him (a hard cut if you are holding the left stick).
+4. Back him against a wall and turn the camera toward the wall: the camera moves in front of the wall.
+5. At high and low frame rates (**F10** cycles vsync / uncapped / 30 / 60 / 120 / 144 / 240) movement
+   distance and timing stay the same; only smoothness changes.
+
+## D. Targeting
+
+1. Walk within 3 m of a dummy while facing it: a small **blue** ring appears on it (soft target).
+   Turn away: it disappears. With F2, the blue circle and cone show the soft range and facing check.
+2. **RB/R1**: the nearest dummy (within 12 m) gets the large spinning **orange** reticle; the
+   camera frames both of you and only turns when one of you leaves the screen.
+3. Hold **RT/R2** and flick the right stick right/left: the lock moves to the next dummy in that
+   direction. The camera does not turn while RT is held.
+4. Run more than 15 m away: the lock releases by itself (overlay states the reason).
+5. Lock a dummy and press **D-pad down** (or Delete): the dummy is "defeated", the lock releases safely.
+   Reset (View/Back) restores it.
+6. **F3** cycles dummy layouts, including one dummy behind the inner wall (soft-ineligible
+   "occluded", but still lockable with R1).
+
+## E. Lab tools
+
+1. **Start/Menu** pauses; **D-pad right** advances exactly one tick (watch the tick counter).
+2. **D-pad up** cycles slow motion; movement stays smooth and distances per tick stay identical.
+3. **F8** writes a diagnostic JSON (path shown in the full overlay and console).
+4. Edit `Data/Movement/SoraBaseMovement.tres` in the editor while the game runs (e.g. run speed),
+   save, press **F4** in the game: the change applies at once without restarting.
+
+## Report back
+
+For each ✗ please note: what you did, what you expected from KH2FM, and what happened. A short
+phone video of the screen is fine.

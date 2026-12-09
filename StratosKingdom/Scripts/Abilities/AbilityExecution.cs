@@ -1,0 +1,67 @@
+using System.Collections.Generic;
+using StratosKingdom.Abilities.Behaviors;
+using StratosKingdom.Core;
+
+namespace StratosKingdom.Abilities;
+
+/// <summary>
+/// Runtime state of one activation (GAS-Lite §2): local tick, snapshot of the definition,
+/// owned tag grants and end state. Created and ended only by the
+/// <see cref="AbilitySystemComponent"/>; it is never a transition authority itself. Behaviors
+/// may only ask for completion through <see cref="RequestCompletion"/>.
+/// </summary>
+public sealed class AbilityExecution
+{
+    private readonly List<TagGrantHandle> _ownedTags = new();
+
+    internal AbilityExecution(ExecutionId id, ActorId owner, AbilitySnapshot ability, IAbilityBehavior behavior, int startWorldTick)
+    {
+        Id = id;
+        Owner = owner;
+        Ability = ability;
+        Behavior = behavior;
+        StartWorldTick = startWorldTick;
+    }
+
+    public ExecutionId Id { get; }
+
+    public ActorId Owner { get; }
+
+    public AbilitySnapshot Ability { get; }
+
+    public IAbilityBehavior Behavior { get; }
+
+    public int StartWorldTick { get; }
+
+    /// <summary>Action-local tick evaluated this world tick. Tick 0 is the activation tick.</summary>
+    public int LocalTick { get; internal set; }
+
+    public ExecutionStatus Status { get; internal set; } = ExecutionStatus.Active;
+
+    public AbilityEndReason EndReason { get; internal set; } = AbilityEndReason.None;
+
+    public bool CompletionRequested { get; private set; }
+
+    public string CompletionDetail { get; private set; } = string.Empty;
+
+    /// <summary>Number of times cleanup ran. Must be exactly 1 once ended (tested).</summary>
+    public int CleanupCount { get; internal set; }
+
+    internal List<TagGrantHandle> OwnedTags => _ownedTags;
+
+    public bool IsActive => Status == ExecutionStatus.Active;
+
+    /// <summary>Behavior asks the ASC to complete this execution at the end of the current tick.</summary>
+    public void RequestCompletion(string detail)
+    {
+        if (CompletionRequested)
+        {
+            return;
+        }
+
+        CompletionRequested = true;
+        CompletionDetail = detail;
+    }
+
+    public override string ToString() => $"{Ability.Id} {Id} t={LocalTick}/{Ability.DurationTicks}";
+}

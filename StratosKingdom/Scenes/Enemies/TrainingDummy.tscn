@@ -1,0 +1,196 @@
+[gd_scene load_steps=24 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Characters/CombatActor.cs" id="1_actor"]
+[ext_resource type="Script" path="res://Scripts/Abilities/AbilitySystemComponent.cs" id="2_asc"]
+[ext_resource type="Script" path="res://Scripts/Targeting/TargetableComponent.cs" id="3_targetable"]
+[ext_resource type="Script" path="res://Scripts/Presentation/ActorPresenter.cs" id="4_presenter"]
+[ext_resource type="Script" path="res://Scripts/Presentation/Billboard.cs" id="5_billboard"]
+[ext_resource type="Resource" path="res://Data/Attributes/LabDummyAttributes.tres" id="6_attributes"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_body"]
+height = 1.8
+radius = 0.4
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hurtbox"]
+radius = 0.45
+height = 1.9
+
+[sub_resource type="StandardMaterial3D" id="Material_body"]
+albedo_color = Color(0.72, 0.22, 0.2, 1)
+roughness = 0.7
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_body"]
+material = SubResource("Material_body")
+top_radius = 0.32
+bottom_radius = 0.4
+height = 1.35
+
+[sub_resource type="StandardMaterial3D" id="Material_head"]
+albedo_color = Color(0.9, 0.8, 0.62, 1)
+roughness = 0.8
+
+[sub_resource type="SphereMesh" id="SphereMesh_head"]
+material = SubResource("Material_head")
+radius = 0.24
+height = 0.48
+
+[sub_resource type="StandardMaterial3D" id="Material_front"]
+albedo_color = Color(0.1, 0.1, 0.12, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_front"]
+material = SubResource("Material_front")
+size = Vector3(0.28, 0.08, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="Material_soft"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.3, 0.68, 1, 0.95)
+no_depth_test = true
+
+[sub_resource type="TorusMesh" id="TorusMesh_soft"]
+material = SubResource("Material_soft")
+inner_radius = 0.17
+outer_radius = 0.22
+rings = 24
+ring_segments = 6
+
+[sub_resource type="StandardMaterial3D" id="Material_hard"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.55, 0.08, 0.95)
+no_depth_test = true
+
+[sub_resource type="TorusMesh" id="TorusMesh_hard"]
+material = SubResource("Material_hard")
+inner_radius = 0.36
+outer_radius = 0.44
+rings = 32
+ring_segments = 6
+
+[sub_resource type="BoxMesh" id="BoxMesh_hard_tick"]
+material = SubResource("Material_hard")
+size = Vector3(0.06, 0.22, 0.02)
+
+[sub_resource type="StandardMaterial3D" id="Material_shadow"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0, 0, 0, 0.45)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_shadow"]
+material = SubResource("Material_shadow")
+top_radius = 0.48
+bottom_radius = 0.48
+height = 0.004
+radial_segments = 24
+rings = 1
+
+[node name="TrainingDummy" type="CharacterBody3D" node_paths=PackedStringArray("Abilities", "Targetable", "Presenter")]
+collision_layer = 4
+collision_mask = 3
+script = ExtResource("1_actor")
+DisplayName = "Dummy"
+Team = 1
+Abilities = NodePath("ActorComponents/AbilitySystemComponent")
+Targetable = NodePath("Targetable")
+Presenter = NodePath("ActorComponents/ActorPresenter")
+ChestHeight = 1.2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CylinderShape3D_body")
+
+[node name="ActorComponents" type="Node" parent="."]
+
+[node name="AbilitySystemComponent" type="Node" parent="ActorComponents"]
+script = ExtResource("2_asc")
+StartingAttributes = ExtResource("6_attributes")
+
+[node name="ActorPresenter" type="Node" parent="ActorComponents" node_paths=PackedStringArray("VisualRoot", "GroundShadow")]
+script = ExtResource("4_presenter")
+VisualRoot = NodePath("../../VisualRoot")
+GroundShadow = NodePath("../../VisualRoot/GroundShadow")
+
+[node name="Hurtbox" type="Area3D" parent="."]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+monitorable = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+shape = SubResource("CapsuleShape3D_hurtbox")
+
+[node name="Targetable" type="Node3D" parent="." node_paths=PackedStringArray("TargetPointMarker", "CameraPointMarker", "SoftIndicator", "HardIndicator")]
+script = ExtResource("3_targetable")
+TargetPointMarker = NodePath("TargetPoint")
+CameraPointMarker = NodePath("CameraPoint")
+Radius = 0.4
+SoftIndicator = NodePath("SoftIndicator")
+HardIndicator = NodePath("HardIndicator")
+
+[node name="TargetPoint" type="Marker3D" parent="Targetable"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+
+[node name="CameraPoint" type="Marker3D" parent="Targetable"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+
+[node name="SoftIndicator" type="Node3D" parent="Targetable"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+visible = false
+script = ExtResource("5_billboard")
+SpinDegreesPerSecond = 0.0
+
+[node name="Ring" type="MeshInstance3D" parent="Targetable/SoftIndicator"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("TorusMesh_soft")
+
+[node name="HardIndicator" type="Node3D" parent="Targetable"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+visible = false
+script = ExtResource("5_billboard")
+SpinDegreesPerSecond = 90.0
+
+[node name="Ring" type="MeshInstance3D" parent="Targetable/HardIndicator"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("TorusMesh_hard")
+
+[node name="TickTop" type="MeshInstance3D" parent="Targetable/HardIndicator"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_hard_tick")
+
+[node name="TickBottom" type="MeshInstance3D" parent="Targetable/HardIndicator"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_hard_tick")
+
+[node name="TickLeft" type="MeshInstance3D" parent="Targetable/HardIndicator"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.5, 0, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_hard_tick")
+
+[node name="TickRight" type="MeshInstance3D" parent="Targetable/HardIndicator"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.5, 0, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_hard_tick")
+
+[node name="VisualRoot" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="VisualRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.675, 0)
+mesh = SubResource("CylinderMesh_body")
+
+[node name="Head" type="MeshInstance3D" parent="VisualRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.58, 0)
+mesh = SubResource("SphereMesh_head")
+
+[node name="FrontMarker" type="MeshInstance3D" parent="VisualRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -0.22)
+mesh = SubResource("BoxMesh_front")
+
+[node name="GroundShadow" type="MeshInstance3D" parent="VisualRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_shadow")

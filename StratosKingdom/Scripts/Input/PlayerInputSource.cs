@@ -1,0 +1,317 @@
+using Godot;
+
+namespace StratosKingdom.InputSystem;
+
+/// <summary>
+/// Per-player device input. Captures press/release edges in <see cref="_Input"/> as they arrive
+/// (render rate) and hands them to the simulation once per tick in <see cref="CaptureFrame"/>.
+///
+/// Device routing: Godot's global <c>Input.IsActionPressed</c> merges every device, which
+/// would break future local co-op. This source therefore tracks its own held state from the
+/// events of its assigned joypad (<see cref="JoypadDevice"/>) and, optionally, the keyboard and
+/// mouse. Analog sticks are read per device with <see cref="Input.GetJoyAxis"/>.
+/// </summary>
+public partial class PlayerInputSource : Node, ICommandSource
+{
+    /// <summary>Buttons tracked from events. Order is the array index.</summary>
+    private enum TrackedAction
+    {
+        Attack,
+        Jump,
+        Action,
+        Reaction,
+        LockOn,
+        CameraReset,
+        TargetModifier,
+        TargetSwitchLeft,
+        TargetSwitchRight,
+
+        // Keyboard-only analog substitutes (pads use the raw stick axes instead).
+        MoveLeft,
+        MoveRight,
+        MoveForward,
+        MoveBack,
+        WalkModifier,
+        CameraLeft,
+        CameraRight,
+        CameraZoomIn,
+        CameraZoomOut,
+    }
+
+    private const int TrackedActionCount = (int)TrackedAction.CameraZoomOut + 1;
+    private const TrackedAction FirstKeyboardOnlyAction = TrackedAction.MoveLeft;
+
+    private static readonly StringName[] ActionNames =
+    {
+        InputActionNames.Attack,
+        InputActionNames.Jump,
+        InputActionNames.Action,
+        InputActionNames.Reaction,
+        InputActionNames.LockOn,
+        InputActionNames.CameraReset,
+        InputActionNames.TargetModifier,
+        InputActionNames.TargetSwitchLeft,
+        InputActionNames.TargetSwitchRight,
+        InputActionNames.MoveLeft,
+        InputActionNames.MoveRight,
+        InputActionNames.MoveForward,
+        InputActionNames.MoveBack,
+        InputActionNames.WalkModifier,
+        InputActionNames.CameraLeft,
+        InputActionNames.CameraRight,
+        InputActionNames.CameraZoomIn,
+        InputActionNames.CameraZoomOut,
+    };
+
+    private readonly bool[] _heldByKeyboard = new bool[TrackedActionCount];
+    private readonly bool[] _heldByJoypad = new bool[TrackedActionCount];
+    private readonly bool[] _pressedSinceLastTick = new bool[TrackedActionCount];
+    private readonly bool[] _releasedSinceLastTick = new bool[TrackedActionCount];
+
+    /// <summary>Joypad device index routed to this player; -1 for none.</summary>
+    [Export]
+    public int JoypadDevice { get; set; } = 0;
+
+    /// <summary>Whether keyboard and mouse events belong to this player (development input).</summary>
+    [Export]
+    public bool UsesKeyboardAndMouse { get; set; } = true;
+
+    /// <summary>
+    /// Radial hardware dead zone applied to raw sticks before gameplay sees them. PROVISIONAL:
+    /// only meant to hide pad drift. The gameplay move threshold (reference DEAD_ZONE 0.1) and
+    /// the walk/run threshold are applied later by the movement model on the unscaled tilt.
+    /// </summary>
+    [Export(PropertyHint.Range, "0,0.5,0.01")]
+    public float StickHardwareDeadZone { get; set; } = 0.15f;
+
+    /// <summary>Tilt produced by WASD while the walk modifier (Shift) is held. Below the run threshold.</summary>
+    [Export(PropertyHint.Range, "0.11,0.49,0.01")]
+    public float KeyboardWalkTilt { get; set; } = 0.4f;
+
+    public override void _Ready()
+    {
+        Input.JoyConnectionChanged += OnJoyConnectionChanged;
+    }
+
+    public override void _ExitTree()
+    {
+        Input.JoyConnectionChanged -= OnJoyConnectionChanged;
+    }
+
+    public override void _Input(InputEvent inputEvent)
+    {
+        HandleInputEvent(inputEvent);
+    }
+
+    /// <summary>
+    /// Records edges for one input event. Public so tests can inject events without a window.
+    /// </summary>
+    public void HandleInputEvent(InputEvent inputEvent)
+    {
+        bool isJoypadEvent = inputEvent is InputEventJoypadButton or InputEventJoypadMotion;
+        bool isKeyboardOrMouseEvent = inputEvent is InputEventKey or InputEventMouseButton;
+
+        if (isJoypadEvent && (JoypadDevice < 0 || inputEvent.Device != JoypadDevice))
+        {
+            return;
+        }
+
+        if (isKeyboardOrMouseEvent && !UsesKeyboardAndMouse)
+        {
+            return;
+        }
+
+        if (!isJoypadEvent && !isKeyboardOrMouseEvent)
+        {
+            return;
+        }
+
+        if (inputEvent is InputEventKey { Echo: true })
+        {
+            return;
+        }
+
+        bool[] heldByThisDevice = isJoypadEvent ? _heldByJoypad : _heldByKeyboard;
+        for (int index = 0; index < TrackedActionCount; index++)
+        {
+            // Pads drive movement and camera from the raw stick axes, not from these actions.
+            if (isJoypadEvent && index >= (int)FirstKeyboardOnlyAction)
+            {
+                continue;
+            }
+
+            StringName actionName = ActionNames[index];
+            if (!inputEvent.IsAction(actionName))
+            {
+                continue;
+            }
+
+            bool isDown = inputEvent.IsActionPressed(actionName);
+            bool wasHeld = heldByThisDevice[index];
+            if (isDown && !wasHeld)
+            {
+                heldByThisDevice[index] = true;
+                _pressedSinceLastTick[index] = true;
+            }
+            else if (!isDown && wasHeld)
+            {
+                heldByThisDevice[index] = false;
+                _releasedSinceLastTick[index] = true;
+            }
+        }
+    }
+
+    public InputFrame CaptureFrame(int worldTick)
+    {
+        var frame = new InputFrame
+        {
+            MoveStick = ReadMoveStick(),
+            LookStick = ReadLookStick(),
+            Attack = TakeButton(TrackedAction.Attack),
+            Jump = TakeButton(TrackedAction.Jump),
+            Action = TakeButton(TrackedAction.Action),
+            Reaction = TakeButton(TrackedAction.Reaction),
+            LockOn = TakeButton(TrackedAction.LockOn),
+            CameraReset = TakeButton(TrackedAction.CameraReset),
+            TargetModifierHeld = IsHeld(TrackedAction.TargetModifier),
+            TargetSwitchLeft = TakeButton(TrackedAction.TargetSwitchLeft),
+            TargetSwitchRight = TakeButton(TrackedAction.TargetSwitchRight),
+        };
+
+        // Edges of keyboard-only analog substitutes are not used; forget them each tick.
+        for (int index = (int)FirstKeyboardOnlyAction; index < TrackedActionCount; index++)
+        {
+            _pressedSinceLastTick[index] = false;
+            _releasedSinceLastTick[index] = false;
+        }
+
+        _pressedSinceLastTick[(int)TrackedAction.TargetModifier] = false;
+        _releasedSinceLastTick[(int)TrackedAction.TargetModifier] = false;
+        return frame;
+    }
+
+    public void ClearPendingInput()
+    {
+        for (int index = 0; index < TrackedActionCount; index++)
+        {
+            _heldByKeyboard[index] = false;
+            _heldByJoypad[index] = false;
+            _pressedSinceLastTick[index] = false;
+            _releasedSinceLastTick[index] = false;
+        }
+    }
+
+    public string Describe()
+    {
+        string pad = JoypadDevice >= 0 ? $"pad {JoypadDevice} ({Input.GetJoyName(JoypadDevice)})" : "no pad";
+        return UsesKeyboardAndMouse ? $"{pad} + keyboard" : pad;
+    }
+
+    private ButtonState TakeButton(TrackedAction action)
+    {
+        int index = (int)action;
+        var state = new ButtonState(_pressedSinceLastTick[index], IsHeld(action), _releasedSinceLastTick[index]);
+        _pressedSinceLastTick[index] = false;
+        _releasedSinceLastTick[index] = false;
+        return state;
+    }
+
+    private bool IsHeld(TrackedAction action)
+    {
+        int index = (int)action;
+        return _heldByKeyboard[index] || _heldByJoypad[index];
+    }
+
+    private Vector2 ReadMoveStick()
+    {
+        var keyboard = new Vector2(
+            Axis(TrackedAction.MoveLeft, TrackedAction.MoveRight),
+            Axis(TrackedAction.MoveBack, TrackedAction.MoveForward));
+        if (keyboard != Vector2.Zero)
+        {
+            float tilt = IsHeld(TrackedAction.WalkModifier) ? KeyboardWalkTilt : 1.0f;
+            return keyboard.Normalized() * tilt;
+        }
+
+        if (JoypadDevice < 0)
+        {
+            return Vector2.Zero;
+        }
+
+        // Godot's stick Y axis points down; gameplay stick space uses +Y = forward.
+        var raw = new Vector2(
+            Input.GetJoyAxis(JoypadDevice, JoyAxis.LeftX),
+            -Input.GetJoyAxis(JoypadDevice, JoyAxis.LeftY));
+        return ApplyRadialDeadZone(raw);
+    }
+
+    private Vector2 ReadLookStick()
+    {
+        var keyboard = new Vector2(
+            Axis(TrackedAction.CameraLeft, TrackedAction.CameraRight),
+            Axis(TrackedAction.CameraZoomOut, TrackedAction.CameraZoomIn));
+        if (keyboard != Vector2.Zero)
+        {
+            return keyboard;
+        }
+
+        if (JoypadDevice < 0)
+        {
+            return Vector2.Zero;
+        }
+
+        // Right stick: X right, +Y = pushed up (KH2: pushing up zooms the camera in).
+        var raw = new Vector2(
+            Input.GetJoyAxis(JoypadDevice, JoyAxis.RightX),
+            -Input.GetJoyAxis(JoypadDevice, JoyAxis.RightY));
+        return ApplyRadialDeadZone(raw);
+    }
+
+    private float Axis(TrackedAction negative, TrackedAction positive)
+    {
+        float value = 0.0f;
+        if (IsHeld(negative))
+        {
+            value -= 1.0f;
+        }
+
+        if (IsHeld(positive))
+        {
+            value += 1.0f;
+        }
+
+        return value;
+    }
+
+    private Vector2 ApplyRadialDeadZone(Vector2 raw)
+    {
+        float magnitude = raw.Length();
+        if (magnitude < StickHardwareDeadZone)
+        {
+            return Vector2.Zero;
+        }
+
+        // No rescaling: KH2 thresholds (move 0.1, run 0.5) are defined on the real tilt.
+        return magnitude > 1.0f ? raw / magnitude : raw;
+    }
+
+    private void OnJoyConnectionChanged(long device, bool connected)
+    {
+        if (device != JoypadDevice)
+        {
+            return;
+        }
+
+        // Runtime v0.2 §6: on disconnect, clear held inputs for the affected slot.
+        for (int index = 0; index < TrackedActionCount; index++)
+        {
+            if (_heldByJoypad[index])
+            {
+                _heldByJoypad[index] = false;
+                _releasedSinceLastTick[index] = true;
+            }
+        }
+
+        GD.Print($"[Input] Joypad {device} {(connected ? "connected" : "disconnected")}: {Input.GetJoyName((int)device)}");
+    }
+}

@@ -1,0 +1,106 @@
+# AGENTS.md — rules for coding sessions on StratosKingdom
+
+Read this file, `DEVELOPMENT_STATUS.md` and the specifications in `Docs/Specs/` before changing
+code. The owner reads and maintains this code by hand: optimize for clarity.
+
+## Governing documents (in order of authority for their area)
+
+1. `Docs/Specs/KH2FM_Godot4_CSharp_Master_Specification_v2.1.md` — KH2 gameplay behavior and milestone scope.
+2. `Docs/Specs/Godot_GAS_Lite_Technical_Design_v0.2.docx` (`.converted.md` alongside) — ability ownership and contracts.
+3. `Docs/Specs/Godot_Runtime_Architecture_v0.2.docx` (`.converted.md` alongside) — scheduling, physics, lifetime.
+4. `Docs/DecisionLog.md` — resolved conflicts between them. Add to it; do not diverge silently.
+
+## Hard architectural rules
+
+- **One action authority.** `AbilitySystemComponent` (ASC) is the only code that starts, cancels,
+  completes or transitions actions. No `CombatController`, no second state machine, no action
+  started from a signal, a collision callback or presentation code.
+- **One motion writer.** `MovementController` is the only gameplay code that writes a
+  `CharacterBody3D`'s velocity, position or facing. Abilities call `SubmitMotion(...)` each tick.
+  Spawns and resets use `MovementController.TeleportTo` (explicit world operation).
+- **One simulation clock.** All combat logic runs inside `CombatWorld.RunOneTick()` at 60 Hz, in the
+  documented phase order. Never use `Timer` nodes, coroutines, `_Process` deltas, animation signals or
+  `Engine.TimeScale` for combat-critical timing. Durations are integer ticks; windows are half-open
+  `[start, endExclusive)`.
+- **Presentation consumes, never decides.** Camera, sword visuals, indicators, overlay and audio read
+  state. Interpolated transforms are never written back into gameplay state.
+- **Shared Resources are read-only at runtime.** Per-actor state lives in components and
+  `AbilityExecution`. The ASC snapshots a definition at activation (`AbilitySnapshot`).
+- **Every rejection has a reason** (`ActivationFailure` + detail); every tag grant has an owner;
+  every execution cleans up exactly once (`EndExecution` is the only cleanup path).
+- **No global player singleton.** Per-player state goes through `PlayerContext`; input is routed by
+  device in `PlayerInputSource`.
+- **Evidence labels** on every reference-derived value: REF-DATA, REF-EXE, REF-OBS, PROVISIONAL,
+  OPEN, PORT-ONLY. Never present an approximation as extracted data.
+
+## Coding conventions
+
+- C# only for gameplay. `Nullable` is enabled; keep the build at 0 warnings.
+- Descriptive names, small focused methods, early returns, comments that explain *why* (especially
+  unusual KH2 rules). Prefer plain switches over reflection or generic frameworks.
+- Composition over inheritance. One Godot class per file, file name = class name (Godot requires it
+  for scripts and `[GlobalClass]` resources).
+- Units: meters, seconds, Y up, local −Z forward, radians in code. Reference values are stored in
+  KH2 units in `.tres` files and converted once (`Kh2Units`, `LocomotionConstants`).
+  Facing yaw convention: yaw 0 looks along −Z (see `AngleMath`).
+- Do not name a property `Owner` on a Node (it hides `Node.Owner`); use `OwnerId` etc.
+- Namespace for input code is `StratosKingdom.InputSystem` (avoids clashing with `Godot.Input`).
+- No new NuGet packages or addons without the owner's approval.
+
+## Project layout
+
+```
+project.godot  StratosKingdom.csproj  StratosKingdom.sln
+Scenes/   Lab/CombatLab.tscn (main)  Characters/Player.tscn  Enemies/TrainingDummy.tscn
+Scripts/  Core/       CombatWorld (tick phases), PlayerContext, ActorId, TraceLog, Kh2Units, AngleMath, CollisionLayers
+          Input/      PlayerInputSource (device routing), ScriptedCommandSource, InputFrame  [namespace InputSystem]
+          Characters/ CombatActor (scene root), MovementController, LocomotionModel, JumpArc, MovementParameters, PlayerActionRouter
+          Abilities/  AbilitySystemComponent, AbilityDefinition/Snapshot/Execution, TagContainer, AttributeSet, Behaviors/
+          Targeting/  TargetingController, TargetSelector (pure), TargetableComponent, TargetingSettings
+          Camera/     CameraRig (presentation), Kh2CameraModel (pure), CameraParameters
+          Presentation/ ActorPresenter, Billboard
+          Debug/      CombatLab, DebugOverlay, RangeVisualizer, DiagnosticExporter
+          Combat/ Enemies/   reserved for Milestone 2+ (CombatResolver, ComboResolver, EnemyBrain)
+Data/     Movement/ Camera/ Targeting/ Abilities/ Attributes/  (+ reserved Actions/ ComboRules/ Loadouts/ Enemies/ Spells/)
+Tests/    TestRunner.tscn, Framework/, Unit/ (pure), Integration/ (real scene + physics), LabScreenshot.tscn
+Docs/     Specs/, reference_sources.md, KnownDifferences.md, DecisionLog.md, MeasurementLog.md, ControllerTesting.md
+Tools/    run_tests.sh/.ps1, run_render_rate_check.sh/.ps1
+```
+
+Collision layers (`Scripts/Core/CollisionLayers.cs`, names in project.godot): 1 World, 2 Players,
+3 Enemies, 4 Hurtboxes, 5 Hitboxes, 6 Guard, 7 Targeting, 8 CameraObstruction. Arena geometry is on
+1 and 8. Hitboxes/hurtboxes never push bodies.
+
+## Tick phases (CombatWorld.RunOneTick)
+
+0 begin (clear commands) → 1 intent (PlayerContext.GatherIntent, camera-relative stick; then
+targeting) → 2 arbitration (ASC syncs physical tags, forced transitions such as landing, then
+voluntary requests via PlayerActionRouter) → 3 timelines (ASC evaluates local tick k) → 4 movement
+(one MoveAndSlide per body) → 5 contacts / 6 resolve (Milestone 2) → 7 end (ASC completion and
+cleanup, clocks, presentation sampling, cameras).
+
+## Build and test commands
+
+```bash
+dotnet build                                   # 0 errors, 0 warnings expected
+godot --headless --path . --import             # first run / after adding resources
+godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn            # all tests, exit code
+godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn -- --filter=T02
+Tools/run_tests.sh            Tools/run_render_rate_check.sh      (PowerShell: Tools/*.ps1)
+godot --path . res://Tests/LabScreenshot.tscn  # needs a display; saves user://screenshots/*.png
+```
+
+Never report a test as passing unless it was executed and passed. Record actual commands, counts and
+dates in DEVELOPMENT_STATUS.md.
+
+## Implementation restrictions
+
+- Work milestone by milestone (Master v2.1 §15). **Stop at each milestone boundary for the owner's
+  approval.** Milestone 1 is done; Milestone 2 (basic ground combat) needs approval to start.
+- Do not implement future-milestone systems early (guard, dodge, magic, aerial combos, Reaction
+  Commands, Revenge Value, Drive, summons, party, multiplayer).
+- No generic unlimited attack homing; attack movement follows authored displacement and collision.
+- Add regression tests and Combat Lab support with every mechanic. Update CHANGELOG.md,
+  DEVELOPMENT_STATUS.md, Docs/KnownDifferences.md and this file when decisions change.
+- Do not require or bundle original Kingdom Hearts files, models, animations, textures or audio.
+- Do not copy PORT-ONLY behavior from the reference as KH2 behavior without evidence.

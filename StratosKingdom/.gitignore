@@ -1,0 +1,10 @@
+# Godot caches and C# build output
+.godot/
+.import/
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.idea/
+# Local diagnostics exported by the Combat Lab live in user://, not the repo.

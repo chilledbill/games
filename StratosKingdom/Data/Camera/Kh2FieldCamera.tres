@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CameraParameters" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Camera/CameraParameters.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+HorizontalFovRadians4By3 = 1.5
+DefaultDistanceUnits = 420.0
+LockDistanceUnits = 380.0
+MinDistanceUnits = 250.0
+MaxDistanceUnits = 500.0
+HeightCoefficient = 0.008
+LookHeightUnits = 170.0
+EyeDropAtMinimumUnits = 150.0
+YawGoalLimitDegreesPerTick = 10.0
+StickYawDegreesPerTick = 3.0
+StickZoomUnitsPerTick = 8.0
+StickAxisThreshold = 0.5
+FreeDistanceDriftUnitsPerTick = 0.5
+SwingBehindBaseRadiansPerTick = 0.004363323
+SwingBehindRunTermRadiansPerTick = 0.00017453
+LockLookWeight = 0.3
+LockSideOffsetDegrees = 20.0
+LockPlayerTestHeightUnits = 100.0
+LockFarUnits = 300.0
+LockDistanceDriftUnitsPerTick = 1.0
+LockBottomShrinkUnitsPerTick = 2.0
+WallGapUnits = 5.0
+SpringDeadBandUnits = 1.0
+SpringBaseRate = 0.07
+AutoSwingBehind = true
