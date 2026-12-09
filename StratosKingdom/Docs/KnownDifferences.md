@@ -53,6 +53,7 @@ Status labels: **OPEN** = unknown, needs evidence; **APPROX** = deliberate appro
 |---|---|---|---|
 | L1 | Determinism | APPROX | Same build + same inputs gives identical traces in our tests at 30–240 render FPS. Cross-machine determinism is not promised. |
 | L2 | Combat scope | SCOPE | Milestone 2: ground combo only. No air attacks, guard, dodge, magic, enemy attacks or Square moves yet. |
+| L3 | Encounter Lab | PROVISIONAL | The spawner places authored training enemies at validated player-relative points. Fixed rosters, timed replacements and repeating waves are Lab tools. |
 
 ## Combat (Milestone 2)
 

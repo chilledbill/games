@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using StratosKingdom.Abilities;
 using StratosKingdom.Characters;
 using StratosKingdom.Combat;
 
@@ -17,12 +18,15 @@ namespace StratosKingdom.Core;
 public partial class CombatWorld : Node
 {
     private readonly List<CombatActor> _actors = new();
+    private readonly List<CombatActor> _newActors = new();
+    private readonly Dictionary<CombatActor, Action> _enemyExitHandlers = new();
     private readonly List<PlayerContext> _players = new();
     private int _nextActorNumber = 1;
     private bool _stepRequested;
     private bool _resetRequested;
     private float _slowMotionFactor = 1.0f;
     private CombatResolver? _resolver;
+    private bool _runningTick;
 
     /// <summary>World combat switches (hitstop, buffer lifetime). Shared resource; the lab swaps copies.</summary>
     [Export]
@@ -44,13 +48,14 @@ public partial class CombatWorld : Node
     public CombatResolver Resolver => _resolver ??= new CombatResolver(Trace, Rules ?? new CombatRules());
 
     public IReadOnlyList<CombatActor> Actors => _actors;
+    internal IReadOnlyList<CombatActor> ActorsAddedAtBoundary => _newActors;
 
     public IReadOnlyList<PlayerContext> Players => _players;
 
     /// <summary>Milliseconds spent in the last <see cref="RunOneTick"/> (simulation cost, not rendering).</summary>
     public double LastTickMilliseconds { get; private set; }
 
-    /// <summary>Raised after a tick completes (tests, lab tools). Argument: the tick index that ran.</summary>
+    /// <summary>Structural boundary after phase 7. Argument: the tick index that ran.</summary>
     public event Action<int>? TickCompleted;
 
     /// <summary>Raised after an arena reset completes.</summary>
@@ -66,6 +71,12 @@ public partial class CombatWorld : Node
     {
         // Slow motion changes the engine's physics rate; never leak it to other scenes or tests.
         Engine.PhysicsTicksPerSecond = Kh2Units.TicksPerSecond;
+        foreach ((CombatActor enemy, Action handler) in _enemyExitHandlers)
+        {
+            enemy.TreeExiting -= handler;
+        }
+
+        _enemyExitHandlers.Clear();
     }
 
     /// <summary>
@@ -74,18 +85,79 @@ public partial class CombatWorld : Node
     /// </summary>
     public ActorId RegisterActor(CombatActor actor)
     {
+        if (_runningTick || _actors.Contains(actor))
+        {
+            throw new InvalidOperationException("Register a new actor at a world boundary.");
+        }
+
         var id = new ActorId(_nextActorNumber++);
         _actors.Add(actor);
+        _newActors.Add(actor);
         actor.InitializeForWorld(id, Trace);
         actor.AttackBufferTicks = Resolver.Rules.AttackBufferTicks;
         if (actor.Abilities != null)
         {
             // An attack that ends clears its marks in every ledger (KH2 hit record rule).
-            actor.Abilities.ExecutionEnded += execution => Resolver.OnExecutionEnded(execution.Owner, execution.Id, _actors);
+            actor.Abilities.ExecutionEnded += OnExecutionEnded;
+        }
+        if (actor.Team == ActorTeam.Enemy)
+        {
+            // A scene can leave the tree with its spawner while the world remains active.
+            Action exiting = () => UnregisterEnemy(actor);
+            _enemyExitHandlers.Add(actor, exiting);
+            actor.TreeExiting += exiting;
         }
 
         Trace.Add(WorldTick, id, TraceCategory.World, $"registered {actor.DisplayName} ({actor.Team})");
         return id;
+    }
+
+    private void OnExecutionEnded(AbilityExecution execution) =>
+        Resolver.OnExecutionEnded(execution.Owner, execution.Id, _actors);
+
+    /// <summary>Retires an enemy at a structural boundary and frees its scene after detaching it.</summary>
+    public bool RemoveEnemy(CombatActor actor)
+    {
+        if (_runningTick)
+        {
+            throw new InvalidOperationException("Remove enemies at a world boundary.");
+        }
+
+        if (!UnregisterEnemy(actor))
+        {
+            return false;
+        }
+
+        actor.GetParent()?.RemoveChild(actor);
+        actor.QueueFree();
+        return true;
+    }
+
+    private bool UnregisterEnemy(CombatActor actor)
+    {
+        if (!_enemyExitHandlers.Remove(actor, out Action? exiting))
+        {
+            return false;
+        }
+
+        actor.TreeExiting -= exiting;
+        // Let ASC execution cleanup run with its ledger callback still connected.
+        actor.Defeat(WorldTick, "removed from world");
+        if (actor.Abilities != null)
+        {
+            actor.Abilities.ExecutionEnded -= OnExecutionEnded;
+        }
+
+        _actors.Remove(actor);
+        _newActors.Remove(actor);
+        Resolver.ForgetActor(actor);
+        foreach (CombatActor other in _actors)
+        {
+            other.Targeting?.ForgetActor(actor.Id, WorldTick);
+        }
+
+        Trace.Add(WorldTick, actor.Id, TraceCategory.World, $"removed {actor.DisplayName}");
+        return true;
     }
 
     public void RegisterPlayer(PlayerContext context)
@@ -179,6 +251,8 @@ public partial class CombatWorld : Node
     {
         ulong startMicroseconds = Time.GetTicksUsec();
         int tick = WorldTick;
+        _runningTick = true;
+        _newActors.Clear();
 
         // Iterate a snapshot: structural changes are deferred to the end of the tick.
         CombatActor[] actors = _actors.ToArray();
@@ -240,6 +314,7 @@ public partial class CombatWorld : Node
         WorldTick++;
         TotalTicksRun++;
         LastTickMilliseconds = (Time.GetTicksUsec() - startMicroseconds) / 1000.0;
+        _runningTick = false;
         TickCompleted?.Invoke(tick);
     }
 

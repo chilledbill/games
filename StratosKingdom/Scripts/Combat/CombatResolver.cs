@@ -167,6 +167,10 @@ public sealed class CombatResolver
         }
     }
 
+    /// <summary>Drop live node references. Recent results retain historical IDs for diagnostics.</summary>
+    internal void ForgetActor(CombatActor actor) =>
+        _contacts.RemoveAll(contact => contact.Attacker == actor || contact.Defender == actor);
+
     /// <summary>Phase 7: ledger timers (world time).</summary>
     public void TickLedgers(IReadOnlyList<CombatActor> actors)
     {

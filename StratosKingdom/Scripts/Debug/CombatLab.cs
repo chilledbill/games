@@ -5,6 +5,7 @@ using StratosKingdom.Camera;
 using StratosKingdom.Characters;
 using StratosKingdom.Combat;
 using StratosKingdom.Core;
+using StratosKingdom.Enemies;
 using StratosKingdom.InputSystem;
 using StratosKingdom.Presentation;
 using StratosKingdom.Targeting;
@@ -19,7 +20,7 @@ namespace StratosKingdom.Debug;
 /// F5 reset, F6 pause, F7 single tick, F8 diagnostic export, F9 slow motion, F10 frame-rate cap,
 /// F11 camera auto-swing, F12 Input Monitor, Delete defeat the current target.
 /// Combat (Milestone 2, number row): 1 hitbox/hurtbox drawing, 2 Combo Master, 3 hitstop,
-/// 4 targets cannot die, 5 restore HP/MP, 6 feedback comparison, 7 feedback settings.
+/// 4 targets cannot die, 5 restore HP/MP, 6 feedback comparison, 7 feedback settings, 8 encounter settings.
 /// Controller (lab only): Back/View reset, Start/Menu pause, D-pad right step,
 /// D-pad up slow motion, D-pad down defeat the current target.
 /// </summary>
@@ -45,9 +46,12 @@ public partial class CombatLab : Node3D
     private int _frameRateIndex;
     private string _lastExportPath = string.Empty;
     private CombatFeedbackPanel? _feedbackPanel;
+    private EnemySpawnerPanel? _spawnerPanel;
+    private bool _usingEncounter;
     private string? _authoredRulesPath;
 
     public bool LoadSavedFeedback { get; set; } = true;
+    public bool LoadSavedSpawner { get; set; } = true;
 
     [Export]
     public CombatWorld? World { get; set; }
@@ -74,6 +78,8 @@ public partial class CombatLab : Node3D
 
     [Export] public CombatFeedback? Feedback { get; set; }
     [Export] public CanvasLayer? DebugUi { get; set; }
+    [Export] public EnemySpawner? Spawner { get; set; }
+    [Export] public PackedScene? FixtureDummyScene { get; set; }
 
     public IReadOnlyList<CombatActor> Dummies => _dummies;
 
@@ -129,11 +135,24 @@ public partial class CombatLab : Node3D
             _feedbackPanel = new CombatFeedbackPanel();
             DebugUi.AddChild(_feedbackPanel);
             _feedbackPanel.Initialize(Feedback, World, UpdateLabStatus, LoadSavedFeedback);
-            if (PlayerOne.DeviceInput != null)
-            {
-                PlayerOne.DeviceInput.IgnoreMousePressAt = position =>
-                    _feedbackPanel.Visible && _feedbackPanel.GetGlobalRect().HasPoint(position);
-            }
+        }
+
+        if (Spawner != null && DebugUi != null)
+        {
+            // Fixture changes run first so the spawner sees the current arena at its boundary.
+            World.TickCompleted += RetireFixtures;
+            World.ResetCompleted += RestoreFixtures;
+            Spawner.ConnectWorld(World, PlayerOne.Pawn);
+            _spawnerPanel = new EnemySpawnerPanel();
+            DebugUi.AddChild(_spawnerPanel);
+            _spawnerPanel.Initialize(Spawner, () => _usingEncounter = true, LoadSavedSpawner);
+        }
+
+        if (PlayerOne.DeviceInput != null)
+        {
+            PlayerOne.DeviceInput.IgnoreMousePressAt = position =>
+                (_feedbackPanel is { Visible: true } && _feedbackPanel.GetGlobalRect().HasPoint(position))
+                || (_spawnerPanel is { Visible: true } && _spawnerPanel.GetGlobalRect().HasPoint(position));
         }
         if (Overlay != null)
         {
@@ -177,6 +196,7 @@ public partial class CombatLab : Node3D
         }
 
         _layoutIndex = ((index % Layouts.Count) + Layouts.Count) % Layouts.Count;
+        _usingEncounter = false;
         DummyLayout layout = Layouts[_layoutIndex];
         for (int dummyIndex = 0; dummyIndex < _dummies.Count && dummyIndex < layout.Positions.Length; dummyIndex++)
         {
@@ -186,6 +206,41 @@ public partial class CombatLab : Node3D
         World.Trace.Add(World.WorldTick, ActorId.None, TraceCategory.Lab, $"layout: {layout.Name}");
         World.RequestReset();
         UpdateLabStatus();
+    }
+
+    private void RetireFixtures(int tick)
+    {
+        if (!_usingEncounter || _dummies.Count == 0)
+        {
+            return;
+        }
+
+        foreach (CombatActor dummy in _dummies)
+        {
+            World!.RemoveEnemy(dummy);
+        }
+
+        _dummies.Clear();
+        UpdateLabStatus();
+    }
+
+    private void RestoreFixtures()
+    {
+        if (_usingEncounter || _dummies.Count != 0 || DummiesRoot == null || FixtureDummyScene == null)
+        {
+            return;
+        }
+
+        Spawner!.ClearAtBoundary();
+        foreach (Vector3 position in Layouts[_layoutIndex].Positions)
+        {
+            var dummy = FixtureDummyScene.Instantiate<CombatActor>();
+            dummy.DisplayName = $"Dummy {(char)('A' + _dummies.Count)}";
+            dummy.Transform = DummiesRoot.GlobalTransform.AffineInverse() * LayoutTransform(position);
+            DummiesRoot.AddChild(dummy);
+            World!.RegisterActor(dummy);
+            _dummies.Add(dummy);
+        }
     }
 
     /// <summary>A dummy at a layout position, turned to face the player spawn so its front is readable.</summary>
@@ -309,6 +364,20 @@ public partial class CombatLab : Node3D
                 if (_feedbackPanel != null)
                 {
                     _feedbackPanel.Visible = !_feedbackPanel.Visible;
+                    if (_feedbackPanel.Visible)
+                    {
+                        _spawnerPanel?.Hide();
+                    }
+                }
+                break;
+            case Key.Key8:
+                if (_spawnerPanel != null)
+                {
+                    _spawnerPanel.Visible = !_spawnerPanel.Visible;
+                    if (_spawnerPanel.Visible)
+                    {
+                        _feedbackPanel?.Hide();
+                    }
                 }
                 break;
         }
@@ -499,9 +568,10 @@ public partial class CombatLab : Node3D
         string export = string.IsNullOrEmpty(_lastExportPath) ? string.Empty : $" | last export {_lastExportPath}";
         CombatRules rules = World.Resolver.Rules;
         bool comboMaster = PlayerOne?.Pawn?.Combo?.ComboMaster ?? false;
-        Overlay.LabStatus = $"layout: {Layouts[_layoutIndex].Name} | frame mode: {FrameRateModes[_frameRateIndex].Label}{export}\n"
+        string layout = _usingEncounter ? "spawner encounter" : Layouts[_layoutIndex].Name;
+        Overlay.LabStatus = $"layout: {layout} | frame mode: {FrameRateModes[_frameRateIndex].Label}{export}\n"
             + $"combat: hitstop {(rules.HitstopEnabled ? "ON" : "off")} | Combo Master {(comboMaster ? "ON" : "off")} | targets {(rules.TargetsCannotDie ? "cannot die" : "can die")} | buffer {rules.AttackBufferTicks} ticks\n"
-            + $"feedback {(Feedback?.Settings.Enabled == true ? "ON" : "off")} [6 toggle, 7 settings]";
+            + $"feedback {(Feedback?.Settings.Enabled == true ? "ON" : "off")} [6 toggle, 7 settings] | 8 enemy spawner";
     }
 }
 

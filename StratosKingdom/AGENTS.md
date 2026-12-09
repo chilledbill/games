@@ -72,7 +72,7 @@ Scripts/  Core/       CombatWorld (tick phases), PlayerContext (+ PlayerInputMon
           Camera/     CameraRig (presentation), Kh2CameraModel (pure), CameraParameters
           Presentation/ ActorPresenter, CombatFeedback (+ settings, sword trail, generated audio), Billboard
           Debug/      CombatLab, DebugOverlay, InputMonitor (F12, read-only), RangeVisualizer, HitboxVisualizer (key 1), DiagnosticExporter
-          Enemies/    reserved (EnemyBrain, Milestone 7)
+          Enemies/    EnemySpawner, EnemySpawnSettings, EnemySpawnType, SpawnPlacement (EnemyBrain reserved)
 Data/     Movement/ Camera/ Targeting/ Abilities/ Attributes/ ComboRules/ Combat/  (+ reserved Loadouts/ Enemies/ Spells/)
 Tests/    TestRunner.tscn, Framework/, Unit/ (pure), Integration/ (real scene + physics), LabScreenshot.tscn
 Docs/     Specs/, reference_sources.md, KnownDifferences.md, DecisionLog.md, MeasurementLog.md, ControllerTesting.md
@@ -130,5 +130,8 @@ dates in DEVELOPMENT_STATUS.md.
 - CombatFeedback reads effective `HitResolved` results and the posed blade. Keep render impulses
   on `Camera3D` only. Hitstop tuning lives in `CombatRules`, independently of the cosmetics toggle.
   Feedback profiles store explicit Lab settings in JSON. Cosmetic presets do not change hitstop.
+- Register or retire spawned enemies at world boundaries. Removal cancels the enemy execution
+  through ASC, invalidates target IDs, and detaches the body. Encounter operations never use the
+  arena reset to replace enemies.
 - Do not require or bundle original Kingdom Hearts files, models, animations, textures or audio.
 - Do not copy PORT-ONLY behavior from the reference as KH2 behavior without evidence.

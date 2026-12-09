@@ -78,6 +78,7 @@ Combat Lab tools:
 | Restore HP/MP | 5 | — |
 | Toggle combat feedback for an A/B comparison | 6 | - |
 | Open the scrollable feedback panel (presets, effects, audio, hitstop and profiles) | 7 | - |
+| Open enemy spawner and encounter settings | 8 | - |
 
 For a hit comparison, select the **120 u combo fixture** with F3 and reset with F5 between runs.
 Press **7** and try **Subtle**, **Strong** (the project default), or **Exaggerated**. Scroll to
@@ -89,6 +90,12 @@ last save. **Restore Defaults** changes the working values, which you can save t
 Use **Export JSON…** to share the profile or **Import JSON…** to apply someone else's.
 Imported profiles become startup settings when you also press **Save Settings**.
 See the [controller test plan](Docs/ControllerTesting.md).
+
+Press **8** and choose **Spawn Enemies** to replace the standard fixtures with a managed
+encounter. Auto respawn is selected by default. The panel also supports manual batches, a
+fixed roster, and endless waves. **Restart Encounter** replaces the enemies while preserving
+the player and camera state. **Save Settings** keeps the setup for the next launch.
+Press **F3** to return to a standard fixture layout.
 
 ## Tests
 

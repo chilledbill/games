@@ -1,6 +1,6 @@
 # Development status
 
-Last updated: **2026-12-09** · Build: 0.2.2
+Last updated: **2026-12-09** · Build: 0.2.3
 
 ## Current milestone
 
@@ -28,16 +28,17 @@ targets).
 | Hitstop | Per actor, off by default, from the next tick, max of overlapping requests; input captured during it. Independent 0–25 tick normal and finisher overrides in the Lab |
 | Buffer | One-slot attack buffer, actor-time expiry, replace/consume/drop/expire explicit |
 | Presentation | Procedural sword and blade trails, confirmed-contact sparks, mesh-only white flash and recoil, camera render impulses, synthesized swing and hit sounds, stronger finisher cues |
-| Lab | Arena, three dummies, overlay, Input Monitor (F12), hit/hurt drawing (1), Combo Master (2), hitstop (3), targets cannot die (4), restore HP/MP (5), feedback on/off (6), scrollable impact tuning and persistent JSON profiles (7), combo fixtures, tuning reload, diagnostic export, frame-rate modes |
-| Tests | 94 automated tests + render-rate digest script (movement and combat) |
+| Lab | Arena, three dummies, overlay, Input Monitor (F12), hit/hurt drawing (1), Combo Master (2), hitstop (3), targets cannot die (4), restore HP/MP (5), feedback on/off (6), impact tuning (7), enemy spawner (8), combo fixtures, tuning reload, diagnostic export, frame-rate modes |
+| Encounters | Manual, auto respawn, fixed rosters and endless waves. Mixed authored targets, validated fixed or seeded random positions, stable actor removal, and persistent Lab settings |
+| Tests | 101 automated tests + render-rate digest script (movement and combat) |
 
 ## Unfinished (by plan)
 
 - Milestone 3: contextual ground moves (Slapshot, Slide Dash, crowd finisher), ability toggles and
   more combo rows; KH2 wall recoil for swings (KnownDifferences C4).
 - Later: aerial combat (M4), defense (M5), enemies that attack (M7), magic/RC (M8).
-- Lab items still open: in-game attack-data tuning UI (edit .tres + F4 works today), enemy
-  spawning at chosen distance/angle (fixed layouts now), input record/replay.
+- Lab items still open: in-game attack-data tuning UI (edit .tres + F4 works today) and
+  input record/replay.
 - Mouse camera; split-screen presentation (architecture is per-player already).
 
 ## Known bugs and limitations
@@ -56,16 +57,16 @@ targets).
 
 ## Test results
 
-Executed 2026-12-09 for live impact tuning (Windows x64, Godot 4.7.2 .NET, .NET SDK 10.0.405,
+Executed 2026-12-09 for the encounter spawner (Windows x64, Godot 4.7.2 .NET, .NET SDK 10.0.405,
 target framework net8.0). Tests used a writable temporary Godot user-data profile and disabled the
 NuGet audit for this offline run.
 
 | Command | Result |
 |---|---|
 | `dotnet build` | 0 warnings, 0 errors with audit disabled |
-| `Tools/run_tests.ps1 -Godot <console-exe>` | **94 passed, 0 failed** (520 checks), including presets, live sliders, JSON round trip, separate hitstop overrides, and simulation equivalence with exaggerated cosmetics on/off |
+| `Tools/run_tests.ps1 -Godot <console-exe>` | **101 passed, 0 failed** (588 checks), including validated placement, actual strike defeat and respawn, fixed encounters, deterministic seeded waves, actor cleanup and target invalidation |
 | `Tools/run_render_rate_check.ps1 -Godot <console-exe>` | **PASS**. Digest `1E84C16EB2AD04DC-D277E16023FBF798` matches 0.2.0 at 30, 60, 120, 144 and 240 fps |
-| Scripted graphical launches at 960×540 | Inspected the top and bottom of the scrollable panel and confirmed the second process restored the saved spark count and both hitstop durations. Manual feel and audio balance await playtesting. |
+| Scripted graphical launches at 960×540 | Checked the spawner panel with four visible mixed enemies and confirmed a fresh process restored saved count, capacity and seed. |
 
 Spec acceptance tests covered so far: T01, T02, T03, **T04** (120 u: 151→153→155, pure and in
 physics), **T05** (250 u: 153→151→155), **T06** (whiff alternation, count stays 1; Combo Master

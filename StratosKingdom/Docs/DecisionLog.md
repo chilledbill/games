@@ -215,3 +215,23 @@ Save Settings atomically writes the versioned `user://combat_feedback.json` star
 The same format can be exported and imported by path. Restore Defaults affects the working
 settings, and Save Settings makes that choice durable. Cosmetic presets leave hitstop alone.
 
+## D-021 Lab enemy spawner (2026-12-09)
+
+EnemySpawner runs at the structural boundary after phase 7. All placement and respawn delays
+use the total number of simulation ticks completed. Zero delay allows replacement on the next
+tick after removal so the physics broadphase can drop the old body. Removal ends the enemy's
+execution through ASC, disconnects its ledger callback, drops live resolver contacts, invalidates
+target candidates and locks, and detaches the body. Historical hit results keep their old IDs.
+
+Placement probes for a floor, checks world line of sight from the player, and checks the enemy's
+authored body shape against world and actor bodies. A conservative footprint test covers actors
+registered during the same boundary. Fixed placement uses evenly spaced angles around the player.
+Randomized placement samples a seeded sector around the requested angle and a distance within 20%
+of the request. Both use the current player position and facing on each attempt.
+
+The Lab starts with its authored fixtures. Spawner actions switch the Lab to the managed
+encounter. F3 restores the authored fixtures using the existing arena reset. Restart Encounter
+clears and restarts only the managed enemies. The panel saves staging settings in
+`user://enemy_spawner.json` and requires a Spawn or Restart command to start them.
+The two Lab types are static training targets, with different authored health, defense and color.
+

@@ -1,4 +1,4 @@
-[gd_scene load_steps=40 format=3]
+[gd_scene load_steps=45 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Debug/CombatLab.cs" id="1_lab"]
 [ext_resource type="Script" path="res://Scripts/Core/CombatWorld.cs" id="2_world"]
@@ -16,6 +16,21 @@
 [ext_resource type="Resource" path="res://Data/Combat/CombatRules.tres" id="14_rules"]
 [ext_resource type="Script" path="res://Scripts/Presentation/CombatFeedback.cs" id="15_feedback"]
 [ext_resource type="Resource" path="res://Data/Presentation/DefaultCombatFeedback.tres" id="16_feedback_defaults"]
+[ext_resource type="Script" path="res://Scripts/Enemies/EnemySpawner.cs" id="17_spawner"]
+[ext_resource type="Script" path="res://Scripts/Enemies/EnemySpawnType.cs" id="18_enemy_type"]
+[ext_resource type="PackedScene" path="res://Scenes/Enemies/ArmoredDummy.tscn" id="19_armored"]
+
+[sub_resource type="Resource" id="Resource_training_dummy"]
+script = ExtResource("18_enemy_type")
+Key = "training_dummy"
+Label = "Training Dummy"
+Scene = ExtResource("10_dummy")
+
+[sub_resource type="Resource" id="Resource_armored_dummy"]
+script = ExtResource("18_enemy_type")
+Key = "armored_dummy"
+Label = "Armored Dummy"
+Scene = ExtResource("19_armored")
 
 [sub_resource type="ProceduralSkyMaterial" id="Sky_material"]
 sky_top_color = Color(0.2, 0.27, 0.42, 1)
@@ -106,7 +121,7 @@ size = Vector3(1, 4, 1)
 material = SubResource("Material_inner")
 size = Vector3(1, 4, 1)
 
-[node name="CombatLab" type="Node3D" node_paths=PackedStringArray("World", "PlayerOne", "DummiesRoot", "Overlay", "Ranges", "InputMonitor", "Hitboxes", "Feedback", "DebugUi")]
+[node name="CombatLab" type="Node3D" node_paths=PackedStringArray("World", "PlayerOne", "DummiesRoot", "Overlay", "Ranges", "InputMonitor", "Hitboxes", "Feedback", "DebugUi", "Spawner")]
 script = ExtResource("1_lab")
 World = NodePath("CombatWorld")
 PlayerOne = NodePath("PlayerContext")
@@ -117,10 +132,16 @@ InputMonitor = NodePath("DebugUI/InputMonitor")
 Hitboxes = NodePath("HitboxVisualizer")
 Feedback = NodePath("CombatFeedback")
 DebugUi = NodePath("DebugUI")
+Spawner = NodePath("EnemySpawner")
+FixtureDummyScene = ExtResource("10_dummy")
 
 [node name="CombatWorld" type="Node" parent="."]
 script = ExtResource("2_world")
 Rules = ExtResource("14_rules")
+
+[node name="EnemySpawner" type="Node3D" parent="."]
+script = ExtResource("17_spawner")
+Catalog = Array[ExtResource("18_enemy_type")]([SubResource("Resource_training_dummy"), SubResource("Resource_armored_dummy")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_lab")

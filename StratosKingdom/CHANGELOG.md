@@ -2,6 +2,15 @@
 
 All dates are 2026. Versions are milestone builds of the Combat Lab prototype.
 
+## [0.2.3] - 2026-12-09 - Enemy spawner and encounter testing
+
+- Press **8** for manual spawning, auto respawn, fixed encounters, and endless waves.
+  Use training dummies, armored dummies, or a mixed roster.
+- Adjust count, capacity, delay, player-relative placement, health, and the placement seed.
+  Save the panel settings for the next launch.
+- Enemies enter and leave at world boundaries. Blocked positions stay pending, retired IDs
+  invalidate targeting, and an encounter restart preserves the player's arena state.
+
 ## [0.2.2] - 2026-12-09 - Live impact tuning
 
 - The scrollable Combat Feedback panel has individual live sliders for camera shake, hit sparks,

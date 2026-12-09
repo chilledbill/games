@@ -126,6 +126,21 @@ defeated dummies.
    and hitstop values return. Export a JSON file to share. After importing one, save it if you
    want it to load on future launches.
 
+## I. Enemy spawner
+
+1. Press **8**, choose **Auto respawn**, and press **Spawn Enemies**. Mixed uses the training
+   and armored dummies. Try health **0** to use their authored health or set a specific HP.
+2. Defeat one enemy. A replacement appears after the selected delay in 60 Hz simulation ticks.
+   Check that the old lock clears and your position and HP are preserved.
+3. Try a fixed encounter and endless waves. A fixed roster ends after every authored slot
+   has been defeated. Endless waits until all enemies in the current wave have been defeated.
+   Manual adds a batch up to the maximum simultaneous count.
+4. Try a short distance or aim at a wall. A blocked slot stays pending and will retry when
+   a valid position becomes available. Use **Clear Enemies** to stop the encounter and cancel
+   queued spawns, or **Restart Encounter** to apply new values.
+5. **Save Settings** keeps the selected mode and numbers when reopening the game. Press
+   **F3** to return to the standard fixture layouts.
+
 ## Report back
 
 For each ✗ please note: what you did, what you expected from KH2FM, and what happened. A short

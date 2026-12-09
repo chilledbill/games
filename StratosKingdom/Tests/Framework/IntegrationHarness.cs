@@ -55,6 +55,7 @@ public sealed class IntegrationHarness
         var scene = GD.Load<PackedScene>(LabScenePath);
         var lab = scene.Instantiate<CombatLab>();
         lab.LoadSavedFeedback = false;
+        lab.LoadSavedSpawner = false;
         _host.AddChild(lab);
         var instance = new LabInstance(lab);
         instance.Context.SetCommandSource(new ScriptedCommandSource(script ?? (_ => default), worldSpaceStick));

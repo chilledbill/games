@@ -92,6 +92,25 @@ public partial class TargetingController : Node
         return null;
     }
 
+    internal void ForgetActor(ActorId id, int worldTick)
+    {
+        _candidates.RemoveAll(candidate => candidate.Id == id);
+        if (SoftTarget == id)
+        {
+            SoftTarget = ActorId.None;
+        }
+
+        if (HardLock == id)
+        {
+            ReleaseHardLock(worldTick, "target removed");
+        }
+
+        if (LastSoftEvaluations is List<CandidateEvaluation> evaluations)
+        {
+            evaluations.RemoveAll(evaluation => evaluation.Id == id);
+        }
+    }
+
     public void ResetRuntimeState()
     {
         SoftTarget = ActorId.None;
