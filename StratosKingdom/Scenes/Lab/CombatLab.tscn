@@ -1,4 +1,4 @@
-[gd_scene load_steps=45 format=3]
+[gd_scene load_steps=52 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Debug/CombatLab.cs" id="1_lab"]
 [ext_resource type="Script" path="res://Scripts/Core/CombatWorld.cs" id="2_world"]
@@ -19,6 +19,10 @@
 [ext_resource type="Script" path="res://Scripts/Enemies/EnemySpawner.cs" id="17_spawner"]
 [ext_resource type="Script" path="res://Scripts/Enemies/EnemySpawnType.cs" id="18_enemy_type"]
 [ext_resource type="PackedScene" path="res://Scenes/Enemies/ArmoredDummy.tscn" id="19_armored"]
+[ext_resource type="PackedScene" path="res://Scenes/Enemies/SparringEnemy.tscn" id="20_sparring"]
+[ext_resource type="Resource" path="res://Data/Enemies/Pursuer.tres" id="21_pursuer"]
+[ext_resource type="Resource" path="res://Data/Enemies/Circling.tres" id="22_circling"]
+[ext_resource type="Resource" path="res://Data/Enemies/Attacker.tres" id="23_attacker"]
 
 [sub_resource type="Resource" id="Resource_training_dummy"]
 script = ExtResource("18_enemy_type")
@@ -31,6 +35,27 @@ script = ExtResource("18_enemy_type")
 Key = "armored_dummy"
 Label = "Armored Dummy"
 Scene = ExtResource("19_armored")
+
+[sub_resource type="Resource" id="Resource_pursuer"]
+script = ExtResource("18_enemy_type")
+Key = "pursuer"
+Label = "Passive Pursuer"
+Scene = ExtResource("20_sparring")
+BehaviorProfile = ExtResource("21_pursuer")
+
+[sub_resource type="Resource" id="Resource_circling"]
+script = ExtResource("18_enemy_type")
+Key = "circling"
+Label = "Circling Enemy"
+Scene = ExtResource("20_sparring")
+BehaviorProfile = ExtResource("22_circling")
+
+[sub_resource type="Resource" id="Resource_attacker"]
+script = ExtResource("18_enemy_type")
+Key = "attacker"
+Label = "Basic Attacker"
+Scene = ExtResource("20_sparring")
+BehaviorProfile = ExtResource("23_attacker")
 
 [sub_resource type="ProceduralSkyMaterial" id="Sky_material"]
 sky_top_color = Color(0.2, 0.27, 0.42, 1)
@@ -141,7 +166,7 @@ Rules = ExtResource("14_rules")
 
 [node name="EnemySpawner" type="Node3D" parent="."]
 script = ExtResource("17_spawner")
-Catalog = Array[ExtResource("18_enemy_type")]([SubResource("Resource_training_dummy"), SubResource("Resource_armored_dummy")])
+Catalog = Array[ExtResource("18_enemy_type")]([SubResource("Resource_training_dummy"), SubResource("Resource_armored_dummy"), SubResource("Resource_pursuer"), SubResource("Resource_circling"), SubResource("Resource_attacker")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_lab")
@@ -244,18 +269,6 @@ shape = SubResource("BoxShape3D_Pillar")
 mesh = SubResource("BoxMesh_Pillar")
 
 [node name="Dummies" type="Node3D" parent="."]
-
-[node name="DummyA" parent="Dummies" instance=ExtResource("10_dummy")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
-DisplayName = "Dummy A"
-
-[node name="DummyB" parent="Dummies" instance=ExtResource("10_dummy")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, -5)
-DisplayName = "Dummy B"
-
-[node name="DummyC" parent="Dummies" instance=ExtResource("10_dummy")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -6)
-DisplayName = "Dummy C"
 
 [node name="Player" parent="." instance=ExtResource("9_player")]
 

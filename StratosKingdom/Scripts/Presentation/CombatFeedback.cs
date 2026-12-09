@@ -193,7 +193,7 @@ public partial class CombatFeedback : Node3D
 
         // PROVISIONAL. Reflect the fan off the contact surface so the streaks stay visible.
         var random = new Random(unchecked(hit.WorldTick * 397 ^ hit.Defender.Value));
-        var velocities = new Vector3[hit.IsFinisher ? 60 : 35];
+        var velocities = new Vector3[hit.IsFinisher ? CombatFeedbackSettings.MaxFinisherSparks : CombatFeedbackSettings.MaxNormalSparks];
         Vector3 side = hit.ImpactDirection.Cross(Vector3.Up);
         Vector3 spray = hit.ImpactDirection.Dot(hit.ContactNormal) < 0.0f
             ? hit.ImpactDirection.Bounce(hit.ContactNormal)

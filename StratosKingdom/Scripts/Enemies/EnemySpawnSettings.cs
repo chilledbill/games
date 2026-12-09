@@ -8,12 +8,13 @@ public enum EncounterMode { Manual, Respawn, EndlessWaves, Fixed }
 public sealed record EnemySpawnSettings
 {
     public const string Mixed = "mixed";
-    public const int MaxCount = 32;
-    public const int MaxSimultaneous = 16;
-    public const int MaxDelayTicks = 1800;
-    public const int MaxHealth = 9999;
+    public const int MaxCount = 128;
+    public const int MaxSimultaneous = 48;
+    public const int MaxDelayTicks = 7200;
+    public const int MaxHealth = 99999;
     public const float MinDistance = 0.25f;
-    public const float MaxDistance = 30.0f;
+    public const float MaxDistance = 80.0f;
+    public const float MaxAngleDegrees = 360.0f;
 
     public EncounterMode Mode { get; init; } = EncounterMode.Respawn;
     public string EnemyType { get; init; } = Mixed;
@@ -34,7 +35,7 @@ public sealed record EnemySpawnSettings
         Capacity = Math.Clamp(Capacity, 1, MaxSimultaneous),
         DelayTicks = Math.Clamp(DelayTicks, 0, MaxDelayTicks),
         Distance = float.IsFinite(Distance) ? Math.Clamp(Distance, MinDistance, MaxDistance) : 4.0f,
-        AngleDegrees = float.IsFinite(AngleDegrees) ? Math.Clamp(AngleDegrees, -180.0f, 180.0f) : 0.0f,
+        AngleDegrees = float.IsFinite(AngleDegrees) ? Math.Clamp(AngleDegrees, -MaxAngleDegrees, MaxAngleDegrees) : 0.0f,
         Health = Math.Clamp(Health, 0, MaxHealth),
         Seed = Math.Max(0, Seed),
     };

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using StratosKingdom.Abilities;
 using StratosKingdom.Camera;
@@ -47,11 +48,16 @@ public partial class CombatLab : Node3D
     private string _lastExportPath = string.Empty;
     private CombatFeedbackPanel? _feedbackPanel;
     private EnemySpawnerPanel? _spawnerPanel;
+    private EnemyBehaviorPanel? _enemyPanel;
     private bool _usingEncounter;
+    private bool _waitingForWalkIn;
+    private bool _rebuildFixtures;
     private string? _authoredRulesPath;
 
     public bool LoadSavedFeedback { get; set; } = true;
     public bool LoadSavedSpawner { get; set; } = true;
+    public bool LoadSavedBehavior { get; set; } = true;
+    public bool WalkInEnabled { get; set; } = true;
 
     [Export]
     public CombatWorld? World { get; set; }
@@ -92,10 +98,18 @@ public partial class CombatLab : Node3D
         new DummyLayout("occluded behind wall", new[] { new Vector3(0, 0, 9.5f), new Vector3(2.5f, 0, -2), new Vector3(-2.5f, 0, -2) }),
         new DummyLayout("combo fixture 120 u (T04)", new[] { new Vector3(0, 0, -1.2f), new Vector3(8, 0, 8), new Vector3(-8, 0, 8) }),
         new DummyLayout("combo fixture 250 u (T05)", new[] { new Vector3(0, 0, -2.5f), new Vector3(8, 0, 8), new Vector3(-8, 0, 8) }),
+        new DummyLayout("one passive pursuer", new[] { new Vector3(0, 0, -4) }, new[] { "pursuer" }),
+        new DummyLayout("one circling enemy", new[] { new Vector3(0, 0, -4) }, new[] { "circling" }),
+        new DummyLayout("one basic attacker", new[] { new Vector3(0, 0, -4) }, new[] { "attacker" }),
+        new DummyLayout("three moving enemies", new[] { new Vector3(-2.5f, 0, -4), new Vector3(2.5f, 0, -4), new Vector3(0, 0, -5.5f) },
+            new[] { "pursuer", "circling", "attacker" }),
     };
 
     public const int Fixture120LayoutIndex = 5;
     public const int Fixture250LayoutIndex = 6;
+    public const int FirstEnemyBehaviorLayout = 7;
+    private const float WalkInStartZ = 6.0f;
+    private const float WalkInTriggerZ = 0.1f;
 
     public override void _Ready()
     {
@@ -107,24 +121,17 @@ public partial class CombatLab : Node3D
 
         // Explicit registration: the player pawn first (stable ID A1), then dummies in scene order.
         World.RegisterActor(PlayerOne.Pawn);
-        if (DummiesRoot != null)
+        if (WalkInEnabled)
         {
-            foreach (Node child in DummiesRoot.GetChildren())
-            {
-                if (child is CombatActor dummy)
-                {
-                    // Place each dummy at its slot of the default layout before registration, so
-                    // its spawn transform (used by reset) is the layout position.
-                    DummyLayout layout = Layouts[0];
-                    if (_dummies.Count < layout.Positions.Length)
-                    {
-                        dummy.GlobalTransform = LayoutTransform(layout.Positions[_dummies.Count]);
-                    }
-
-                    _dummies.Add(dummy);
-                    World.RegisterActor(dummy);
-                }
-            }
+            _layoutIndex = FirstEnemyBehaviorLayout + 2;
+            CombatActor player = PlayerOne.Pawn;
+            player.SpawnTransform = new Transform3D(player.SpawnTransform.Basis, new Vector3(0, 0, WalkInStartZ));
+            player.Movement?.TeleportTo(player.SpawnTransform);
+            ArmWalkIn();
+        }
+        else
+        {
+            BuildFixtures();
         }
 
         World.RegisterPlayer(PlayerOne);
@@ -140,19 +147,23 @@ public partial class CombatLab : Node3D
         if (Spawner != null && DebugUi != null)
         {
             // Fixture changes run first so the spawner sees the current arena at its boundary.
-            World.TickCompleted += RetireFixtures;
+            World.TickCompleted += UpdateEncounter;
             World.ResetCompleted += RestoreFixtures;
             Spawner.ConnectWorld(World, PlayerOne.Pawn);
             _spawnerPanel = new EnemySpawnerPanel();
             DebugUi.AddChild(_spawnerPanel);
             _spawnerPanel.Initialize(Spawner, () => _usingEncounter = true, LoadSavedSpawner);
+            _enemyPanel = new EnemyBehaviorPanel();
+            DebugUi.AddChild(_enemyPanel);
+            _enemyPanel.Initialize(World, Spawner.Catalog, ApplyLayout, LoadSavedBehavior);
         }
 
         if (PlayerOne.DeviceInput != null)
         {
             PlayerOne.DeviceInput.IgnoreMousePressAt = position =>
                 (_feedbackPanel is { Visible: true } && _feedbackPanel.GetGlobalRect().HasPoint(position))
-                || (_spawnerPanel is { Visible: true } && _spawnerPanel.GetGlobalRect().HasPoint(position));
+                || (_spawnerPanel is { Visible: true } && _spawnerPanel.GetGlobalRect().HasPoint(position))
+                || (_enemyPanel is { Visible: true } && _enemyPanel.GetGlobalRect().HasPoint(position));
         }
         if (Overlay != null)
         {
@@ -198,6 +209,7 @@ public partial class CombatLab : Node3D
         _layoutIndex = ((index % Layouts.Count) + Layouts.Count) % Layouts.Count;
         _usingEncounter = false;
         DummyLayout layout = Layouts[_layoutIndex];
+        _rebuildFixtures = layout.EnemyTypes != null || _dummies.Any(dummy => dummy.Brain != null);
         for (int dummyIndex = 0; dummyIndex < _dummies.Count && dummyIndex < layout.Positions.Length; dummyIndex++)
         {
             _dummies[dummyIndex].SpawnTransform = LayoutTransform(layout.Positions[dummyIndex]);
@@ -208,36 +220,101 @@ public partial class CombatLab : Node3D
         UpdateLabStatus();
     }
 
-    private void RetireFixtures(int tick)
+    private void ArmWalkIn()
     {
-        if (!_usingEncounter || _dummies.Count == 0)
+        _waitingForWalkIn = true;
+        if (Spawner != null)
         {
-            return;
+            Spawner.PlacementEnabled = false;
         }
+    }
 
+    private void RetireFixtures()
+    {
         foreach (CombatActor dummy in _dummies)
         {
             World!.RemoveEnemy(dummy);
         }
 
         _dummies.Clear();
+    }
+
+    private void UpdateEncounter(int tick)
+    {
+        if (_usingEncounter && _dummies.Count != 0)
+        {
+            RetireFixtures();
+            UpdateLabStatus();
+        }
+
+        if (!_waitingForWalkIn || PlayerOne?.Pawn is not { } pawn || pawn.GlobalPosition.Z > WalkInTriggerZ)
+        {
+            return;
+        }
+
+        _waitingForWalkIn = false;
+        if (Spawner != null)
+        {
+            Spawner.PlacementEnabled = true;
+        }
+
+        if (!_usingEncounter)
+        {
+            BuildFixtures();
+        }
+
         UpdateLabStatus();
     }
 
     private void RestoreFixtures()
     {
-        if (_usingEncounter || _dummies.Count != 0 || DummiesRoot == null || FixtureDummyScene == null)
+        if (WalkInEnabled)
+        {
+            ArmWalkIn();
+            RetireFixtures();
+        }
+
+        if (_usingEncounter)
         {
             return;
         }
 
-        Spawner!.ClearAtBoundary();
-        foreach (Vector3 position in Layouts[_layoutIndex].Positions)
+        Spawner?.ClearAtBoundary();
+        if (_rebuildFixtures)
         {
-            var dummy = FixtureDummyScene.Instantiate<CombatActor>();
-            dummy.DisplayName = $"Dummy {(char)('A' + _dummies.Count)}";
+            RetireFixtures();
+            _rebuildFixtures = false;
+        }
+
+        if (!_waitingForWalkIn && _dummies.Count == 0)
+        {
+            BuildFixtures();
+        }
+
+        UpdateLabStatus();
+    }
+
+    private void BuildFixtures()
+    {
+        if (DummiesRoot == null || FixtureDummyScene == null)
+        {
+            return;
+        }
+
+        DummyLayout layout = Layouts[_layoutIndex];
+        for (int index = 0; index < layout.Positions.Length; index++)
+        {
+            Vector3 position = layout.Positions[index];
+            EnemySpawnType? type = layout.EnemyTypes is { } keys
+                ? Spawner?.Catalog.FirstOrDefault(entry => entry.Key == keys[index]) : null;
+            CombatActor? dummy = type?.InstantiateActor() ?? FixtureDummyScene.Instantiate<CombatActor>();
+            if (type == null)
+            {
+                dummy.DisplayName = $"Dummy {(char)('A' + index)}";
+            }
+
             dummy.Transform = DummiesRoot.GlobalTransform.AffineInverse() * LayoutTransform(position);
-            DummiesRoot.AddChild(dummy);
+            DummiesRoot.AddChild(dummy, forceReadableName: true);
             World!.RegisterActor(dummy);
             _dummies.Add(dummy);
         }
@@ -367,6 +444,7 @@ public partial class CombatLab : Node3D
                     if (_feedbackPanel.Visible)
                     {
                         _spawnerPanel?.Hide();
+                        _enemyPanel?.Hide();
                     }
                 }
                 break;
@@ -377,6 +455,18 @@ public partial class CombatLab : Node3D
                     if (_spawnerPanel.Visible)
                     {
                         _feedbackPanel?.Hide();
+                        _enemyPanel?.Hide();
+                    }
+                }
+                break;
+            case Key.Key9:
+                if (_enemyPanel != null)
+                {
+                    _enemyPanel.Visible = !_enemyPanel.Visible;
+                    if (_enemyPanel.Visible)
+                    {
+                        _feedbackPanel?.Hide();
+                        _spawnerPanel?.Hide();
                     }
                 }
                 break;
@@ -569,11 +659,17 @@ public partial class CombatLab : Node3D
         CombatRules rules = World.Resolver.Rules;
         bool comboMaster = PlayerOne?.Pawn?.Combo?.ComboMaster ?? false;
         string layout = _usingEncounter ? "spawner encounter" : Layouts[_layoutIndex].Name;
+        if (_waitingForWalkIn)
+        {
+            layout += " | walk forward to spawn";
+        }
+
+        Overlay.WalkInPending = _waitingForWalkIn;
         Overlay.LabStatus = $"layout: {layout} | frame mode: {FrameRateModes[_frameRateIndex].Label}{export}\n"
             + $"combat: hitstop {(rules.HitstopEnabled ? "ON" : "off")} | Combo Master {(comboMaster ? "ON" : "off")} | targets {(rules.TargetsCannotDie ? "cannot die" : "can die")} | buffer {rules.AttackBufferTicks} ticks\n"
-            + $"feedback {(Feedback?.Settings.Enabled == true ? "ON" : "off")} [6 toggle, 7 settings] | 8 enemy spawner";
+            + $"feedback {(Feedback?.Settings.Enabled == true ? "ON" : "off")} [6 toggle, 7 settings] | 8 spawner | 9 enemy AI";
     }
 }
 
 /// <summary>Named positions for the three lab dummies.</summary>
-public sealed record DummyLayout(string Name, Vector3[] Positions);
+public sealed record DummyLayout(string Name, Vector3[] Positions, string[]? EnemyTypes = null);

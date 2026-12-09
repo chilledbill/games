@@ -18,8 +18,8 @@ public partial class CombatFeedbackPanel : PanelContainer
     private Action _statusChanged = null!;
     private Label _message = null!;
     private CheckBox _hitstop = null!;
-    private SliderRow _normalHitstop = null!;
-    private SliderRow _finisherHitstop = null!;
+    private NumericTuningRow _normalHitstop = null!;
+    private NumericTuningRow _finisherHitstop = null!;
     private FileDialog _fileDialog = null!;
     private readonly List<Action> _refreshControls = new();
 
@@ -88,8 +88,9 @@ public partial class CombatFeedbackPanel : PanelContainer
                 AddGroupToggle(rows, currentGroup, settings);
             }
 
-            SliderRow row = AddSlider(rows, slider.Label, slider.Unit, slider.Min, slider.Max, slider.Step,
-                value => { slider.Apply(settings, value); _feedback.ApplySettings(); });
+            var row = new NumericTuningRow(rows, slider.Label, slider.Unit, slider.Help, slider.Min, slider.Max, slider.Step,
+                value => { slider.Apply(settings, value); _feedback.ApplySettings(); },
+                () => ResetFeedbackSlider(slider));
             row.Control.Name = slider.Key;
             _refreshControls.Add(() => row.Refresh(slider.Read(settings)));
         }
@@ -98,11 +99,14 @@ public partial class CombatFeedbackPanel : PanelContainer
         _hitstop = new CheckBox { Text = "Hitstop enabled (3)", FocusMode = FocusModeEnum.None };
         _hitstop.Toggled += value => SetRules(_world.Resolver.Rules.CopyWith(hitstop: value));
         rows.AddChild(_hitstop);
-        _normalHitstop = AddSlider(rows, "Normal hitstop", " ticks", 0, CombatRules.MaxLabHitstopTicks, 1,
-            value => SetHitstopDuration((int)value, finisher: false));
+        const string hitstopHelp = "Freeze duration in 60 Hz ticks after an effective hit. Enable hitstop above to use it.";
+        _normalHitstop = new NumericTuningRow(rows, "Normal hitstop", "ticks", hitstopHelp, 0, CombatRules.MaxLabHitstopTicks, 1,
+            value => SetHitstopDuration((int)value, finisher: false),
+            () => SetHitstopDuration(_defaultRules.HitstopOverrides.NormalTicks, finisher: false));
         _normalHitstop.Control.Name = "NormalHitstopTicks";
-        _finisherHitstop = AddSlider(rows, "Finisher hitstop", " ticks", 0, CombatRules.MaxLabHitstopTicks, 1,
-            value => SetHitstopDuration((int)value, finisher: true));
+        _finisherHitstop = new NumericTuningRow(rows, "Finisher hitstop", "ticks", hitstopHelp, 0, CombatRules.MaxLabHitstopTicks, 1,
+            value => SetHitstopDuration((int)value, finisher: true),
+            () => SetHitstopDuration(_defaultRules.HitstopOverrides.FinisherTicks, finisher: true));
         _finisherHitstop.Control.Name = "FinisherHitstopTicks";
 
         _fileDialog = new FileDialog
@@ -162,12 +166,20 @@ public partial class CombatFeedbackPanel : PanelContainer
         SyncHitstop();
     }
 
-    private void SetHitstopDuration(int ticks, bool finisher)
+    private void SetHitstopDuration(int? ticks, bool finisher)
     {
         CombatRules rules = _world.Resolver.Rules;
         CombatRules.HitstopDurations durations = rules.HitstopOverrides;
         durations = finisher ? durations with { FinisherTicks = ticks } : durations with { NormalTicks = ticks };
         SetRules(rules.CopyWith(hitstopOverrides: durations));
+        SyncHitstop();
+    }
+
+    private void ResetFeedbackSlider(CombatFeedbackSettings.Slider slider)
+    {
+        slider.Apply(_feedback.Settings, slider.Read(_feedback.Defaults ?? new CombatFeedbackSettings()));
+        _feedback.ApplySettings();
+        RefreshControls();
     }
 
     private void SetRules(CombatRules rules)
@@ -295,21 +307,4 @@ public partial class CombatFeedbackPanel : PanelContainer
         _refreshControls.Add(() => toggle.SetPressedNoSignal(read()));
     }
 
-    private sealed record SliderRow(HSlider Control, Action<float> Refresh);
-
-    private static SliderRow AddSlider(VBoxContainer rows, string title, string unit, float min, float max, float step,
-        Action<float> changed)
-    {
-        var readout = new Label();
-        var slider = new HSlider { MinValue = min, MaxValue = max, Step = step, FocusMode = FocusModeEnum.None };
-        void UpdateText(double value) => readout.Text = unit == "%" ? $"{title}  {value:P0}" : $"{title}  {value:0.###}{unit}";
-        slider.ValueChanged += value => { UpdateText(value); changed((float)value); };
-        rows.AddChild(readout);
-        rows.AddChild(slider);
-        return new SliderRow(slider, value =>
-        {
-            slider.SetValueNoSignal(value);
-            UpdateText(slider.Value);
-        });
-    }
 }

@@ -47,6 +47,11 @@ public partial class SwordTrail : MeshInstance3D
             return;
         }
 
+        if (_samples.Count == 240)
+        {
+            _samples.RemoveAt(0);
+        }
+
         _samples.Add(new BladeSample(root, tip, _clock, swing, finisher));
         SetProcess(true);
     }

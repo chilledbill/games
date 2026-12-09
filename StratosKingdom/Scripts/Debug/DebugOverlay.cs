@@ -52,6 +52,7 @@ public partial class DebugOverlay : Label
 
     /// <summary>Extra lines supplied by the Combat Lab (layout name, FPS cap, last export path).</summary>
     public string LabStatus { get; set; } = string.Empty;
+    public bool WalkInPending { get; set; }
 
     public override void _Ready()
     {
@@ -94,7 +95,7 @@ public partial class DebugOverlay : Label
 
         var text = new StringBuilder();
         string runState = World.IsPaused ? "PAUSED (F7 step)" : World.SlowMotionFactor < 1.0f ? $"SLOW x{World.SlowMotionFactor:0.00}" : "running";
-        text.AppendLine("STRATOS KINGDOM · Combat Lab · Milestone 2: basic ground combat");
+        text.AppendLine("STRATOS KINGDOM · Combat Lab · Milestone 2.5: sparring");
         text.AppendLine($"render {Engine.GetFramesPerSecond():0} fps | sim 60 Hz | world tick {World.WorldTick} | {runState} | sim cost {World.LastTickMilliseconds:0.00} ms");
         if (!string.IsNullOrEmpty(LabStatus))
         {
@@ -118,6 +119,10 @@ public partial class DebugOverlay : Label
         var text = new StringBuilder();
         string runState = World!.IsPaused ? "PAUSED" : World.SlowMotionFactor < 1.0f ? $"SLOW x{World.SlowMotionFactor:0.00}" : "run";
         text.AppendLine($"tick {World.WorldTick} | {runState} | {Engine.GetFramesPerSecond():0} fps | F1 more");
+        if (WalkInPending)
+        {
+            text.AppendLine("Walk forward (W / left stick) to spawn enemies");
+        }
         if (pawn.Movement != null)
         {
             LocomotionModel model = pawn.Movement.Model;
@@ -140,10 +145,19 @@ public partial class DebugOverlay : Label
 
         if (pawn.Targeting != null)
         {
-            text.Append($"soft {Describe(pawn.Targeting.SoftTarget)} | lock {Describe(pawn.Targeting.HardLock)}");
+            text.AppendLine($"soft {Describe(pawn.Targeting.SoftTarget)} | lock {Describe(pawn.Targeting.HardLock)}");
         }
 
+        AppendEnemyStates(text);
         return text.ToString();
+    }
+
+    private void AppendEnemyStates(StringBuilder text)
+    {
+        foreach (CombatActor actor in World!.Actors.Where(actor => actor.Brain != null).Take(4))
+        {
+            text.AppendLine($"{actor.DisplayName} ({actor.Id}): {actor.Brain!.State}");
+        }
     }
 
     private static string DescribeCombo(CombatActor pawn)
@@ -192,7 +206,8 @@ public partial class DebugOverlay : Label
                 continue;
             }
 
-            string state = actor.IsDefeated ? "DEFEATED" : actor.Abilities.ActiveExecution?.Ability.Id.ToString() ?? "idle";
+            string state = actor.Brain?.State.ToString()
+                ?? (actor.IsDefeated ? "DEFEATED" : actor.Abilities.ActiveExecution?.Ability.Id.ToString() ?? "idle");
             string stop = actor.HitstopRemaining > 0 ? $" stop {actor.HitstopRemaining}" : string.Empty;
             targets.Append($" {actor.DisplayName}({actor.Id}) hp {actor.Abilities.Attributes.Hp} {state}{stop} |");
         }

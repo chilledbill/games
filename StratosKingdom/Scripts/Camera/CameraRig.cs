@@ -21,6 +21,7 @@ public partial class CameraRig : Node3D
     private CombatActor? _subject;
     private Vector3 _impactDirection;
     private float _impactAge;
+    private bool _snapOnCameraTick;
     private CombatFeedbackSettings? _impactSettings;
     private bool _impactFinisher;
     private Vector2 _baseCameraOffset;
@@ -77,6 +78,7 @@ public partial class CameraRig : Node3D
         }
 
         SnapToModel();
+        _snapOnCameraTick = true;
     }
 
     /// <summary>Planar view direction of the last tick, used to make the move stick camera-relative.</summary>
@@ -102,6 +104,14 @@ public partial class CameraRig : Node3D
         Model.Tick(BuildSubject(_subject), controls, lockCameraPoint, QueryWall);
         _currentEye = Model.Eye;
         _currentLook = Model.LookPoint;
+        if (_snapOnCameraTick)
+        {
+            // The first physics query after a spawn or reset can pull the eye past a wall.
+            // A camera cut should never interpolate through that wall from the old eye.
+            _previousEye = _currentEye;
+            _previousLook = _currentLook;
+            _snapOnCameraTick = false;
+        }
     }
 
     /// <summary>Reset: hard cut behind the subject.</summary>
@@ -114,6 +124,7 @@ public partial class CameraRig : Node3D
 
         Model.SnapBehind(BuildSubject(_subject));
         SnapToModel();
+        _snapOnCameraTick = true;
         ClearImpactImpulse();
     }
 

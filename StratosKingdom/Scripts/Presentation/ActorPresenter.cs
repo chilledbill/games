@@ -3,6 +3,7 @@ using Godot;
 using StratosKingdom.Abilities;
 using StratosKingdom.Characters;
 using StratosKingdom.Combat;
+using StratosKingdom.Enemies;
 
 namespace StratosKingdom.Presentation;
 
@@ -42,6 +43,9 @@ public partial class ActorPresenter : Node
 
     [Export]
     public Node3D? WeaponPivot { get; set; }
+
+    [Export]
+    public Node3D? AttackTelegraph { get; set; }
 
     [Export]
     public MeshInstance3D? GroundShadow { get; set; }
@@ -216,6 +220,11 @@ public partial class ActorPresenter : Node
     public void OnSimulationTick(CombatActor actor, int worldTick)
     {
         UpdateGroundShadow(actor);
+        if (AttackTelegraph != null)
+        {
+            AttackTelegraph.Visible = actor.Brain?.State == EnemyState.Windup;
+        }
+
         AbilityExecution? execution = actor.Abilities?.ActiveExecution;
         if (execution?.Melee is { Attack.Hits.Count: > 0 } melee)
         {

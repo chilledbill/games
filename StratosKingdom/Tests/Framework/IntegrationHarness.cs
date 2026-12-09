@@ -50,12 +50,14 @@ public sealed class IntegrationHarness
     /// Instantiates the lab and installs a scripted command source before the first tick runs
     /// (AddChild runs every _Ready synchronously).
     /// </summary>
-    public LabInstance LoadLab(Func<int, ScriptedPad>? script = null, bool worldSpaceStick = true)
+    public LabInstance LoadLab(Func<int, ScriptedPad>? script = null, bool worldSpaceStick = true, bool walkIn = false)
     {
         var scene = GD.Load<PackedScene>(LabScenePath);
         var lab = scene.Instantiate<CombatLab>();
         lab.LoadSavedFeedback = false;
         lab.LoadSavedSpawner = false;
+        lab.LoadSavedBehavior = false;
+        lab.WalkInEnabled = walkIn;
         _host.AddChild(lab);
         var instance = new LabInstance(lab);
         instance.Context.SetCommandSource(new ScriptedCommandSource(script ?? (_ => default), worldSpaceStick));

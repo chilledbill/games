@@ -5,7 +5,7 @@ A third-person 3D action-combat prototype that recreates the **gameplay behavior
 fidelity, not visual fidelity: a capsule and a floating sword stand in for Sora and the
 Keyblade, and no original game files are needed or included.
 
-**Current state: Milestone 2 ground combat and impact feedback are ready for manual playtesting.**
+**Current state: Milestone 2.5 basic enemy AI is ready for manual playtesting.**
 Milestone 1 (movement, camera, targeting) is in place underneath. Contextual ground moves
 (Milestone 3) are not started. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
@@ -60,7 +60,7 @@ Combat Lab tools:
 |---|---|---|
 | Overlay: compact → full → hidden | F1 | — |
 | Targeting range drawing | F2 | — |
-| Next dummy layout | F3 | — |
+| Next Lab layout | F3 | - |
 | Reload tuning data from disk | F4 | — |
 | Reset arena | F5 | View / Back (Share) |
 | Pause / resume | F6 | Menu / Start (Options) |
@@ -79,11 +79,19 @@ Combat Lab tools:
 | Toggle combat feedback for an A/B comparison | 6 | - |
 | Open the scrollable feedback panel (presets, effects, audio, hitstop and profiles) | 7 | - |
 | Open enemy spawner and encounter settings | 8 | - |
+| Open enemy behavior tuning and pick an AI test layout | 9 | - |
 
-For a hit comparison, select the **120 u combo fixture** with F3 and reset with F5 between runs.
+The Lab starts six meters back. Walk forward with **W / left stick** to spawn the default
+basic attacker. Use **9** for the pursuer, circling enemy, attacker, and three-enemy layouts.
+The attacker shows an orange windup cue, swings once, and leaves a recovery window.
+Hit it during the windup or recovery to interrupt it.
+
+For a hit comparison, select the **120 u combo fixture** with F3, walk forward to spawn the
+targets, and reset with F5 between runs.
 Press **7** and try **Subtle**, **Strong** (the project default), or **Exaggerated**. Scroll to
 adjust individual effects or set normal and finisher hitstop separately in whole ticks at 60 Hz.
 Hitstop starts off unless enabled in your saved profile.
+Each slider also supports direct entry with units, a tooltip, and an individual reset.
 
 **Save Settings** makes the current values your startup settings. **Load Settings** reloads the
 last save. **Restore Defaults** changes the working values, which you can save to keep.
@@ -92,7 +100,8 @@ Imported profiles become startup settings when you also press **Save Settings**.
 See the [controller test plan](Docs/ControllerTesting.md).
 
 Press **8** and choose **Spawn Enemies** to replace the standard fixtures with a managed
-encounter. Auto respawn is selected by default. The panel also supports manual batches, a
+encounter. If you're still at the start, walk forward to release the queued placements.
+Auto respawn is selected by default. The panel also supports manual batches, a
 fixed roster, and endless waves. **Restart Encounter** replaces the enemies while preserving
 the player and camera state. **Save Settings** keeps the setup for the next launch.
 Press **F3** to return to a standard fixture layout.

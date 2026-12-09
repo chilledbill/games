@@ -22,6 +22,7 @@ public static class EnemySpawnerTests
         yield return new("SPN-05", "Seeded restart and three endless waves leave no old actors", EndlessWaves);
         yield return new("SPN-06", "A lethal sword hit retires an enemy without ending the player's current attack", LethalAttack);
         yield return new("SPN-07", "Removing the spawner retires its enemies while the world keeps running", SpawnerLeavesTree);
+        yield return new("SPN-08", "Live tuning preserves enemies and retimes a pending replacement", LiveTuning);
     }
 
     private static CombatActor[] Enemies(EnemySpawner spawner) => spawner.GetChildren().OfType<CombatActor>().ToArray();
@@ -242,6 +243,29 @@ public static class EnemySpawnerTests
         await h.RunTicks(lab.World, 3);
         t.True(ids.All(id => lab.World.FindActor(id) == null), "world unregisters scene-owned enemies on exit");
         t.Equal(1, lab.World.Actors.Count, "player remains registered after exit");
+        await h.Unload(lab);
+    }
+
+    private static async Task LiveTuning(IntegrationHarness h, TestContext t)
+    {
+        LabInstance lab = h.LoadLab();
+        EnemySpawner spawner = lab.Lab.Spawner!;
+        BeginLabEncounter(lab);
+        var settings = new EnemySpawnSettings { Count = 1, Capacity = 1, Health = 100, DelayTicks = 90 };
+        spawner.RequestRestart(settings);
+        await h.RunTicks(lab.World, 5);
+        CombatActor foe = Enemies(spawner).Single();
+        foe.Abilities!.Attributes.SetHp(35);
+        ActorId id = foe.Id;
+        spawner.RequestTuning(settings with { Health = 200 });
+        await h.RunTicks(lab.World, 2);
+        t.Equal(id, Enemies(spawner).Single().Id, "live health edit preserves actor identity");
+        t.Equal(70, foe.Abilities.Attributes.Hp, "live health edit preserves damage fraction");
+        foe.Defeat(lab.World.WorldTick, "test defeated the live-tuned enemy");
+        await h.RunTicks(lab.World, 2);
+        spawner.RequestTuning(settings with { Health = 250, DelayTicks = 1 });
+        await h.RunTicks(lab.World, 2);
+        t.Equal(250, Enemies(spawner).Single().Abilities!.Attributes.Hp, "lowered delay releases pending respawn using new health");
         await h.Unload(lab);
     }
 }

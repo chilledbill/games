@@ -235,3 +235,25 @@ clears and restarts only the managed enemies. The panel saves staging settings i
 `user://enemy_spawner.json` and requires a Spawn or Restart command to start them.
 The two Lab types are static training targets, with different authored health, defense and color.
 
+## D-022 Milestone 2.5 sparring and wider Lab tuning (2026-12-09)
+
+The Lab begins six meters south of the encounter plane. Crossing it releases the selected fixture
+or managed spawner placement on a tick boundary. The first layout is one basic attacker.
+The stationary fixture layouts remain available. A Lab reset re-arms the walk-in.
+
+EnemyBrain selects the closest living player and gathers intent in phase 1. Its free-motion
+request has lower priority than action motion. It asks ASC for one swing in phase 2 after
+forced reactions. Windup, live frames and recovery are read from the execution snapshot;
+hit reactions can replace the swing. The default attacker uses PROVISIONAL values: 1.6 m/s,
+1.55 m range, 48 windup ticks, 6 live ticks, 52 recovery ticks, 62 cooldown ticks and 5 base HP.
+No pathfinding or coordinated behavior is required for the Lab.
+
+Behavior tuning stores per-behavior JSON. Movement and aggression edits apply on the next
+simulation tick. Attack timing, reach and damage apply to the next activation so an active swing
+keeps its snapshot. Live spawner edits apply to the pending roster and future placements.
+Existing enemies stay where they are. Health retuning preserves their current HP fraction.
+
+Numeric tuning uses one shared Lab control with slider, numeric entry, unit, tooltip and reset.
+Combined visual gain can reach 10×. Safety bounds include 96/160 sparks per normal/finisher
+burst, eight simultaneous bursts, 240 trail samples, and eight placement attempts per tick.
+

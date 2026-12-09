@@ -12,22 +12,27 @@ public partial class EnemySpawner : Node3D
 {
     private const int RetryTicks = 15;
     private const int RandomAttempts = 12;
+    private const int PlacementBudgetPerTick = 8;
     private readonly SpawnPlacement _placement = new();
     private readonly List<LiveEnemy> _live = new();
     private readonly List<SpawnSlot> _pending = new();
     private readonly Queue<SpawnCommand> _commands = new();
+    private readonly HashSet<int> _enteredSlots = new();
     private CombatWorld? _world;
     private CombatActor? _anchor;
     private EnemySpawnSettings? _active;
+    private EnemySpawnSettings? _requestedTuning;
     private Random _random = new(0);
     private int _nextManualSlot;
     private long? _nextWaveTick;
+    private long? _waveCompletedAt;
 
     [Export] public Godot.Collections.Array<EnemySpawnType> Catalog { get; set; } = new();
 
     public int LiveCount => _live.Count;
     public int PendingCount => _pending.Count;
     public int WaveNumber { get; private set; }
+    public bool PlacementEnabled { get; set; } = true;
     public string Status { get; private set; } = "Ready";
 
     public void ConnectWorld(CombatWorld world, CombatActor anchor)
@@ -56,11 +61,13 @@ public partial class EnemySpawner : Node3D
     public void RequestSpawn(EnemySpawnSettings settings) => _commands.Enqueue(new(CommandKind.Spawn, settings.Normalize()));
     public void RequestRestart(EnemySpawnSettings settings) => _commands.Enqueue(new(CommandKind.Restart, settings.Normalize()));
     public void RequestClear() => _commands.Enqueue(new(CommandKind.Clear, null));
+    public void RequestTuning(EnemySpawnSettings settings) => _requestedTuning = settings.Normalize();
 
     /// <summary>For an explicit scene/fixture transition at a CombatWorld structural boundary.</summary>
     public void ClearAtBoundary()
     {
         _commands.Clear();
+        _requestedTuning = null;
         StopEncounter();
     }
 
@@ -73,8 +80,10 @@ public partial class EnemySpawner : Node3D
 
         _live.Clear();
         _pending.Clear();
+        _enteredSlots.Clear();
         _active = null;
         _nextWaveTick = null;
+        _waveCompletedAt = null;
         _nextManualSlot = 0;
         WaveNumber = 0;
         Status = "Cleared";
@@ -117,14 +126,83 @@ public partial class EnemySpawner : Node3D
             }
         }
 
+        EnemySpawnSettings? tuning = _requestedTuning;
+        _requestedTuning = null;
         if (_active == null)
         {
             return;
         }
 
         RemoveDefeated(now);
+        if (tuning != null && tuning != _active)
+        {
+            Retune(tuning, now);
+        }
+
+        if (!PlacementEnabled)
+        {
+            Status = "Waiting for the player to walk in";
+            return;
+        }
+
         AdvanceWave(now, _active);
         PlaceDueEnemies(now, _active.Capacity);
+    }
+
+    private void Retune(EnemySpawnSettings settings, long now)
+    {
+        EnemySpawnSettings previous = _active!;
+        _active = settings;
+        if (previous.Seed != settings.Seed)
+        {
+            _random = new Random(settings.Seed);
+        }
+
+        if (previous.Health != settings.Health)
+        {
+            foreach (LiveEnemy enemy in _live)
+            {
+                enemy.Actor.Abilities!.Attributes.RetuneMaxHp(settings.Health == 0 ? enemy.AuthoredHealth : settings.Health);
+            }
+        }
+
+        if (previous.Mode != settings.Mode)
+        {
+            _pending.Clear();
+            _nextWaveTick = null;
+            _waveCompletedAt = null;
+            WaveNumber = settings.Mode == EncounterMode.EndlessWaves ? 1 : 0;
+        }
+
+        int count = CountFor(settings);
+        if (settings.Mode != EncounterMode.Manual)
+        {
+            _pending.RemoveAll(slot => slot.Index >= count);
+            for (int index = 0; index < count; index++)
+            {
+                bool occupied = _live.Exists(enemy => enemy.Slot.Index == index) || _pending.Exists(slot => slot.Index == index);
+                if (!occupied && (settings.Mode == EncounterMode.Respawn || !_enteredSlots.Contains(index)))
+                {
+                    _pending.Add(new SpawnSlot(settings, SelectType(settings.EnemyType, index), index, count, now + 1));
+                }
+            }
+        }
+
+        for (int index = 0; index < _pending.Count; index++)
+        {
+            SpawnSlot slot = _pending[index];
+            long due = slot.DefeatedAt is long defeated ? defeated + Math.Max(1, settings.DelayTicks) : slot.Due;
+            _pending[index] = slot with
+            {
+                Settings = settings, Type = SelectType(settings.EnemyType, slot.Index),
+                Slots = settings.Mode == EncounterMode.Manual ? settings.Capacity : count, Due = due,
+            };
+        }
+
+        if (_waveCompletedAt is long completed && settings.Mode == EncounterMode.EndlessWaves)
+        {
+            _nextWaveTick = completed + Math.Max(1, settings.DelayTicks);
+        }
     }
 
     private void StartEncounter(EnemySpawnSettings settings, long firstTick)
@@ -167,7 +245,8 @@ public partial class EnemySpawner : Node3D
         {
             WaveNumber++;
         }
-        int count = settings.Mode == EncounterMode.Respawn ? Math.Min(settings.Count, settings.Capacity) : settings.Count;
+        _enteredSlots.Clear();
+        int count = CountFor(settings);
         for (int index = 0; index < count; index++)
         {
             _pending.Add(new SpawnSlot(settings, SelectType(settings.EnemyType, index), index, count, due));
@@ -175,6 +254,9 @@ public partial class EnemySpawner : Node3D
 
         Status = settings.Mode == EncounterMode.EndlessWaves ? $"Wave {WaveNumber} queued" : "Encounter queued";
     }
+
+    private static int CountFor(EnemySpawnSettings settings) =>
+        settings.Mode == EncounterMode.Respawn ? Math.Min(settings.Count, settings.Capacity) : settings.Count;
 
     private EnemySpawnType SelectType(string key, int index)
     {
@@ -211,9 +293,11 @@ public partial class EnemySpawner : Node3D
             }
 
             _live.RemoveAt(index);
-            if (enemy.Slot.Settings.Mode == EncounterMode.Respawn)
+            if (_active is { Mode: EncounterMode.Respawn } settings && enemy.Slot.Index < CountFor(settings)
+                && !_pending.Exists(slot => slot.Index == enemy.Slot.Index))
             {
-                _pending.Add(enemy.Slot with { Due = now + Math.Max(1, enemy.Slot.Settings.DelayTicks) });
+                _pending.Add(enemy.Slot with { Settings = settings, Type = SelectType(settings.EnemyType, enemy.Slot.Index),
+                    Slots = CountFor(settings), DefeatedAt = now, Due = now + Math.Max(1, settings.DelayTicks) });
                 Status = "Waiting to respawn";
             }
         }
@@ -221,7 +305,8 @@ public partial class EnemySpawner : Node3D
 
     private void PlaceDueEnemies(long now, int capacity)
     {
-        for (int index = 0; index < _pending.Count && _live.Count < capacity;)
+        int attempts = 0;
+        for (int index = 0; index < _pending.Count && _live.Count < capacity && attempts < PlacementBudgetPerTick;)
         {
             SpawnSlot slot = _pending[index];
             if (slot.Due > now)
@@ -230,13 +315,15 @@ public partial class EnemySpawner : Node3D
                 continue;
             }
 
+            attempts++;
             if (TrySpawn(slot))
             {
+                _enteredSlots.Add(slot.Index);
                 _pending.RemoveAt(index);
             }
             else
             {
-                _pending[index++] = slot with { Due = now + RetryTicks };
+                _pending[index++] = slot with { Due = now + RetryTicks, DefeatedAt = null };
             }
         }
     }
@@ -245,6 +332,8 @@ public partial class EnemySpawner : Node3D
     {
         if (_live.Count != 0 || _pending.Count != 0)
         {
+            _nextWaveTick = null;
+            _waveCompletedAt = null;
             return;
         }
 
@@ -254,10 +343,12 @@ public partial class EnemySpawner : Node3D
         }
         else if (settings.Mode == EncounterMode.EndlessWaves)
         {
+            _waveCompletedAt ??= now;
             _nextWaveTick ??= now + Math.Max(1, settings.DelayTicks);
             if (now >= _nextWaveTick)
             {
                 _nextWaveTick = null;
+                _waveCompletedAt = null;
                 QueueWave(settings, now);
             }
             else
@@ -275,11 +366,11 @@ public partial class EnemySpawner : Node3D
             return false;
         }
 
-        Node instance = slot.Type.Scene.Instantiate();
+        CombatActor? instance = slot.Type.InstantiateActor();
         if (instance is not CombatActor { Team: ActorTeam.Enemy, Abilities: { } abilities } actor
             || SpawnPlacement.ReadBodyShape(actor) is not { } body)
         {
-            instance.Free();
+            instance?.Free();
             Status = $"Invalid scene for {slot.Type.Label}";
             return false;
         }
@@ -291,6 +382,7 @@ public partial class EnemySpawner : Node3D
             return false;
         }
 
+        int authoredHealth = abilities.StartingAttributes?.MaxHp ?? 100;
         if (slot.Settings.Health > 0)
         {
             var profile = abilities.StartingAttributes == null ? new AttributeProfile()
@@ -302,7 +394,7 @@ public partial class EnemySpawner : Node3D
         actor.Transform = GlobalTransform.AffineInverse() * spawn;
         AddChild(actor);
         ActorId id = _world!.RegisterActor(actor);
-        _live.Add(new LiveEnemy(actor, id, slot));
+        _live.Add(new LiveEnemy(actor, id, slot, authoredHealth));
         Status = $"Spawned {slot.Type.Label}";
         return true;
     }
@@ -352,6 +444,7 @@ public partial class EnemySpawner : Node3D
 
     private enum CommandKind { Spawn, Restart, Clear }
     private readonly record struct SpawnCommand(CommandKind Kind, EnemySpawnSettings? Settings);
-    private sealed record SpawnSlot(EnemySpawnSettings Settings, EnemySpawnType Type, int Index, int Slots, long Due);
-    private sealed record LiveEnemy(CombatActor Actor, ActorId Id, SpawnSlot Slot);
+    private sealed record SpawnSlot(EnemySpawnSettings Settings, EnemySpawnType Type, int Index, int Slots,
+        long Due, long? DefeatedAt = null);
+    private sealed record LiveEnemy(CombatActor Actor, ActorId Id, SpawnSlot Slot, int AuthoredHealth);
 }

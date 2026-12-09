@@ -380,11 +380,12 @@ Do not implement the entire document in one AI coding pass. Each phase ends in a
 | 0 — Skeleton | Godot .NET project, empty flat arena, capsule/sword, input, tick counter, reset and minimal overlay | Builds and launches; pad recognized; 60 Hz state ticks; render uncapped/interpolated; no dependencies on original assets |
 | 1 — Locomotion | Walk/run, separate turning, jump model, follow camera, soft/hard lock | Immediate movement response, correct measured fixture jump, wall blocking, stable lock and target loss |
 | 2 — Basic melee | Two normals + finisher, data timelines, root motion, hit ledger, contact count, three stationary targets | Ground connected chain, whiff alternation, valid input windows and no duplicate hit; independently testable attack data |
+| 2.5 - Sparring | Passive pursuit, circling and one telegraphed ground swing through ASC, with walk-in Lab layouts and wide tuning ranges | Approach and orbit spacing, interruptible windup and recovery, unchanged player regressions, and owner playtest before phase 3 |
 | 3 — Contextual ground | Ordered combo rows, Slapshot/Slide Dash, crowd finisher, ability toggles | Correct provisional selection in distance/crowd fixtures; trace explains why; no unrestricted homing |
 | 4 — Aerial | Launch, jump/pursuit, normal air chain and air finisher | Correct whiff progression; target elevation tests; return to ground; no infinite air loop |
 | 5 — Defense | Guard, recoil, Counterguard, Dodge Roll, recovery; Quick Run/Aerial Dodge after base | Correct Square priority and guard direction, no free cancels, invulnerability windows and interrupt cleanup |
 | 6 — Additional physical | Remaining move families, growth and combo modifiers | Individual move fixtures and competing-rule tests; data additions need no controller rewrite |
-| 7 — Encounters | Simple melee, armored, flyer, retaliation boss | Authored encounter playability; damage/reaction, punish/retaliation and group fixtures |
+| 7 - Encounters | Expand the sparring foundation with armored, flyer and retaliation boss roles | Authored encounter playability; damage/reaction, punish/retaliation and group fixtures |
 | 8 — Magic / RC | Six spell families, MP charge, shortcuts, generic ReactionOffer | Mixed combo, spell lifetime, guard magic, healing/charge, one reaction command |
 | 9 — Fidelity pass | Compare clips, calibrate remaining values, regressions and performance | Known differences logged; distinguish playable from validated; do not claim full recreation prematurely |
 

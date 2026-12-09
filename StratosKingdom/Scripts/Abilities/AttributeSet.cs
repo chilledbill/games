@@ -49,6 +49,14 @@ public sealed class AttributeSet
         SetMp(MaxMp);
     }
 
+    /// <summary>Lab enemy tuning keeps the current health fraction and never defeats or revives an actor.</summary>
+    internal void RetuneMaxHp(int maxHp)
+    {
+        float fraction = Hp / (float)MaxHp;
+        MaxHp = Math.Max(1, maxHp);
+        SetHp(Hp == 0 ? 0 : Math.Max(1, Mathf.RoundToInt(fraction * MaxHp)));
+    }
+
     public void SetHp(int value)
     {
         int old = Hp;

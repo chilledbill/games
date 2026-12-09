@@ -4,6 +4,7 @@ using StratosKingdom.Abilities;
 using StratosKingdom.Abilities.Behaviors;
 using StratosKingdom.Combat;
 using StratosKingdom.Core;
+using StratosKingdom.Enemies;
 using StratosKingdom.InputSystem;
 using StratosKingdom.Presentation;
 using StratosKingdom.Targeting;
@@ -50,6 +51,9 @@ public partial class CombatActor : CharacterBody3D
 
     [Export]
     public ActorPresenter? Presenter { get; set; }
+
+    [Export]
+    public EnemyBrain? Brain { get; set; }
 
     /// <summary>Damage-receiving volumes (null: cannot be hit).</summary>
     [Export]
@@ -115,6 +119,7 @@ public partial class CombatActor : CharacterBody3D
 
         Movement?.Initialize(this, id, trace);
         Abilities?.Initialize(id, Movement, trace);
+        Brain?.Initialize(this);
         Targeting?.Initialize(this, trace);
         Combo?.Initialize(id, trace);
         if (Targetable != null)
@@ -211,7 +216,14 @@ public partial class CombatActor : CharacterBody3D
             Abilities.RequestAbility(PlayerActionRouter.LandAbility, forced);
         }
 
-        PlayerActionRouter.RouteVoluntaryRequests(this, Abilities, actors, worldTick);
+        if (Brain != null)
+        {
+            Brain.RequestAction(this, worldTick);
+        }
+        else
+        {
+            PlayerActionRouter.RouteVoluntaryRequests(this, Abilities, actors, worldTick);
+        }
     }
 
     /// <summary>Phase 3.</summary>
@@ -302,6 +314,7 @@ public partial class CombatActor : CharacterBody3D
         Abilities?.ResetRuntimeState(worldTick);
         Targeting?.ResetRuntimeState();
         Combo?.ResetRuntimeState();
+        Brain?.Reset();
         Targetable?.SetDefeated(false);
         Targetable?.SetIndicator(TargetIndicatorState.None);
         IsDefeated = false;

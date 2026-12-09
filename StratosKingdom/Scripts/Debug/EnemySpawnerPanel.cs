@@ -13,13 +13,13 @@ public partial class EnemySpawnerPanel : PanelContainer
     private EnemySpawner _spawner = null!;
     private OptionButton _mode = null!;
     private OptionButton _type = null!;
-    private SpinBox _count = null!;
-    private SpinBox _capacity = null!;
-    private SpinBox _delay = null!;
-    private SpinBox _distance = null!;
-    private SpinBox _angle = null!;
-    private SpinBox _health = null!;
-    private SpinBox _seed = null!;
+    private NumericTuningRow _count = null!;
+    private NumericTuningRow _capacity = null!;
+    private NumericTuningRow _delay = null!;
+    private NumericTuningRow _distance = null!;
+    private NumericTuningRow _angle = null!;
+    private NumericTuningRow _health = null!;
+    private NumericTuningRow _seed = null!;
     private CheckBox _randomized = null!;
     private Label _status = null!;
     private Label _message = null!;
@@ -50,6 +50,7 @@ public partial class EnemySpawnerPanel : PanelContainer
         AddButton(actions, "Restore Defaults", () =>
         {
             ShowSettings(new EnemySpawnSettings());
+            ApplyTuning();
             _message.Text = "Defaults restored. Save to keep them.";
         });
         AddButton(content, "Save Settings", SaveSettings);
@@ -80,17 +81,29 @@ public partial class EnemySpawnerPanel : PanelContainer
             _type.SetItemMetadata(_type.ItemCount - 1, type.Key);
         }
 
-        _count = AddNumber(rows, "Enemy count", 1, EnemySpawnSettings.MaxCount);
-        _capacity = AddNumber(rows, "Maximum simultaneous enemies", 1, EnemySpawnSettings.MaxSimultaneous);
-        _delay = AddNumber(rows, "Respawn / wave delay (ticks at 60 Hz)", 0, EnemySpawnSettings.MaxDelayTicks);
-        _distance = AddNumber(rows, "Distance from player (m)", EnemySpawnSettings.MinDistance, EnemySpawnSettings.MaxDistance, 0.25);
-        _angle = AddNumber(rows, "Angle from player facing (degrees)", -180, 180);
-        _health = AddNumber(rows, "Enemy health (0 uses type default)", 0, EnemySpawnSettings.MaxHealth);
-        _randomized = new CheckBox { Text = "Randomize positions", FocusMode = FocusModeEnum.None };
+        var defaults = new EnemySpawnSettings();
+        _count = AddNumber(rows, "Enemy count", "enemies", "Roster size for encounters, or batch size for the next manual spawn.",
+            1, EnemySpawnSettings.MaxCount, 1, defaults.Count);
+        _capacity = AddNumber(rows, "Maximum simultaneous enemies", "enemies", "Caps new arrivals. Existing enemies can finish when the cap is lowered.",
+            1, EnemySpawnSettings.MaxSimultaneous, 1, defaults.Capacity);
+        _delay = AddNumber(rows, "Respawn / wave delay", "ticks", "Delay from defeat or wave completion, in 60 Hz simulation ticks.",
+            0, EnemySpawnSettings.MaxDelayTicks, 1, defaults.DelayTicks);
+        _distance = AddNumber(rows, "Distance from player", "m", "Horizontal placement distance. Blocked spots wait and retry.",
+            EnemySpawnSettings.MinDistance, EnemySpawnSettings.MaxDistance, 0.01, defaults.Distance);
+        _angle = AddNumber(rows, "Angle from player facing", "°", "Placement angle relative to where the player faces. Zero is straight ahead.",
+            -EnemySpawnSettings.MaxAngleDegrees, EnemySpawnSettings.MaxAngleDegrees, 0.5, defaults.AngleDegrees);
+        _health = AddNumber(rows, "Enemy health (0 = type default)", "HP", "Maximum health. Existing enemies preserve their current health percentage.",
+            0, EnemySpawnSettings.MaxHealth, 1, defaults.Health);
+        _randomized = new CheckBox { Text = "Randomize positions", FocusMode = FocusModeEnum.None,
+            TooltipText = "Randomize distance and angle around the selected point with the seed below." };
         rows.AddChild(_randomized);
-        _seed = AddNumber(rows, "Random seed", 0, int.MaxValue);
+        _seed = AddNumber(rows, "Random seed", "seed", "Repeatable random sequence. The displayed numeric seed can be entered directly.",
+            0, int.MaxValue, 1, defaults.Seed);
 
         ShowSettings(loadSaved ? LoadSettings() : new EnemySpawnSettings());
+        _mode.ItemSelected += _ => ApplyTuning();
+        _type.ItemSelected += _ => ApplyTuning();
+        _randomized.Toggled += _ => ApplyTuning();
         Hide();
     }
 
@@ -131,14 +144,14 @@ public partial class EnemySpawnerPanel : PanelContainer
             }
         }
 
-        _count.Value = settings.Count;
-        _capacity.Value = settings.Capacity;
-        _delay.Value = settings.DelayTicks;
-        _distance.Value = settings.Distance;
-        _angle.Value = settings.AngleDegrees;
-        _health.Value = settings.Health;
-        _randomized.ButtonPressed = settings.Randomized;
-        _seed.Value = settings.Seed;
+        _count.Refresh(settings.Count);
+        _capacity.Refresh(settings.Capacity);
+        _delay.Refresh(settings.DelayTicks);
+        _distance.Refresh(settings.Distance);
+        _angle.Refresh(settings.AngleDegrees);
+        _health.Refresh(settings.Health);
+        _randomized.SetPressedNoSignal(settings.Randomized);
+        _seed.Refresh(settings.Seed);
     }
 
     private void SaveSettings()
@@ -206,11 +219,14 @@ public partial class EnemySpawnerPanel : PanelContainer
         return option;
     }
 
-    private static SpinBox AddNumber(VBoxContainer rows, string label, double min, double max, double step = 1.0)
+    private void ApplyTuning() => _spawner.RequestTuning(ReadSettings());
+
+    private NumericTuningRow AddNumber(VBoxContainer rows, string label, string unit, string help,
+        double min, double max, double step, double defaultValue)
     {
-        var number = new SpinBox { MinValue = min, MaxValue = max, Step = step, UpdateOnTextChanged = true };
-        rows.AddChild(new Label { Text = label });
-        rows.AddChild(number);
-        return number;
+        NumericTuningRow row = null!;
+        row = new NumericTuningRow(rows, label, unit, help, min, max, step,
+            _ => ApplyTuning(), () => { row.Refresh(defaultValue); ApplyTuning(); });
+        return row;
     }
 }

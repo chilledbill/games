@@ -19,7 +19,7 @@ public partial class CombatRules : Resource
     [Export(PropertyHint.Range, "0,2,0.25")]
     public float HitstopScale { get; set; } = 1.0f;
 
-    public const int MaxLabHitstopTicks = 25;
+    public const int MaxLabHitstopTicks = 300;
     public readonly record struct HitstopDurations(int? NormalTicks, int? FinisherTicks);
     public HitstopDurations HitstopOverrides { get; private set; }
 

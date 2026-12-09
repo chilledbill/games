@@ -1,15 +1,15 @@
 # Development status
 
-Last updated: **2026-12-09** · Build: 0.2.3
+Last updated: **2026-12-09** · Build: 0.2.4
 
 ## Current milestone
 
-**Milestone 2 — ground combat and impact feedback are ready for manual playtesting.**
-See sections G and H in Docs/ControllerTesting.md. Milestone 3 requires the owner's approval.
+**Milestone 2.5 — sparring AI and Lab tuning are ready for manual playtesting.**
+See section J in Docs/ControllerTesting.md. Milestone 3 requires the owner's approval.
 
 Master v2.1 phases covered: 0 (skeleton), 1 (locomotion, camera, soft/hard lock) and 2 (basic
 melee: two normals + finisher, data timelines, root motion, hit ledger, contact count, three
-targets).
+targets), plus 2.5 (basic sparring behaviors and walk-in layouts).
 
 ## Completed features
 
@@ -25,18 +25,20 @@ targets).
 | Attacks | Vertical Slash (151), Horizontal Slash (153), finisher (155) as ASC abilities with root-motion curves, hit windows, chain windows; facing committed at the swing's start |
 | Hits | Explicit hit spheres on authored paths with KH2 sweep; explicit hurt columns/spheres with KH2 overlap; CombatResolver in stable order; line of sight; per-target ledger (once per live attack, re-hit interval, groups, cleared at attack end); KH2 damage steps 1–4; strongest reaction per tick |
 | Reactions | Flinch with KH2 hit-back push; launch with KH2 blow flight and down time; defeat at 0 HP |
-| Hitstop | Per actor, off by default, from the next tick, max of overlapping requests; input captured during it. Independent 0–25 tick normal and finisher overrides in the Lab |
+| Hitstop | Per actor, off by default, from the next tick, max of overlapping requests; input captured during it. Independent 0–300 tick normal and finisher overrides in the Lab |
 | Buffer | One-slot attack buffer, actor-time expiry, replace/consume/drop/expire explicit |
 | Presentation | Procedural sword and blade trails, confirmed-contact sparks, mesh-only white flash and recoil, camera render impulses, synthesized swing and hit sounds, stronger finisher cues |
-| Lab | Arena, three dummies, overlay, Input Monitor (F12), hit/hurt drawing (1), Combo Master (2), hitstop (3), targets cannot die (4), restore HP/MP (5), feedback on/off (6), impact tuning (7), enemy spawner (8), combo fixtures, tuning reload, diagnostic export, frame-rate modes |
+| Lab | Walk-in encounter, stationary combo fixtures, four AI layouts, overlay (including AI state), Input Monitor (F12), hit/hurt drawing (1), Combo Master (2), hitstop (3), targets cannot die (4), restore HP/MP (5), feedback (6/7), spawner (8), AI tuning (9), tuning reload, diagnostic export, frame-rate modes |
+| Enemy AI | Passive pursuer, circling, and deliberately slow melee attacker. Per-behavior resources and persisted Lab tuning; attacks use ASC and existing reactions |
+| Tuning | Wide sliders with numeric entries, units, individual resets, and tooltips. Up to 10× visual gain |
 | Encounters | Manual, auto respawn, fixed rosters and endless waves. Mixed authored targets, validated fixed or seeded random positions, stable actor removal, and persistent Lab settings |
-| Tests | 101 automated tests + render-rate digest script (movement and combat) |
+| Tests | 107 automated tests + render-rate digest script (movement and combat) |
 
 ## Unfinished (by plan)
 
 - Milestone 3: contextual ground moves (Slapshot, Slide Dash, crowd finisher), ability toggles and
   more combo rows; KH2 wall recoil for swings (KnownDifferences C4).
-- Later: aerial combat (M4), defense (M5), enemies that attack (M7), magic/RC (M8).
+- Later: aerial combat (M4), defense (M5), specialized encounter roles (M7), magic/RC (M8).
 - Lab items still open: in-game attack-data tuning UI (edit .tres + F4 works today) and
   input record/replay.
 - Mouse camera; split-screen presentation (architecture is per-player already).
@@ -57,16 +59,16 @@ targets).
 
 ## Test results
 
-Executed 2026-12-09 for the encounter spawner (Windows x64, Godot 4.7.2 .NET, .NET SDK 10.0.405,
+Executed 2026-12-09 for Milestone 2.5 (Windows x64, Godot 4.7.2 .NET, .NET SDK 10.0.405,
 target framework net8.0). Tests used a writable temporary Godot user-data profile and disabled the
 NuGet audit for this offline run.
 
 | Command | Result |
 |---|---|
 | `dotnet build` | 0 warnings, 0 errors with audit disabled |
-| `Tools/run_tests.ps1 -Godot <console-exe>` | **101 passed, 0 failed** (588 checks), including validated placement, actual strike defeat and respawn, fixed encounters, deterministic seeded waves, actor cleanup and target invalidation |
+| `Tools/run_tests.ps1 -Godot <console-exe>` | **107 passed, 0 failed** (623 checks), including the walk-in, pursuit and circling, actual enemy strike and interruption, live spawner retuning and 10× numeric entry |
 | `Tools/run_render_rate_check.ps1 -Godot <console-exe>` | **PASS**. Digest `1E84C16EB2AD04DC-D277E16023FBF798` matches 0.2.0 at 30, 60, 120, 144 and 240 fps |
-| Scripted graphical launches at 960×540 | Checked the spawner panel with four visible mixed enemies and confirmed a fresh process restored saved count, capacity and seed. |
+| Scripted graphical launches at 960×540 | Checked walk-in framing, visible enemy telegraph, the three tuning panels, and direct windup entry. A fresh process restored the entered windup. Controller feel awaits manual playtesting. |
 
 Spec acceptance tests covered so far: T01, T02, T03, **T04** (120 u: 151→153→155, pure and in
 physics), **T05** (250 u: 153→151→155), **T06** (whiff alternation, count stays 1; Combo Master
@@ -118,7 +120,7 @@ All camera parameters are REF-EXE values from the reference camera notes (Kh2Fie
 
 ## Next development task
 
-After approval of Milestone 2: **Milestone 3 — contextual ground** (ordered combo rows with
+After approval of Milestone 2.5: **Milestone 3 — contextual ground** (ordered combo rows with
 Slapshot / Slide Dash, crowd finisher, ability toggles, distance and crowd fixtures, trace of why;
 no unrestricted homing). Feedback from the controller test may change the order, and attack
 timings should be tuned from footage first (Docs/MeasurementLog.md).

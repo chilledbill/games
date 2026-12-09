@@ -72,7 +72,7 @@ Scripts/  Core/       CombatWorld (tick phases), PlayerContext (+ PlayerInputMon
           Camera/     CameraRig (presentation), Kh2CameraModel (pure), CameraParameters
           Presentation/ ActorPresenter, CombatFeedback (+ settings, sword trail, generated audio), Billboard
           Debug/      CombatLab, DebugOverlay, InputMonitor (F12, read-only), RangeVisualizer, HitboxVisualizer (key 1), DiagnosticExporter
-          Enemies/    EnemySpawner, EnemySpawnSettings, EnemySpawnType, SpawnPlacement (EnemyBrain reserved)
+          Enemies/    EnemyBrain, EnemyBehaviorProfile, EnemySpawner, EnemySpawnSettings, EnemySpawnType, SpawnPlacement
 Data/     Movement/ Camera/ Targeting/ Abilities/ Attributes/ ComboRules/ Combat/  (+ reserved Loadouts/ Enemies/ Spells/)
 Tests/    TestRunner.tscn, Framework/, Unit/ (pure), Integration/ (real scene + physics), LabScreenshot.tscn
 Docs/     Specs/, reference_sources.md, KnownDifferences.md, DecisionLog.md, MeasurementLog.md, ControllerTesting.md
@@ -112,7 +112,7 @@ dates in DEVELOPMENT_STATUS.md.
 ## Implementation restrictions
 
 - Work milestone by milestone (Master v2.1 §15). **Stop at each milestone boundary for the owner's
-  approval.** Milestones 1 and 2 are done; Milestone 3 (contextual ground moves) needs approval.
+  approval.** Milestone 2.5 adds basic sparring AI. Milestone 3 (contextual ground moves) needs approval.
 - Do not implement future-milestone systems early (contextual ground modifiers, guard, dodge, magic,
   aerial combos, Reaction Commands, Revenge Value, Drive, summons, party, multiplayer).
 - No generic unlimited attack homing; attack movement follows authored displacement and collision.
@@ -122,7 +122,8 @@ dates in DEVELOPMENT_STATUS.md.
   `PlayerInputSource.SampleDiagnostics()`, which must never consume edges or change state. Do not
   add a second input path for it. The snapshot carries the pawn's buffered attack and its expiry
   world tick (footer line); new buffered commands go into the same snapshot.
-- Attacks are chosen only by `ComboComponent` + `ComboResolver` and started only by the ASC. Damage,
+- Player attacks are chosen by `ComboComponent` + `ComboResolver`. EnemyBrain requests its authored
+  swing after forced reactions in phase 2. The ASC alone starts either kind of attack. Damage,
   reactions and hitstop come only from `CombatResolver`. Hit/hurt volumes are explicit math shapes;
   do not add Area3D damage callbacks.
 - A hit must never be applied twice for one live attack and target: use the defender's
@@ -133,5 +134,7 @@ dates in DEVELOPMENT_STATUS.md.
 - Register or retire spawned enemies at world boundaries. Removal cancels the enemy execution
   through ASC, invalidates target IDs, and detaches the body. Encounter operations never use the
   arena reset to replace enemies.
+- Lab numeric tuning uses `NumericTuningRow` with direct entry, units, a tooltip and a per-field
+  reset. Use broad experimental ranges with limits for physics, memory and rendering.
 - Do not require or bundle original Kingdom Hearts files, models, animations, textures or audio.
 - Do not copy PORT-ONLY behavior from the reference as KH2 behavior without evidence.

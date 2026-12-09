@@ -128,8 +128,9 @@ defeated dummies.
 
 ## I. Enemy spawner
 
-1. Press **8**, choose **Auto respawn**, and press **Spawn Enemies**. Mixed uses the training
-   and armored dummies. Try health **0** to use their authored health or set a specific HP.
+1. Press **8**, choose **Auto respawn**, and press **Spawn Enemies**. Walk forward if you are
+   still at the start. Choose an individual type or Mixed to rotate through the catalog.
+   Try health **0** to use authored health or set a specific HP.
 2. Defeat one enemy. A replacement appears after the selected delay in 60 Hz simulation ticks.
    Check that the old lock clears and your position and HP are preserved.
 3. Try a fixed encounter and endless waves. A fixed roster ends after every authored slot
@@ -137,9 +138,21 @@ defeated dummies.
    Manual adds a batch up to the maximum simultaneous count.
 4. Try a short distance or aim at a wall. A blocked slot stays pending and will retry when
    a valid position becomes available. Use **Clear Enemies** to stop the encounter and cancel
-   queued spawns, or **Restart Encounter** to apply new values.
+   queued spawns, or **Restart Encounter** to start over with the current settings.
 5. **Save Settings** keeps the selected mode and numbers when reopening the game. Press
    **F3** to return to the standard fixture layouts.
+
+## J. Sparring enemy playtest
+
+1. Start the Lab and walk forward. The default attacker should spawn once you reach the
+   encounter, approach, stop, and show an orange cue before swinging.
+2. Step away during the orange windup, then try again and strike the enemy while it is
+   winding up. Try landing a hit in recovery. Read the enemy state in the overlay.
+3. Press **9** and load the pursuer, circling, and three-enemy layouts. Note whether the
+   pursuer stops where expected and whether the circling enemy holds its orbit.
+4. Type a longer windup and a different speed into the numeric controls. Watch the next
+   attack and the next approach. Reset individual settings and save a profile to verify it
+   reloads. Test **7** and **8** for the same numeric controls.
 
 ## Report back
 

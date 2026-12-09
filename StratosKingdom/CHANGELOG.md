@@ -2,6 +2,16 @@
 
 All dates are 2026. Versions are milestone builds of the Combat Lab prototype.
 
+## [0.2.4] - 2026-12-09 - Milestone 2.5 sparring
+
+- Passive pursuers, circling enemies, and deliberately slow basic attackers share a tick-driven
+  controller. The attack uses ASC, the existing resolver, and normal hit reactions.
+- The Combat Lab starts six meters back. Moving forward spawns one attacker by default.
+  Press **9** to select an AI layout, tune a behavior, or save its settings. **F3** still cycles
+  through the stationary fixtures.
+- Feedback, enemy behavior and spawner sliders have wider ranges, direct numeric entry, units,
+  per-setting resets and tooltips. Visual effect gain reaches 10× its baseline.
+
 ## [0.2.3] - 2026-12-09 - Enemy spawner and encounter testing
 
 - Press **8** for manual spawning, auto respawn, fixed encounters, and endless waves.

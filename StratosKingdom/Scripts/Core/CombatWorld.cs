@@ -60,6 +60,7 @@ public partial class CombatWorld : Node
 
     /// <summary>Raised after an arena reset completes.</summary>
     public event Action? ResetCompleted;
+    public event Action<CombatActor>? ActorRegistered;
 
     public override void _Ready()
     {
@@ -109,6 +110,7 @@ public partial class CombatWorld : Node
         }
 
         Trace.Add(WorldTick, id, TraceCategory.World, $"registered {actor.DisplayName} ({actor.Team})");
+        ActorRegistered?.Invoke(actor);
         return id;
     }
 
@@ -271,6 +273,7 @@ public partial class CombatWorld : Node
 
         foreach (CombatActor actor in actors)
         {
+            actor.Brain?.Gather(actors);
             actor.UpdateTargeting(tick, actors);
         }
 

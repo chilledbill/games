@@ -11,4 +11,6 @@ World boundaries own registration and removal. Placement retries and respawns us
 60 Hz tick count, including when the Lab runs slow motion or single-steps. A blocked fixed
 position remains pending and is retried every 15 simulation ticks.
 
-Enemy AI stays in its later milestone (see [DEVELOPMENT_STATUS.md](../../DEVELOPMENT_STATUS.md)).
+For moving enemies, the catalog entry can supply an `EnemyBehaviorProfile` to a scene with
+an `EnemyBrain`. The brain emits lower-priority free motion and requests attacks through the
+actor's ASC. Use the profile to author defaults, or tune Lab copies with key **9**.

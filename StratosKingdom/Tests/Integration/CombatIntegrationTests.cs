@@ -442,8 +442,12 @@ public static class CombatIntegrationTests
         LabInstance lab = h.LoadLab();
         var panel = lab.Lab.DebugUi!.GetChildren().OfType<CombatFeedbackPanel>().Single();
         CombatFeedbackSettings settings = lab.Lab.Feedback!.Settings;
-        ((HSlider)panel.FindChild("MasterIntensity", owned: false)!).Value = 5.0;
-        t.Near(5.0, settings.MasterIntensity, 0.001, "master edits the running settings");
+        var master = (HSlider)panel.FindChild("MasterIntensity", owned: false)!;
+        var number = master.GetParent().GetChildren().OfType<SpinBox>().Single();
+        number.Value = 10.0;
+        t.Near(10.0, settings.MasterIntensity, 0.001, "direct entry reaches 10× in the running settings");
+        master.GetParent().GetChildren().OfType<Button>().Single().EmitSignal(BaseButton.SignalName.Pressed);
+        t.Near(lab.Lab.Feedback.Defaults!.MasterIntensity, settings.MasterIntensity, 0.001, "individual reset uses project default");
         ((HSlider)panel.FindChild("NormalHitstopTicks", owned: false)!).Value = 2.0;
         ((HSlider)panel.FindChild("FinisherHitstopTicks", owned: false)!).Value = 11.0;
         lab.Lab.ToggleRules(hitstop: true);
@@ -487,7 +491,7 @@ public static class CombatIntegrationTests
 
             System.IO.File.WriteAllText(path, """{"Version":1,"Sliders":{"SparkCount":1000},"NormalHitstopTicks":-20}""");
             (loaded, restored) = CombatFeedbackProfile.Load(path, new CombatFeedbackSettings(), rules);
-            t.Equal(35, loaded.SparkCount, "import clamps spark count");
+            t.Equal(CombatFeedbackSettings.MaxNormalSparks, loaded.SparkCount, "import clamps spark count");
             t.Equal(0, restored.HitstopOverrides.NormalTicks ?? -1, "import clamps negative hitstop");
             t.Near(0.115, loaded.TrailLifetime, 0.001, "missing fields use project defaults");
         }
