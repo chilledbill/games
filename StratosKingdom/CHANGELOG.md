@@ -22,6 +22,8 @@ All dates are 2026. Versions are milestone builds of the Combat Lab prototype.
   all tests passed, when enough short-lived physics query objects were still awaiting garbage
   collection. The runner now collects managed garbage before quitting. See DEVELOPMENT_STATUS
   "Known bugs" for the follow-up.
+- Docs/DecisionLog.md was accidentally emptied by the 0.1.1 commit; restored, with the 0.1.1
+  camera investigation (D-013) and the Input Monitor decision (D-014).
 
 Movement and camera behavior are unchanged (render-rate digest identical: `1E84C16EB2AD04DC`).
 
