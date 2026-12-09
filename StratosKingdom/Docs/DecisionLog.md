@@ -198,3 +198,20 @@ Hitstop remains a resolver rule and starts off. At 1×, requests use the existin
 3/5-tick defaults. The Lab can scale future requests in 0.25 steps from 0× to 2×, rounded to
 whole ticks. The master cosmetics switch can therefore isolate presentation for an A/B comparison.
 
+## D-020 Live impact tuning and portable Lab profiles (2026-12-09)
+
+This extends D-019 with live, PROVISIONAL presentation settings. Strong is the project default,
+Subtle approximates the original impact pass, and Exaggerated is for tuning at the upper end.
+The combined visual gain for each effect is capped at 5× its base. Certain controls have tighter
+limits, including trail width and audio gain. Particle counts cap at 35 per normal burst and 60
+per finisher burst. Existing sword ribbons and spark bursts read current presentation values, and
+the mesh-only impact and render camera continue to read the settings while active.
+
+The Lab's normal and finisher sliders apply individual tick overrides on future resolved hits.
+An unset override continues to use the authored hit value and the rules' scale. A value of zero
+disables freeze for that hit type. The existing hitstop switch and actor clocks still own timing.
+
+Save Settings atomically writes the versioned `user://combat_feedback.json` startup profile.
+The same format can be exported and imported by path. Restore Defaults affects the working
+settings, and Save Settings makes that choice durable. Cosmetic presets leave hitstop alone.
+

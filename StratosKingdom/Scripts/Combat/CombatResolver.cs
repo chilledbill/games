@@ -310,7 +310,7 @@ public sealed class CombatResolver
                 hit.Reaction, attacker.Id, push, hit.KnockbackUnits, hit.LaunchUpSpeed, hit.LaunchHorizontalSpeed, worldTick));
         }
 
-        int hitstop = Rules.GetHitstopTicks(hit.HitstopTicks);
+        int hitstop = Rules.GetHitstopTicks(hit.HitstopTicks, melee.IsFinisher);
         if (hitstop > 0)
         {
             attacker.RequestHitstop(hitstop);

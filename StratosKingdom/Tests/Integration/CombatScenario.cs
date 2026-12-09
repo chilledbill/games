@@ -6,6 +6,7 @@ using StratosKingdom.Characters;
 using StratosKingdom.Combat;
 using StratosKingdom.Debug;
 using StratosKingdom.InputSystem;
+using StratosKingdom.Presentation;
 using StratosKingdom.Tests.Framework;
 
 namespace StratosKingdom.Tests.Integration;
@@ -32,6 +33,7 @@ public static class CombatScenario
         LabInstance lab = await CombatIntegrationTests.LoadWithLayout(harness, CombatLab.Fixture120LayoutIndex, Script);
         if (feedbackEnabled is { } enabled)
         {
+            lab.Lab.Feedback!.Settings.CopyFrom(CombatFeedbackSettings.ForPreset(CombatFeedbackSettings.Preset.Exaggerated));
             lab.Lab.Feedback!.Settings.Enabled = enabled;
             lab.Lab.Feedback.ApplySettings();
             harness.SetScript(lab, tick => Script(tick) with

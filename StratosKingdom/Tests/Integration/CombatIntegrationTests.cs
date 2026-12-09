@@ -74,6 +74,9 @@ public static class CombatIntegrationTests
         yield return new IntegrationTestCase("FX-01", "Effective contact flashes and recoils the mesh, renders sparks and offsets the camera", ConfirmedHitFeedback);
         yield return new IntegrationTestCase("FX-02", "A whiff shows a blade trail without any impact spark, flash or camera kick", WhiffFeedback);
         yield return new IntegrationTestCase("FX-03", "Feedback panel clicks never queue a sword swing", FeedbackPanelInput);
+        yield return new IntegrationTestCase("FX-04", "Live controls, presets and restore defaults update the running lab", FeedbackTuningControls);
+        yield return new IntegrationTestCase("FX-05", "Portable feedback profile round-trips and validates imported values", FeedbackProfileRoundTrip);
+        yield return new IntegrationTestCase("T20-c", "Normal and finisher hitstop overrides apply independently to confirmed hits", HitstopOverrides);
     }
 
     /// <summary>A press every 6 ticks (2 held, 4 released) until <paramref name="untilTick"/>.</summary>
@@ -383,13 +386,13 @@ public static class CombatIntegrationTests
         t.True(onSurface, "spark origin is on the winning hurt surface at the time of contact");
         t.Near(1.0, hit.ContactNormal.Length(), 0.001, "contact normal is normalized");
         t.True(hit.ImpactDirection.Dot(Vector3.Forward) > 0.99f, "impact direction matches the forward strike");
-        t.True(body.MaterialOverride is StandardMaterial3D { AlbedoColor: var color } && color == Colors.White, "white flash");
+        t.True(body.MaterialOverlay is StandardMaterial3D { AlbedoColor: var color } && color == Colors.White, "white flash");
         t.True((model.GlobalPosition - dummy.GlobalPosition).Dot(hit.ImpactDirection) > 0.01f, "model recoils independently of its body");
         t.True(sparks.Visible, "spark burst is drawing");
         t.True(Mathf.Abs(camera.HOffset) + Mathf.Abs(camera.VOffset) > 0.001f, "rendered view receives an impulse");
         lab.Lab.Feedback.Settings.Enabled = false;
         lab.Lab.Feedback.ApplySettings();
-        t.True(body.MaterialOverride == null && model.Position == Vector3.Zero, "master toggle restores the mesh");
+        t.True(body.MaterialOverlay == null && model.Position == Vector3.Zero, "master toggle restores the mesh");
         t.False(sparks.Visible, "master toggle clears the burst");
         t.True(camera.HOffset == 0.0f && camera.VOffset == 0.0f, "master toggle clears the render offset");
         await h.Unload(lab);
@@ -403,7 +406,7 @@ public static class CombatIntegrationTests
         t.True(trail?.Visible == true, "blade trail draws on a whiff");
         t.Equal(0, lab.World.Resolver.RecentResults.Count, "whiff has no contact");
         t.False(lab.Lab.Feedback!.GetNode<MeshInstance3D>("HitSparks").Visible, "no impact sparks");
-        t.True(lab.Dummy(0).Presenter!.ImpactModel!.GetNode<MeshInstance3D>("Body").MaterialOverride == null, "no flash");
+        t.True(lab.Dummy(0).Presenter!.ImpactModel!.GetNode<MeshInstance3D>("Body").MaterialOverlay == null, "no flash");
         Camera3D camera = lab.Context.CameraRig!.Camera!;
         t.True(camera.HOffset == 0.0f && camera.VOffset == 0.0f, "no impact impulse");
         await h.Unload(lab);
@@ -432,5 +435,82 @@ public static class CombatIntegrationTests
         string second = await CombatScenario.RunAndDigest(h, t);
         t.Equal(first, second, "same combat digest on a second run in the same build");
         t.Note($"combat digest {first}");
+    }
+
+    private static async Task FeedbackTuningControls(IntegrationHarness h, TestContext t)
+    {
+        LabInstance lab = h.LoadLab();
+        var panel = lab.Lab.DebugUi!.GetChildren().OfType<CombatFeedbackPanel>().Single();
+        CombatFeedbackSettings settings = lab.Lab.Feedback!.Settings;
+        ((HSlider)panel.FindChild("MasterIntensity", owned: false)!).Value = 5.0;
+        t.Near(5.0, settings.MasterIntensity, 0.001, "master edits the running settings");
+        ((HSlider)panel.FindChild("NormalHitstopTicks", owned: false)!).Value = 2.0;
+        ((HSlider)panel.FindChild("FinisherHitstopTicks", owned: false)!).Value = 11.0;
+        lab.Lab.ToggleRules(hitstop: true);
+        Button ButtonWithText(string text) => panel.FindChildren("*", nameof(Button), true, false)
+            .OfType<Button>().Single(button => button.Text == text);
+
+        ButtonWithText("Subtle").EmitSignal(BaseButton.SignalName.Pressed);
+        int subtleCount = settings.SparkCount;
+        ButtonWithText("Strong").EmitSignal(BaseButton.SignalName.Pressed);
+        int strongCount = settings.SparkCount;
+        ButtonWithText("Exaggerated").EmitSignal(BaseButton.SignalName.Pressed);
+        t.True(subtleCount < strongCount && strongCount < settings.SparkCount, "three presets progressively increase spark count");
+        t.True(lab.World.Resolver.Rules.HitstopEnabled, "visual presets preserve hitstop switch");
+        t.Equal(new CombatRules.HitstopDurations(2, 11), lab.World.Resolver.Rules.HitstopOverrides, "visual presets preserve hitstop durations");
+        ButtonWithText("Restore Defaults").EmitSignal(BaseButton.SignalName.Pressed);
+        t.Near(lab.Lab.Feedback.Defaults!.MasterIntensity, settings.MasterIntensity, 0.001, "defaults restore authored presentation");
+        t.False(lab.World.Resolver.Rules.HitstopEnabled, "defaults restore hitstop switch");
+        t.Equal(default(CombatRules.HitstopDurations), lab.World.Resolver.Rules.HitstopOverrides, "defaults remove lab overrides");
+        await h.Unload(lab);
+    }
+
+    private static Task FeedbackProfileRoundTrip(IntegrationHarness h, TestContext t)
+    {
+        string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"stratos-feedback-{Guid.NewGuid():N}.json");
+        var settings = new CombatFeedbackSettings { SparkCount = 35, TrailLifetime = .575f, WhooshVolume = 0.15f, ImpactVolume = .85f, HitSparks = false };
+        var rules = new CombatRules().CopyWith(hitstop: true, hitstopOverrides: new CombatRules.HitstopDurations(0, 19));
+        try
+        {
+            CombatFeedbackProfile.Save(path, settings, rules);
+            var (loaded, restored) = CombatFeedbackProfile.Load(path, new CombatFeedbackSettings(),
+                new CombatRules().CopyWith(cannotDie: true, bufferTicks: 27));
+            foreach (CombatFeedbackSettings.Slider slider in CombatFeedbackSettings.Sliders)
+            {
+                t.Near(slider.Read(settings), slider.Read(loaded), 0.001, $"round-tripped {slider.Key}");
+            }
+
+            t.False(loaded.HitSparks, "toggle survives export and import");
+            t.True(restored.HitstopEnabled && restored.TargetsCannotDie, "import applies hitstop and preserves other rules");
+            t.Equal(27, restored.AttackBufferTicks, "attack buffer is unchanged");
+            t.Equal(rules.HitstopOverrides, restored.HitstopOverrides, "custom durations including 0 are preserved");
+
+            System.IO.File.WriteAllText(path, """{"Version":1,"Sliders":{"SparkCount":1000},"NormalHitstopTicks":-20}""");
+            (loaded, restored) = CombatFeedbackProfile.Load(path, new CombatFeedbackSettings(), rules);
+            t.Equal(35, loaded.SparkCount, "import clamps spark count");
+            t.Equal(0, restored.HitstopOverrides.NormalTicks ?? -1, "import clamps negative hitstop");
+            t.Near(0.115, loaded.TrailLifetime, 0.001, "missing fields use project defaults");
+        }
+        finally
+        {
+            System.IO.File.Delete(path);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private static async Task HitstopOverrides(IntegrationHarness h, TestContext t)
+    {
+        LabInstance lab = await LoadWithLayout(h, CombatLab.Fixture120LayoutIndex, tick => Mash(tick, 85));
+        lab.World.SetRules(lab.World.Resolver.Rules.CopyWith(hitstop: true,
+            hitstopOverrides: new CombatRules.HitstopDurations(0, 11)));
+        using var recorder = new CombatRecorder(lab);
+        await h.RunTicks(lab.World, 120);
+        HitResult[] hits = recorder.Hits.Where(hit => hit.Outcome == HitOutcome.Effective).ToArray();
+        t.Equal(3, hits.Length, "three connected hits");
+        t.Equal(1, hits.Count(hit => hit.IsFinisher), "one finisher");
+        t.Equal(11, lab.Player.FrozenTicksTotal, "zero normal hitstop and eleven finisher ticks");
+        t.Equal(11, lab.Dummy(0).FrozenTicksTotal, "defender receives identical hitstop");
+        await h.Unload(lab);
     }
 }

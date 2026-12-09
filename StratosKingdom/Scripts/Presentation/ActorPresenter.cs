@@ -24,14 +24,16 @@ public partial class ActorPresenter : Node
     private SwordTrail? _trail;
     private ExecutionId _lastWhoosh;
     private Vector3 _impactRestPosition;
-    private Vector3 _impactLocalOffset;
-    private int _recoilTicks;
-    private int _recoilDuration;
-    private int _flashTicks;
+    private Vector3 _impactLocalDirection;
+    private CombatFeedbackSettings? _impactSettings;
+    private bool _impactFinisher;
+    private int _impactAge;
+    private bool _flashActive;
     private readonly List<(MeshInstance3D Mesh, Material? Original)> _flashMeshes = new();
     private readonly StandardMaterial3D _flashMaterial = new()
     {
         AlbedoColor = Colors.White,
+        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
         ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
     };
 
@@ -77,13 +79,13 @@ public partial class ActorPresenter : Node
             foreach (Node child in ImpactModel.FindChildren("*", nameof(MeshInstance3D), true, false))
             {
                 var mesh = (MeshInstance3D)child;
-                _flashMeshes.Add((mesh, mesh.MaterialOverride));
+                _flashMeshes.Add((mesh, mesh.MaterialOverlay));
             }
         }
     }
 
     /// <summary>Called after the actual sword pose is sampled. Returns one whoosh cue per swing.</summary>
-    public bool SampleSwing(CombatActor actor, bool showTrail, out bool finisher)
+    public bool SampleSwing(CombatActor actor, CombatFeedbackSettings settings, out bool finisher)
     {
         finisher = false;
         if (WeaponPivot == null || actor.IsFrozenThisTick || actor.IsDefeated
@@ -98,15 +100,17 @@ public partial class ActorPresenter : Node
         int end = melee.Attack.Hits[^1].EndTickExclusive;
         int tick = execution.LocalTick;
         finisher = melee.IsFinisher;
-        if (showTrail && tick >= start - 2 && tick <= end + 2)
+        if (settings.Enabled && settings.SwordTrails && settings.TrailWidth > 0.0f
+            && settings.TrailOpacity > 0.0f && settings.VisualScale(settings.TrailBrightness, finisher) > 0.0f
+            && tick >= start - 2 && tick <= end + 2)
         {
             if (_trail == null)
             {
-                _trail = new SwordTrail { Name = "SwordTrail" };
+                _trail = new SwordTrail { Name = "SwordTrail", Settings = settings };
                 AddChild(_trail);
             }
 
-            _trail.Sample(WeaponPivot, BladeBase, BladeTip, finisher);
+            _trail.Sample(WeaponPivot, BladeBase, BladeTip, execution.Id, finisher);
         }
         else
         {
@@ -122,7 +126,7 @@ public partial class ActorPresenter : Node
         return true;
     }
 
-    public void StartImpact(Vector3 direction, bool finisher, bool flash)
+    public void StartImpact(Vector3 direction, bool finisher, CombatFeedbackSettings settings)
     {
         if (ImpactModel == null)
         {
@@ -130,48 +134,53 @@ public partial class ActorPresenter : Node
         }
 
         // PROVISIONAL. This offset is independent of gameplay knockback and hitstop.
-        _impactLocalOffset = ImpactModel.GetParentNode3D().GlobalBasis.Inverse() * direction
-            * (finisher ? 0.15f : 0.085f);
-        _recoilDuration = finisher ? 9 : 6;
-        _recoilTicks = _recoilDuration;
-        if (flash)
-        {
-            _flashTicks = finisher ? 4 : 3;
-            SetFlash(true);
-        }
+        _impactLocalDirection = ImpactModel.GetParentNode3D().GlobalBasis.Inverse() * direction;
+        _impactSettings = settings;
+        _impactFinisher = finisher;
+        _impactAge = 0;
     }
 
     public void AdvanceImpact()
     {
-        if (_recoilTicks > 0 && ImpactModel != null)
+        if (_impactSettings is not { } settings || ImpactModel == null)
         {
-            float weight = _recoilTicks / (float)_recoilDuration;
-            ImpactModel.Position = _impactRestPosition + _impactLocalOffset * weight * weight;
-            _recoilTicks--;
-        }
-        else if (ImpactModel != null && ImpactModel.Position != _impactRestPosition)
-        {
-            ImpactModel.Position = _impactRestPosition;
+            return;
         }
 
-        if (_flashTicks > 0 && --_flashTicks == 0)
+        int recoilDuration = Mathf.RoundToInt(settings.RecoilTicks * (_impactFinisher ? 1.5f : 1.0f));
+        float recoilWeight = _impactAge < recoilDuration ? 1.0f - _impactAge / (float)recoilDuration : 0.0f;
+        float recoil = (_impactFinisher ? 0.15f : 0.085f) * settings.VisualScale(settings.RecoilStrength, _impactFinisher);
+        ImpactModel.Position = _impactRestPosition + _impactLocalDirection * recoil * recoilWeight * recoilWeight;
+
+        int flashDuration = settings.EnemyFlashes && settings.FlashTicks > 0
+            ? settings.FlashTicks + (_impactFinisher ? 1 : 0) : 0;
+        if (_impactAge < flashDuration)
+        {
+            // Fade on world ticks. Higher intensity stays near white longer after alpha saturates.
+            float strength = settings.VisualScale(settings.FlashIntensity, _impactFinisher)
+                * (1.0f - _impactAge / (float)flashDuration);
+            _flashMaterial.AlbedoColor = new Color(Colors.White, Mathf.Clamp(strength, 0.0f, 1.0f));
+            SetFlash(strength > 0.0f);
+        }
+        else
         {
             SetFlash(false);
+        }
+
+        if (_impactAge++ >= Mathf.Max(recoilDuration, flashDuration))
+        {
+            _impactSettings = null;
         }
     }
 
     public void ClearTrail() => _trail?.Clear();
 
-    public void ClearFlash()
-    {
-        _flashTicks = 0;
-        SetFlash(false);
-    }
+    public void ClearFlash() => SetFlash(false);
 
     public void ClearImpact()
     {
         ClearFlash();
-        _recoilTicks = 0;
+        _impactSettings = null;
         if (ImpactModel != null)
         {
             ImpactModel.Position = _impactRestPosition;
@@ -188,9 +197,15 @@ public partial class ActorPresenter : Node
 
     private void SetFlash(bool active)
     {
+        if (_flashActive == active)
+        {
+            return;
+        }
+
+        _flashActive = active;
         foreach ((MeshInstance3D mesh, Material? original) in _flashMeshes)
         {
-            mesh.MaterialOverride = active ? _flashMaterial : original;
+            mesh.MaterialOverlay = active ? _flashMaterial : original;
         }
     }
 

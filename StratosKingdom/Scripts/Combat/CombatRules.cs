@@ -19,8 +19,21 @@ public partial class CombatRules : Resource
     [Export(PropertyHint.Range, "0,2,0.25")]
     public float HitstopScale { get; set; } = 1.0f;
 
-    public int GetHitstopTicks(int authoredTicks) =>
-        HitstopEnabled ? Mathf.RoundToInt(authoredTicks * Mathf.Clamp(HitstopScale, 0.0f, 2.0f)) : 0;
+    public const int MaxLabHitstopTicks = 25;
+    public readonly record struct HitstopDurations(int? NormalTicks, int? FinisherTicks);
+    public HitstopDurations HitstopOverrides { get; private set; }
+
+    public int GetHitstopTicks(int authoredTicks, bool finisher = false)
+    {
+        if (!HitstopEnabled)
+        {
+            return 0;
+        }
+
+        int? ticks = finisher ? HitstopOverrides.FinisherTicks : HitstopOverrides.NormalTicks;
+        return ticks.HasValue ? Mathf.Clamp(ticks.Value, 0, MaxLabHitstopTicks)
+            : Mathf.RoundToInt(authoredTicks * Mathf.Clamp(HitstopScale, 0.0f, 2.0f));
+    }
 
     /// <summary>Lifetime of a buffered attack press, in actor ticks. PROVISIONAL (DecisionLog D-017).</summary>
     [Export(PropertyHint.Range, "1,60,1")]
@@ -36,12 +49,14 @@ public partial class CombatRules : Resource
     [Export(PropertyHint.MultilineText)]
     public string EvidenceNotes { get; set; } = string.Empty;
 
-    public CombatRules CopyWith(bool? hitstop = null, bool? cannotDie = null, int? bufferTicks = null, float? hitstopScale = null)
+    public CombatRules CopyWith(bool? hitstop = null, bool? cannotDie = null, int? bufferTicks = null,
+        float? hitstopScale = null, HitstopDurations? hitstopOverrides = null)
     {
         return new CombatRules
         {
             HitstopEnabled = hitstop ?? HitstopEnabled,
             HitstopScale = hitstopScale ?? HitstopScale,
+            HitstopOverrides = hitstopOverrides ?? HitstopOverrides,
             AttackBufferTicks = bufferTicks ?? AttackBufferTicks,
             TargetsCannotDie = cannotDie ?? TargetsCannotDie,
             Evidence = Evidence,

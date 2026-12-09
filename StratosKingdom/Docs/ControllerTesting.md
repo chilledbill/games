@@ -116,11 +116,15 @@ defeated dummies.
 2. With feedback on, swing away from the dummy. Expect a sword trail and a whoosh on the swing.
    Close in and land a hit, then look for the short white flash, recoil and contact sparks.
    The finisher should read heavier, with a gold trail and a lower impact sound.
-3. Press **7** for the feedback panel. Try each switch and slider. Try looking sideways at a hit
-   while locked on, and check whether the camera bump feels proportional to the swing.
-4. Enable hitstop with **3** and compare **0×**, **1×** and **2×** in the panel. At **1×**, normal
-   hits freeze both participants for three ticks and finishers for five. The master feedback toggle
-   leaves this setting independent so you can compare the freeze by itself.
+3. Press **7** for the feedback panel. Compare Subtle, Strong, and Exaggerated, then scroll to
+   adjust effects independently. Try looking sideways at a hit while locked on to judge the
+   camera bump.
+4. Enable hitstop with **3**. The authored durations are **3 normal / 5 finisher** ticks at
+   60 Hz. Try **0 normal / 11 finisher** and land a combo. Only the finisher should freeze both
+   participants. The feedback toggle and cosmetic presets leave hitstop independent.
+5. Save a profile, change a slider, then reload it. Restart the game and confirm the saved slider
+   and hitstop values return. Export a JSON file to share. After importing one, save it if you
+   want it to load on future launches.
 
 ## Report back
 

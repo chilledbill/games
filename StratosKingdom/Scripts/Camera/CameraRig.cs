@@ -2,6 +2,7 @@ using Godot;
 using StratosKingdom.Characters;
 using StratosKingdom.Core;
 using StratosKingdom.InputSystem;
+using StratosKingdom.Presentation;
 
 namespace StratosKingdom.Camera;
 
@@ -19,9 +20,9 @@ public partial class CameraRig : Node3D
     private Vector3 _currentLook;
     private CombatActor? _subject;
     private Vector3 _impactDirection;
-    private float _impactStrength;
     private float _impactAge;
-    private float _impactDuration;
+    private CombatFeedbackSettings? _impactSettings;
+    private bool _impactFinisher;
     private Vector2 _baseCameraOffset;
 
     [Export]
@@ -117,28 +118,29 @@ public partial class CameraRig : Node3D
     }
 
     /// <summary>PROVISIONAL, in-view offsets in meters. The camera model never receives them.</summary>
-    public void AddImpactImpulse(Vector3 direction, float intensity, bool finisher)
+    public void AddImpactImpulse(Vector3 direction, CombatFeedbackSettings settings, bool finisher)
     {
-        if (intensity <= 0.0f)
+        float strength = ImpactStrength(settings, finisher);
+        if (strength <= 0.0f)
         {
             return;
         }
 
-        float strength = Mathf.Clamp(intensity, 0.0f, 1.0f) * (finisher ? 0.09f : 0.045f);
-        if (_impactAge < _impactDuration * 0.25f && strength < _impactStrength)
+        if (_impactSettings is { } previous && _impactAge < ImpactDuration(previous, _impactFinisher) * 0.25f
+            && strength < ImpactStrength(previous, _impactFinisher))
         {
             return;
         }
 
         _impactDirection = direction;
-        _impactStrength = strength;
-        _impactDuration = finisher ? 0.18f : 0.12f;
+        _impactSettings = settings;
+        _impactFinisher = finisher;
         _impactAge = 0.0f;
     }
 
     public void ClearImpactImpulse()
     {
-        _impactStrength = 0.0f;
+        _impactSettings = null;
         if (Camera != null)
         {
             Camera.HOffset = _baseCameraOffset.X;
@@ -167,24 +169,31 @@ public partial class CameraRig : Node3D
 
     private void UpdateImpactImpulse(float delta)
     {
-        if (Camera == null || _impactStrength <= 0.0f)
+        if (Camera == null || _impactSettings == null)
         {
             return;
         }
 
-        float progress = _impactAge / _impactDuration;
-        if (progress >= 1.0f)
+        float strength = ImpactStrength(_impactSettings, _impactFinisher);
+        float progress = _impactAge / ImpactDuration(_impactSettings, _impactFinisher);
+        if (progress >= 1.0f || strength <= 0.0f)
         {
             ClearImpactImpulse();
             return;
         }
 
         Basis view = Camera.GlobalBasis;
-        float magnitude = _impactStrength * (1.0f - progress) * (1.0f - progress) * Mathf.Cos(progress * 5.0f);
+        float magnitude = strength * (1.0f - progress) * (1.0f - progress) * Mathf.Cos(progress * 5.0f);
         Camera.HOffset = _baseCameraOffset.X + _impactDirection.Dot(view.X) * magnitude;
         Camera.VOffset = _baseCameraOffset.Y + (_impactDirection.Dot(view.Y) + 0.32f) * magnitude;
         _impactAge += delta;
     }
+
+    private static float ImpactStrength(CombatFeedbackSettings settings, bool finisher) =>
+        (finisher ? 0.0495f : 0.02475f) * settings.VisualScale(settings.CameraShakeStrength, finisher);
+
+    private static float ImpactDuration(CombatFeedbackSettings settings, bool finisher) =>
+        Mathf.Max(0.02f, settings.CameraShakeSeconds) * (finisher ? 1.5f : 1.0f);
 
     private void SnapToModel()
     {

@@ -77,11 +77,18 @@ Combat Lab tools:
 | Targets cannot die on/off | 4 | — |
 | Restore HP/MP | 5 | — |
 | Toggle combat feedback for an A/B comparison | 6 | - |
-| Open feedback settings (trails, sparks, flashes, camera, sound, hitstop duration) | 7 | - |
+| Open the scrollable feedback panel (presets, effects, audio, hitstop and profiles) | 7 | - |
 
 For a hit comparison, select the **120 u combo fixture** with F3 and reset with F5 between runs.
-The feedback switch controls cosmetics. Hitstop starts off and has its own switch and duration
-scale. See the [controller test plan](Docs/ControllerTesting.md).
+Press **7** and try **Subtle**, **Strong** (the project default), or **Exaggerated**. Scroll to
+adjust individual effects or set normal and finisher hitstop separately in whole ticks at 60 Hz.
+Hitstop starts off unless enabled in your saved profile.
+
+**Save Settings** makes the current values your startup settings. **Load Settings** reloads the
+last save. **Restore Defaults** changes the working values, which you can save to keep.
+Use **Export JSON…** to share the profile or **Import JSON…** to apply someone else's.
+Imported profiles become startup settings when you also press **Save Settings**.
+See the [controller test plan](Docs/ControllerTesting.md).
 
 ## Tests
 

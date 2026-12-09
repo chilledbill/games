@@ -25,11 +25,14 @@ public partial class CombatFeedback : Node3D
     [Export] public CombatFeedbackSettings? Defaults { get; set; }
 
     /// <summary>Per-scene copy of the authored defaults. Call ApplySettings after edits to clear disabled effects.</summary>
-    public CombatFeedbackSettings Settings { get; private set; } = new();
+    public CombatFeedbackSettings Settings { get; } = new();
 
     public override void _Ready()
     {
-        Settings = Defaults == null ? new CombatFeedbackSettings() : (CombatFeedbackSettings)Defaults.Duplicate();
+        if (Defaults != null)
+        {
+            Settings.CopyFrom(Defaults);
+        }
         _sparks = new MeshInstance3D
         {
             Name = "HitSparks",
@@ -96,40 +99,43 @@ public partial class CombatFeedback : Node3D
 
         foreach (var actor in _world.Actors)
         {
-            if (!Settings.Enabled || !Settings.SwordTrails)
+            if (!Settings.Enabled || !Settings.SwordTrails || Settings.MasterIntensity <= 0.0f
+                || Settings.TrailWidth <= 0.0f || Settings.TrailOpacity <= 0.0f || Settings.TrailBrightness <= 0.0f)
             {
                 actor.Presenter?.ClearTrail();
             }
 
-            if (!Settings.Enabled)
+            if (!Settings.Enabled || Settings.MasterIntensity <= 0.0f)
             {
                 actor.Presenter?.ClearImpact();
             }
-            else if (!Settings.EnemyFlashes)
+            else if (!Settings.EnemyFlashes || Settings.FlashIntensity <= 0.0f || Settings.FlashTicks == 0)
             {
                 actor.Presenter?.ClearFlash();
             }
         }
 
-        if (!Settings.Enabled || !Settings.HitSparks)
+        if (!SparksEnabled)
         {
             ClearSparks();
         }
 
-        if (!Settings.Enabled || Settings.CameraShake <= 0.0f)
+        if (!Settings.Enabled || Settings.VisualScale(Settings.CameraShakeStrength, false) <= 0.0f)
         {
             ClearCameras();
         }
 
         foreach (AudioStreamPlayer3D voice in _voices)
         {
-            if (!Settings.Enabled || Settings.SoundVolume <= 0.0f)
+            float volume = Settings.Volume(voice.Stream == _impact || voice.Stream == _finisherImpact,
+                voice.Stream == _finisherImpact);
+            if (!Settings.Enabled || volume <= 0.0f)
             {
                 voice.Stop();
             }
             else
             {
-                voice.VolumeDb = Mathf.LinearToDb(Settings.SoundVolume);
+                voice.VolumeDb = Mathf.LinearToDb(volume);
             }
         }
     }
@@ -144,9 +150,9 @@ public partial class CombatFeedback : Node3D
             }
 
             presenter.AdvanceImpact();
-            if (presenter.SampleSwing(actor, Settings.Enabled && Settings.SwordTrails, out bool finisher) && Settings.Enabled)
+            if (presenter.SampleSwing(actor, Settings, out bool finisher) && Settings.Enabled)
             {
-                Play(finisher ? _finisherWhoosh : _whoosh, presenter.WeaponPivot!.GlobalPosition);
+                Play(finisher ? _finisherWhoosh : _whoosh, presenter.WeaponPivot!.GlobalPosition, Settings.Volume(false, finisher));
             }
         }
     }
@@ -158,21 +164,25 @@ public partial class CombatFeedback : Node3D
             return;
         }
 
-        _world!.FindActor(hit.Defender)?.Presenter?.StartImpact(hit.ImpactDirection, hit.IsFinisher, Settings.EnemyFlashes);
+        bool finisher = hit.IsFinisher;
+        _world!.FindActor(hit.Defender)?.Presenter?.StartImpact(hit.ImpactDirection, finisher, Settings);
         foreach (PlayerContext player in _world.Players)
         {
             if (player.Pawn?.Id == hit.Attack.Attacker || player.Pawn?.Id == hit.Defender)
             {
-                player.CameraRig?.AddImpactImpulse(hit.ImpactDirection, Settings.CameraShake, hit.IsFinisher);
+                player.CameraRig?.AddImpactImpulse(hit.ImpactDirection, Settings, finisher);
             }
         }
 
-        Play(hit.IsFinisher ? _finisherImpact : _impact, hit.ContactPosition);
-        if (Settings.HitSparks)
+        Play(finisher ? _finisherImpact : _impact, hit.ContactPosition, Settings.Volume(true, finisher));
+        if (SparksEnabled)
         {
             AddBurst(hit);
         }
     }
+
+    private bool SparksEnabled => Settings.Enabled && Settings.HitSparks && Settings.MasterIntensity > 0.0f
+        && Settings.SparkCount > 0 && Settings.SparkSize > 0.0f && Settings.SparkBrightness > 0.0f;
 
     private void AddBurst(HitResult hit)
     {
@@ -183,7 +193,7 @@ public partial class CombatFeedback : Node3D
 
         // PROVISIONAL. Reflect the fan off the contact surface so the streaks stay visible.
         var random = new Random(unchecked(hit.WorldTick * 397 ^ hit.Defender.Value));
-        var velocities = new Vector3[hit.IsFinisher ? 12 : 7];
+        var velocities = new Vector3[hit.IsFinisher ? 60 : 35];
         Vector3 side = hit.ImpactDirection.Cross(Vector3.Up);
         Vector3 spray = hit.ImpactDirection.Dot(hit.ContactNormal) < 0.0f
             ? hit.ImpactDirection.Bounce(hit.ContactNormal)
@@ -204,6 +214,7 @@ public partial class CombatFeedback : Node3D
     public override void _Process(double delta)
     {
         _sparkMesh.ClearSurfaces();
+        _bursts.RemoveAll(burst => burst.Age >= Duration(burst));
         if (_bursts.Count == 0)
         {
             _sparks.Hide();
@@ -211,18 +222,31 @@ public partial class CombatFeedback : Node3D
             return;
         }
 
-        _sparkMesh.SurfaceBegin(Mesh.PrimitiveType.Triangles);
+        bool drewStreaks = false;
         foreach (Burst burst in _bursts)
         {
-            float t = Mathf.Clamp(burst.Age / burst.Duration, 0.0f, 1.0f);
+            float t = Mathf.Clamp(burst.Age / Duration(burst), 0.0f, 1.0f);
+            float size = Settings.VisualScale(Settings.SparkSize, burst.Finisher);
+            float brightness = Settings.VisualScale(Settings.SparkBrightness, burst.Finisher);
+            float speedScale = Settings.VisualScale(Settings.SparkSpeed, burst.Finisher);
             Color tailColor = new(burst.Finisher ? new Color(1.0f, 0.48f, 0.12f) : new Color(1.0f, 0.76f, 0.34f), 0.0f);
-            Color tipColor = new(1.0f, 0.88f, 0.56f, 1.0f - t);
-            foreach (Vector3 speed in burst.Velocities)
+            Color tipColor = new(1.0f, 0.88f, 0.56f, Mathf.Clamp((1.0f - t) * brightness, 0.0f, 1.0f));
+            int count = Mathf.Min(burst.Velocities.Length, Mathf.RoundToInt(Settings.SparkCount
+                * (burst.Finisher ? 12.0f / 7.0f : 1.0f) * Settings.VisualScale(1.0f, burst.Finisher)));
+            if (count > 0 && !drewStreaks)
             {
+                _sparkMesh.SurfaceBegin(Mesh.PrimitiveType.Triangles);
+                drewStreaks = true;
+            }
+
+            for (int index = 0; index < count; index++)
+            {
+                Vector3 speed = burst.Velocities[index];
                 // Start with a short visible streak even on the first rendered frame.
-                Vector3 head = burst.Position + speed * (burst.Age + 0.025f) + Vector3.Down * burst.Age * burst.Age * 3.0f;
-                Vector3 tail = head - speed.Normalized() * (burst.Finisher ? 0.24f : 0.16f) * (1.0f - t);
-                Vector3 width = speed.Cross(Vector3.Up).Normalized() * (burst.Finisher ? 0.026f : 0.016f);
+                Vector3 head = burst.Position + speed * speedScale * (burst.Age + 0.025f)
+                    + Vector3.Down * burst.Age * burst.Age * 3.0f;
+                Vector3 tail = head - speed.Normalized() * (burst.Finisher ? 0.24f : 0.16f) * (1.0f - t) * size;
+                Vector3 width = speed.Cross(Vector3.Up).Normalized() * (burst.Finisher ? 0.026f : 0.016f) * size;
                 AddStreak(head, tail, width, tipColor, tailColor);
                 AddStreak(head, tail, speed.Normalized().Cross(width), tipColor, tailColor);
             }
@@ -230,10 +254,15 @@ public partial class CombatFeedback : Node3D
             burst.Age += (float)delta;
         }
 
-        _sparkMesh.SurfaceEnd();
-        _sparks.Show();
-        _bursts.RemoveAll(burst => burst.Age >= burst.Duration);
+        if (drewStreaks)
+        {
+            _sparkMesh.SurfaceEnd();
+        }
+
+        _sparks.Visible = drewStreaks;
     }
+
+    private float Duration(Burst burst) => Settings.SparkLifetime * (burst.Finisher ? 1.4f : 1.0f);
 
     private void AddStreak(Vector3 head, Vector3 tail, Vector3 width, Color tipColor, Color tailColor)
     {
@@ -244,9 +273,9 @@ public partial class CombatFeedback : Node3D
         _sparkMesh.SurfaceAddVertex(tail);
     }
 
-    private void Play(AudioStream? stream, Vector3 position)
+    private void Play(AudioStream? stream, Vector3 position, float volume)
     {
-        if (stream == null || Settings.SoundVolume <= 0.0f || _voices.Count == 0)
+        if (stream == null || volume <= 0.0f || _voices.Count == 0)
         {
             return;
         }
@@ -256,7 +285,7 @@ public partial class CombatFeedback : Node3D
         voice.Stop();
         voice.GlobalPosition = position;
         voice.Stream = stream;
-        voice.VolumeDb = Mathf.LinearToDb(Settings.SoundVolume);
+        voice.VolumeDb = Mathf.LinearToDb(volume);
         voice.Play();
     }
 
@@ -296,7 +325,6 @@ public partial class CombatFeedback : Node3D
         public Vector3 Position { get; } = position;
         public bool Finisher { get; } = finisher;
         public Vector3[] Velocities { get; } = velocities;
-        public float Duration => Finisher ? 0.21f : 0.15f;
         public float Age { get; set; }
     }
 }

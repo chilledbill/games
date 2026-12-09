@@ -2,6 +2,15 @@
 
 All dates are 2026. Versions are milestone builds of the Combat Lab prototype.
 
+## [0.2.2] - 2026-12-09 - Live impact tuning
+
+- The scrollable Combat Feedback panel has individual live sliders for camera shake, hit sparks,
+  sword trails, enemy flash, visual recoil, whoosh and impact audio, and separate normal/finisher hitstop.
+- Master and finisher controls allow large visual boosts. Subtle, Strong, and Exaggerated are
+  cosmetic presets. Strong is the project default.
+- Save Settings writes the startup profile. Load Settings reloads it, Restore Defaults resets the
+  working values, and Export/Import JSON shares profiles between installations.
+
 ## [0.2.1] - 2026-12-09 - Milestone 2 combat impact
 
 - Sword trails follow the posed blade. Confirmed impacts create directional sparks on the hurt

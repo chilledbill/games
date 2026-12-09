@@ -45,6 +45,9 @@ public partial class CombatLab : Node3D
     private int _frameRateIndex;
     private string _lastExportPath = string.Empty;
     private CombatFeedbackPanel? _feedbackPanel;
+    private string? _authoredRulesPath;
+
+    public bool LoadSavedFeedback { get; set; } = true;
 
     [Export]
     public CombatWorld? World { get; set; }
@@ -119,12 +122,13 @@ public partial class CombatLab : Node3D
         }
 
         World.RegisterPlayer(PlayerOne);
+        _authoredRulesPath = World.Rules?.ResourcePath;
         Feedback?.ConnectWorld(World);
         if (Feedback != null && DebugUi != null)
         {
             _feedbackPanel = new CombatFeedbackPanel();
             DebugUi.AddChild(_feedbackPanel);
-            _feedbackPanel.Initialize(Feedback, World, UpdateLabStatus);
+            _feedbackPanel.Initialize(Feedback, World, UpdateLabStatus, LoadSavedFeedback);
             if (PlayerOne.DeviceInput != null)
             {
                 PlayerOne.DeviceInput.IgnoreMousePressAt = position =>
@@ -451,10 +455,16 @@ public partial class CombatLab : Node3D
             reloaded.Add("combo table");
         }
 
-        if (World.Rules is { ResourcePath: { Length: > 0 } rulesPath } && Reload<CombatRules>(rulesPath) is { } rules)
+        if (_authoredRulesPath is { Length: > 0 } rulesPath && Reload<CombatRules>(rulesPath) is { } rules)
         {
-            World.SetRules(rules);
-            _feedbackPanel?.SyncHitstop();
+            if (_feedbackPanel != null)
+            {
+                _feedbackPanel.ReloadCombatRules(rules);
+            }
+            else
+            {
+                World.SetRules(rules);
+            }
             reloaded.Add("combat rules");
         }
 

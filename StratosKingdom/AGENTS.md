@@ -129,5 +129,6 @@ dates in DEVELOPMENT_STATUS.md.
   `HitLedger` (re-hit only through an authored interval).
 - CombatFeedback reads effective `HitResolved` results and the posed blade. Keep render impulses
   on `Camera3D` only. Hitstop tuning lives in `CombatRules`, independently of the cosmetics toggle.
+  Feedback profiles store explicit Lab settings in JSON. Cosmetic presets do not change hitstop.
 - Do not require or bundle original Kingdom Hearts files, models, animations, textures or audio.
 - Do not copy PORT-ONLY behavior from the reference as KH2 behavior without evidence.
