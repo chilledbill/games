@@ -37,9 +37,10 @@ public static class RenderRateScenario
         };
     }
 
-    public static async Task<string> RunAndDigest(IntegrationHarness harness, TestContext context)
+    public static async Task<string> RunAndDigest(IntegrationHarness harness, TestContext context, System.Func<LabInstance, System.IDisposable?>? setup = null)
     {
         LabInstance lab = harness.LoadLab(Script);
+        System.IDisposable? attached = setup?.Invoke(lab);
         var builder = new StringBuilder();
         using var recorder = new TickRecorder(lab.World, lab.Player);
         await harness.RunTicks(lab.World, Ticks);
@@ -52,6 +53,7 @@ public static class RenderRateScenario
         context.True(recorder.Samples.Count == Ticks, $"recorded {recorder.Samples.Count} ticks");
         TickSample last = recorder.Samples[^1];
         context.Note($"scenario end: pos {last.Position} grounded {last.Grounded} lock {last.HardLock}");
+        attached?.Dispose();
         await harness.Unload(lab);
 
         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString()));

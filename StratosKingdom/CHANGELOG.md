@@ -2,6 +2,29 @@
 
 All dates are 2026. Versions are milestone builds of the Combat Lab prototype.
 
+## [0.1.2] — 2026-12-09 — Input Monitor (Combat Lab)
+
+### Added
+
+- Input Monitor (F12), a compact read-only panel per player: controller name and device ID,
+  raw and filtered left/right sticks with visual position indicators and their dead zones
+  (per-axis move band, round camera dead zone, camera half-tilt lines), LT/RT bars with the
+  modifier threshold, pressed/held/released chips for the last tick, live held buttons and edges
+  waiting for the next tick, current simulation tick and the last 10 button edges with ticks.
+- `PlayerInputSource.SampleDiagnostics()` (same stick functions as the simulation, consumes
+  nothing) and `PlayerContext.GetInputMonitorSnapshot()` (per player slot, ready for split-screen).
+- Tests T12-g (sampling never consumes edges), I-08 (snapshot ticks and history per player),
+  I-09 (monitor open and sampled every tick leaves the simulation trace identical).
+
+### Fixed
+
+- The test runner could abort at engine shutdown ("script_bindings is not empty", exit 134) after
+  all tests passed, when enough short-lived physics query objects were still awaiting garbage
+  collection. The runner now collects managed garbage before quitting. See DEVELOPMENT_STATUS
+  "Known bugs" for the follow-up.
+
+Movement and camera behavior are unchanged (render-rate digest identical: `1E84C16EB2AD04DC`).
+
 ## [0.1.1] — 2026-12-09 — Camera stability fix (Milestone 1)
 
 ### Fixed

@@ -105,7 +105,7 @@ public partial class DebugOverlay : Label
         AppendCamera(text);
         AppendTargeting(text, pawn);
         AppendRecentEvents(text);
-        text.Append("F1 overlay  F2 ranges  F3 layout  F4 reload data  F5 reset  F6 pause  F7 step  F8 export  F9 slow  F10 fps cap  F11 auto-cam  Del defeat target");
+        text.Append("F1 overlay  F2 ranges  F3 layout  F4 reload data  F5 reset  F6 pause  F7 step  F8 export  F9 slow  F10 fps cap  F11 auto-cam  F12 input  Del defeat target");
         return text.ToString();
     }
 

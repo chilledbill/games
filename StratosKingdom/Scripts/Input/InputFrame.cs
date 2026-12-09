@@ -63,6 +63,23 @@ public readonly record struct InputFrame
 
     public static InputFrame Neutral => new();
 
+    /// <summary>
+    /// Every button with a short label, in a fixed order (Input Monitor, diagnostics).
+    /// The R2/RT target modifier is reported as held-only.
+    /// </summary>
+    public (string Label, ButtonState State)[] NamedButtons() => new[]
+    {
+        ("Attack", Attack),
+        ("Jump", Jump),
+        ("Action", Action),
+        ("Reaction", Reaction),
+        ("Lock", LockOn),
+        ("CamReset", CameraReset),
+        ("RT mod", new ButtonState(false, TargetModifierHeld, false)),
+        ("Sw L", TargetSwitchLeft),
+        ("Sw R", TargetSwitchRight),
+    };
+
     public bool AnyButtonPressed =>
         Attack.Pressed || Jump.Pressed || Action.Pressed || Reaction.Pressed || LockOn.Pressed ||
         CameraReset.Pressed || TargetSwitchLeft.Pressed || TargetSwitchRight.Pressed;

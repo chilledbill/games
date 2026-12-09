@@ -15,7 +15,7 @@ namespace StratosKingdom.Debug;
 ///
 /// Keyboard: F1 overlay, F2 range drawing, F3 dummy layout, F4 reload tuning data from disk,
 /// F5 reset, F6 pause, F7 single tick, F8 diagnostic export, F9 slow motion, F10 frame-rate cap,
-/// F11 camera auto-swing, Delete defeat the current target.
+/// F11 camera auto-swing, F12 Input Monitor, Delete defeat the current target.
 /// Controller (lab only): Back/View reset, Start/Menu pause, D-pad right step,
 /// D-pad up slow motion, D-pad down defeat the current target.
 /// </summary>
@@ -55,6 +55,10 @@ public partial class CombatLab : Node3D
 
     [Export]
     public RangeVisualizer? Ranges { get; set; }
+
+    /// <summary>Player 1's Input Monitor (F12). Split-screen: one monitor per PlayerContext.</summary>
+    [Export]
+    public InputMonitor? InputMonitor { get; set; }
 
     public IReadOnlyList<CombatActor> Dummies => _dummies;
 
@@ -102,6 +106,12 @@ public partial class CombatLab : Node3D
         {
             Overlay.World = World;
             Overlay.Player = PlayerOne;
+        }
+
+        if (InputMonitor != null)
+        {
+            InputMonitor.World = World;
+            InputMonitor.Player = PlayerOne;
         }
 
         if (Ranges != null)
@@ -227,6 +237,9 @@ public partial class CombatLab : Node3D
                     PlayerOne.CameraRig.AutoSwingBehind = !PlayerOne.CameraRig.AutoSwingBehind;
                 }
 
+                break;
+            case Key.F12:
+                InputMonitor?.Toggle();
                 break;
             case Key.Delete:
                 DefeatCurrentTarget();

@@ -43,6 +43,14 @@ public partial class TestRunner : Node
             exitCode = 2;
         }
 
+        // Release every managed wrapper (thousands of short-lived query objects from the
+        // integration runs) before the engine shuts down; otherwise Godot .NET can abort at exit
+        // with "script_bindings is not empty" even though all tests passed.
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        System.GC.Collect();
+        System.GC.WaitForPendingFinalizers();
+        System.GC.Collect();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         GetTree().Quit(exitCode);
     }
 

@@ -61,14 +61,14 @@ code. The owner reads and maintains this code by hand: optimize for clarity.
 ```
 project.godot  StratosKingdom.csproj  StratosKingdom.sln
 Scenes/   Lab/CombatLab.tscn (main)  Characters/Player.tscn  Enemies/TrainingDummy.tscn
-Scripts/  Core/       CombatWorld (tick phases), PlayerContext, ActorId, TraceLog, Kh2Units, AngleMath, CollisionLayers
+Scripts/  Core/       CombatWorld (tick phases), PlayerContext (+ PlayerInputMonitorSnapshot), ActorId, TraceLog, Kh2Units, AngleMath, CollisionLayers
           Input/      PlayerInputSource (device routing), StickConditioner, ScriptedCommandSource, InputFrame  [namespace InputSystem]
           Characters/ CombatActor (scene root), MovementController, LocomotionModel, JumpArc, MovementParameters, PlayerActionRouter
           Abilities/  AbilitySystemComponent, AbilityDefinition/Snapshot/Execution, TagContainer, AttributeSet, Behaviors/
           Targeting/  TargetingController, TargetSelector (pure), TargetableComponent, TargetingSettings
           Camera/     CameraRig (presentation), Kh2CameraModel (pure), CameraParameters
           Presentation/ ActorPresenter, Billboard
-          Debug/      CombatLab, DebugOverlay, RangeVisualizer, DiagnosticExporter
+          Debug/      CombatLab, DebugOverlay, InputMonitor (F12, read-only), RangeVisualizer, DiagnosticExporter
           Combat/ Enemies/   reserved for Milestone 2+ (CombatResolver, ComboResolver, EnemyBrain)
 Data/     Movement/ Camera/ Targeting/ Abilities/ Attributes/  (+ reserved Actions/ ComboRules/ Loadouts/ Enemies/ Spells/)
 Tests/    TestRunner.tscn, Framework/, Unit/ (pure), Integration/ (real scene + physics), LabScreenshot.tscn
@@ -111,5 +111,9 @@ dates in DEVELOPMENT_STATUS.md.
 - No generic unlimited attack homing; attack movement follows authored displacement and collision.
 - Add regression tests and Combat Lab support with every mechanic. Update CHANGELOG.md,
   DEVELOPMENT_STATUS.md, Docs/KnownDifferences.md and this file when decisions change.
+- The Input Monitor is read-only: it reads `PlayerContext.GetInputMonitorSnapshot()` and
+  `PlayerInputSource.SampleDiagnostics()`, which must never consume edges or change state. Do not
+  add a second input path for it. **Milestone 2:** when attack buffering exists, add the buffered
+  command and its expiry tick to `PlayerInputMonitorSnapshot` and show it in the monitor footer.
 - Do not require or bundle original Kingdom Hearts files, models, animations, textures or audio.
 - Do not copy PORT-ONLY behavior from the reference as KH2 behavior without evidence.

@@ -35,6 +35,9 @@ public partial class PlayerContext : Node
 
     public InputFrame LastFrame { get; private set; }
 
+    /// <summary>World tick of <see cref="LastFrame"/>; -1 before the first tick.</summary>
+    public int LastFrameTick { get; private set; } = -1;
+
     public IEnumerable<(int Tick, InputFrame Frame)> InputHistory => _inputHistory;
 
     public string CommandSourceDescription => _commandSource?.Describe() ?? "none";
@@ -69,6 +72,7 @@ public partial class PlayerContext : Node
         InputFrame frame = _commandSource.CaptureFrame(worldTick);
         frame = frame with { MoveWorld = ToWorldMove(frame) };
         LastFrame = frame;
+        LastFrameTick = worldTick;
         Pawn.SetCommand(frame);
 
         _inputHistory.Enqueue((worldTick, frame));
@@ -102,8 +106,45 @@ public partial class PlayerContext : Node
         _commandSource?.ClearPendingInput();
         _inputHistory.Clear();
         LastFrame = InputFrame.Neutral;
+        LastFrameTick = -1;
         ClearIndicators();
         CameraRig?.SnapBehindSubject();
+    }
+
+    /// <summary>
+    /// Read-only input diagnostics for this player slot (Combat Lab Input Monitor; one per
+    /// player for future split-screen). Built from the frames this context already captured and,
+    /// for a device source, a side-effect-free device sample. Never changes input state.
+    /// </summary>
+    public PlayerInputMonitorSnapshot GetInputMonitorSnapshot(int maximumEdges = 10)
+    {
+        var edges = new List<InputEdgeRecord>();
+        foreach ((int tick, InputFrame frame) in _inputHistory)
+        {
+            foreach ((string label, ButtonState state) in frame.NamedButtons())
+            {
+                if (state.Pressed)
+                {
+                    edges.Add(new InputEdgeRecord(tick, label, true));
+                }
+
+                if (state.Released)
+                {
+                    edges.Add(new InputEdgeRecord(tick, label, false));
+                }
+            }
+        }
+
+        if (edges.Count > maximumEdges)
+        {
+            edges.RemoveRange(0, edges.Count - maximumEdges);
+        }
+
+        // Only the device source has hardware to sample; scripted sources report frames only.
+        InputDeviceDiagnostics? device = _commandSource == DeviceInput && DeviceInput != null
+            ? DeviceInput.SampleDiagnostics()
+            : null;
+        return new PlayerInputMonitorSnapshot(PlayerIndex, CommandSourceDescription, LastFrameTick, LastFrame, device, edges);
     }
 
     private Vector2 ToWorldMove(in InputFrame frame)

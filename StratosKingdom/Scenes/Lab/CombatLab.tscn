@@ -1,4 +1,4 @@
-[gd_scene load_steps=35 format=3]
+[gd_scene load_steps=36 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Debug/CombatLab.cs" id="1_lab"]
 [ext_resource type="Script" path="res://Scripts/Core/CombatWorld.cs" id="2_world"]
@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/Characters/Player.tscn" id="9_player"]
 [ext_resource type="PackedScene" path="res://Scenes/Enemies/TrainingDummy.tscn" id="10_dummy"]
 [ext_resource type="Resource" path="res://Data/Camera/Kh2FieldCamera.tres" id="11_camera_params"]
+[ext_resource type="Script" path="res://Scripts/Debug/InputMonitor.cs" id="12_input_monitor"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Sky_material"]
 sky_top_color = Color(0.2, 0.27, 0.42, 1)
@@ -101,13 +102,14 @@ size = Vector3(1, 4, 1)
 material = SubResource("Material_inner")
 size = Vector3(1, 4, 1)
 
-[node name="CombatLab" type="Node3D" node_paths=PackedStringArray("World", "PlayerOne", "DummiesRoot", "Overlay", "Ranges")]
+[node name="CombatLab" type="Node3D" node_paths=PackedStringArray("World", "PlayerOne", "DummiesRoot", "Overlay", "Ranges", "InputMonitor")]
 script = ExtResource("1_lab")
 World = NodePath("CombatWorld")
 PlayerOne = NodePath("PlayerContext")
 DummiesRoot = NodePath("Dummies")
 Overlay = NodePath("DebugUI/DebugOverlay")
 Ranges = NodePath("RangeVisualizer")
+InputMonitor = NodePath("DebugUI/InputMonitor")
 
 [node name="CombatWorld" type="Node" parent="."]
 script = ExtResource("2_world")
@@ -256,3 +258,8 @@ script = ExtResource("7_ranges")
 offset_left = 8.0
 offset_top = 8.0
 script = ExtResource("6_overlay")
+
+[node name="InputMonitor" type="Control" parent="DebugUI"]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("12_input_monitor")

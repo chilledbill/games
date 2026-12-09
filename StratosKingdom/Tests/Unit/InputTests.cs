@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using Godot;
 using StratosKingdom.InputSystem;
@@ -15,6 +16,7 @@ public static class InputTests
         yield return new UnitTestCase("T12-c", "Events from another pad or a disabled keyboard are ignored", DeviceRouting);
         yield return new UnitTestCase("T12-d", "Key echo is not a new press; trigger axis drives the target modifier", EchoAndTrigger);
         yield return new UnitTestCase("T12-e", "Scripted source derives edges from held levels", ScriptedEdges);
+        yield return new UnitTestCase("T12-g", "Input Monitor sampling is read-only: edges survive repeated sampling", MonitorSamplingIsReadOnly);
         yield return new UnitTestCase("T12-f", "Move stick: per-axis dead zone removes sideways drift, keeps diagonals", StickConditioning);
     }
 
@@ -105,6 +107,25 @@ public static class InputTests
         t.Near(1.0, StickConditioner.Condition(new Vector2(1, 0), deadZone).X, 1e-6, "full tilt still reaches 1");
         t.True(StickConditioner.Condition(new Vector2(1, 1), deadZone).Length() <= 1.0f + 1e-6f, "clamped to length 1");
         t.True(StickConditioner.Condition(new Vector2(0.45f, 0.9f), deadZone).X > 0.25f, "a deliberate sideways tilt still steers");
+    }
+
+    private static void MonitorSamplingIsReadOnly(TestContext t)
+    {
+        PlayerInputSource source = NewSource();
+        source.HandleInputEvent(PadButton(0, JoyButton.B, true));
+        InputDeviceDiagnostics first = default;
+        for (int sample = 0; sample < 5; sample++)
+        {
+            first = source.SampleDiagnostics();
+        }
+
+        t.True(first.HeldActions.Contains("jump"), "jump shown as held between ticks");
+        t.Equal(1, first.PendingEdgeCount, "one press waiting for the next tick");
+        t.Near(PlayerInputSource.DefaultMoveStickAxisDeadZone, first.MoveStickAxisDeadZone, 1e-6, "configured move dead zone reported");
+        InputFrame frame = source.CaptureFrame(0);
+        t.True(frame.Jump.Pressed && frame.Jump.Held, "the press still reaches the simulation after sampling");
+        t.Equal(0, source.SampleDiagnostics().PendingEdgeCount, "edges consumed only by CaptureFrame");
+        source.Free();
     }
 
     private static void ScriptedEdges(TestContext t)

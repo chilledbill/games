@@ -1,6 +1,6 @@
 # Development status
 
-Last updated: **2026-12-09** · Build: 0.1.1
+Last updated: **2026-12-09** · Build: 0.1.2
 
 ## Current milestone
 
@@ -9,6 +9,7 @@ approval** (controller feel test, Docs/ControllerTesting.md) before Milestone 2 
 
 0.1.1 fixed the camera wobble reported in controller testing (stick held forward). Root cause and
 evidence: Docs/DecisionLog.md D-013. Please re-test section C of the controller plan.
+0.1.2 added the Input Monitor (F12) for checking controller input; see section F of the plan.
 
 Master v2.1 phases covered: 0 (skeleton) and 1 (locomotion, camera, soft/hard lock).
 
@@ -22,7 +23,7 @@ Master v2.1 phases covered: 0 (skeleton) and 1 (locomotion, camera, soft/hard lo
 | Movement | Camera-relative stick, walk/run, instant start/stop, separate turning, 30 Hz velocity cadence, jump takeoff, double-sine rise, capped fall, variable height, air steering/drag, landing hold, walk-off falls, wall collision, simplified ceiling |
 | Camera | Follow, manual yaw, zoom/height curve, reset, swing-behind, lock-on framing, wall pull-in, spring smoothing, render interpolation, auto-swing toggle |
 | Targeting | Soft target with ranked candidates and reasons, hard lock acquire/switch/release, invalidation on defeat/range, reticles, range drawing |
-| Lab | Arena, player, sword, three dummies, shadows, overlay (compact/full), layouts, reload tuning, export, frame-rate modes |
+| Lab | Arena, player, sword, three dummies, shadows, overlay (compact/full), Input Monitor (F12, per player, read-only), layouts, reload tuning, export, frame-rate modes |
 | Tests | 55 automated tests + render-rate digest script |
 
 ## Unfinished (by plan)
@@ -43,6 +44,10 @@ Master v2.1 phases covered: 0 (skeleton) and 1 (locomotion, camera, soft/hard lo
 - Ceiling rule is simplified (KnownDifferences M7). Flat arena only: no slopes/stairs tuning.
 - Godot prints an ALSA warning on Linux machines without audio; harmless.
 - Target indicators are owned per actor, so with two players the last writer wins (co-op later).
+- Each tick allocates small physics ray-query objects (ground probe, line of sight, camera wall
+  ray). Harmless in play, but enough of them left for the garbage collector made the headless test
+  runner abort at shutdown; the runner now collects before quitting. Follow-up: reuse one query
+  object per component (no behavior change; also helps the laptop, spec T27).
 
 ## Test results
 
@@ -51,7 +56,7 @@ Executed 2026-12-09 in this workspace (Linux x86_64, Godot 4.7.2 .NET headless, 
 | Command | Result |
 |---|---|
 | `dotnet build` | 0 warnings, 0 errors |
-| `Tools/run_tests.sh` (`godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn`) | **59 passed, 0 failed** (293 checks), exit code 0, ~1.2 s of tests |
+| `Tools/run_tests.sh` (`godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn`) | **62 passed, 0 failed** (308 checks), exit code 0, clean shutdown, ~1.3 s of tests |
 | `Tools/run_render_rate_check.sh` (T24) | **PASS**: digest `1E84C16EB2AD04DC` identical at 30, 60, 120, 144, 240 fps |
 | `godot --path . res://Tests/LabScreenshot.tscn` (virtual display, software GL) | Scene renders; grid, shadows, reticles, overlay checked visually |
 | `Tools/*.ps1` (Windows PowerShell) | Not executed here (no Windows host); same commands as the .sh scripts |
@@ -109,7 +114,8 @@ All camera parameters are REF-EXE values from the reference camera notes (Kh2Fie
 
 ## Next development task
 
-After approval of Milestone 1: **Milestone 2 — basic ground combat** (two normal attacks and a
+After approval of Milestone 1: **Milestone 2 (also: show buffered attack inputs and their expiry
+ticks in the Input Monitor) — basic ground combat** (two normal attacks and a
 finisher on one button, ordered combo-row resolver subset from `combo.rs`, bounded input buffer,
 authored root-motion curves with wall collision, hit windows and events, explicit hitbox queries,
 CombatResolver with per-target hit ledger, damage, hitstun, knockback, hitstop off by default,

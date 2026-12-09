@@ -69,6 +69,7 @@ Combat Lab tools:
 | Slow motion 1 → ½ → ¼ → 1/10 | F9 | D-pad up |
 | Frame-rate mode (vsync, uncapped, 30–240 cap) | F10 | — |
 | Camera auto swing-behind on/off | F11 | — |
+| Input Monitor: device, raw/filtered sticks, dead zones, triggers, button edges, history | F12 | — |
 | "Defeat" the current target (tests invalidation) | Delete | D-pad down |
 
 A step-by-step controller test plan is in [Docs/ControllerTesting.md](Docs/ControllerTesting.md).

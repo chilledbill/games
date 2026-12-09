@@ -32,6 +32,20 @@ public partial class LabScreenshot : Node
         await Capture("02_soft_target");
         await harness.RunTicks(lab.World, 90);
         await Capture("03_lock_on");
+        if (lab.Lab.InputMonitor != null)
+        {
+            lab.Lab.InputMonitor.Visible = true;
+            harness.SetScript(lab, tick => new ScriptedPad
+            {
+                Stick = new Vector2(0.4f, 0.8f),
+                LookStick = new Vector2(-0.6f, 0.0f),
+                Jump = tick is >= 5 and < 9,
+                LockOn = tick == 12,
+                TargetModifier = tick >= 14,
+            }, worldSpaceStick: false);
+            await harness.RunTicks(lab.World, 15);
+            await Capture("04_input_monitor");
+        }
         GetTree().Quit(0);
     }
 

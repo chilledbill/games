@@ -67,6 +67,17 @@ Mark each item ✓ / ✗ and note what felt wrong. "Feels wrong" notes are usefu
 4. Edit `Data/Movement/SoraBaseMovement.tres` in the editor while the game runs (e.g. run speed),
    save, press **F4** in the game: the change applies at once without restarting.
 
+## F. Input Monitor (F12)
+
+1. Press **F12**: a panel appears bottom-right with your controller's name and device ID.
+2. Move each stick: the hollow dot is the raw stick, the solid green dot is what the game uses.
+   Hold the left stick straight forward: the green dot sits exactly on the vertical line even
+   though the hollow dot wobbles (red bands = move-stick dead zone per axis).
+3. Press and hold buttons: chips flash yellow (pressed), stay green (held), red (released);
+   the history lists each press/release with its tick. Pull RT past the yellow marker: "RT mod H".
+4. Pause (Start) and press buttons: they show as "waiting for next tick"; step (D-pad right) and
+   they appear with that tick number.
+
 ## Report back
 
 For each ✗ please note: what you did, what you expected from KH2FM, and what happened. A short

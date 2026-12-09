@@ -40,6 +40,8 @@ public static class IntegrationTests
         yield return new IntegrationTestCase("I-05", "Pause stops ticks; single step advances exactly one", PauseAndStep);
         yield return new IntegrationTestCase("I-06", "Slow motion keeps per-tick displacement identical", SlowMotionKeepsTicks);
         yield return new IntegrationTestCase("I-07", "Diagnostic export writes JSON with actors, inputs and trace", DiagnosticExport);
+        yield return new IntegrationTestCase("I-08", "Input Monitor snapshot: per player, ticks and edge history match the frames", InputMonitorSnapshot);
+        yield return new IntegrationTestCase("I-09", "Input Monitor open and sampled every tick does not change the simulation", InputMonitorIsReadOnly);
         yield return new IntegrationTestCase("T26-a", "Arena reset restores the initial state", ArenaReset);
         yield return new IntegrationTestCase("T25-b", "Two player actors share resources but not runtime state", TwoActorIsolation);
         yield return new IntegrationTestCase("T24-a", "Scripted scenario digest is identical on repeated runs", RepeatableScenario);
@@ -430,6 +432,52 @@ public static class IntegrationTests
         t.True(text.Contains("RunSpeedUnitsPerTick"), "tuning values in use recorded");
         System.IO.File.Delete(path);
         await h.Unload(lab);
+    }
+
+    private static async Task InputMonitorSnapshot(IntegrationHarness h, TestContext t)
+    {
+        LabInstance lab = h.LoadLab(tick => new ScriptedPad { Jump = tick is >= 3 and < 6, LockOn = tick == 8, TargetModifier = tick >= 9 });
+        var second = new PlayerContext { PlayerIndex = 1, Pawn = lab.Player };
+        await h.RunTicks(lab.World, 12);
+        PlayerInputMonitorSnapshot snapshot = lab.Context.GetInputMonitorSnapshot();
+        t.Equal(0, snapshot.PlayerIndex, "player slot");
+        t.Equal(lab.World.WorldTick - 1, snapshot.LastFrameTick, "last frame is the last tick that ran");
+        t.True(snapshot.Device == null, "scripted source: no device section");
+        t.True(snapshot.LastFrame.TargetModifierHeld, "RT modifier shown as held");
+        string history = string.Join(" ", snapshot.RecentEdges.Select(edge => $"{edge.WorldTick}:{edge.Button}:{(edge.Pressed ? "down" : "up")}"));
+        t.True(history.Contains("3:Jump:down") && history.Contains("6:Jump:up") && history.Contains("8:Lock:down") && history.Contains("9:Lock:up"),
+            $"edge history with ticks ({history})");
+        t.Equal(1, second.GetInputMonitorSnapshot().PlayerIndex, "a second context reports its own slot");
+        t.Equal(0, second.GetInputMonitorSnapshot().RecentEdges.Count, "and its own (empty) history");
+        second.Free();
+        await h.Unload(lab);
+    }
+
+    private static async Task InputMonitorIsReadOnly(IntegrationHarness h, TestContext t)
+    {
+        string baseline = await RenderRateScenario.RunAndDigest(h, t);
+        string withMonitor = await RenderRateScenario.RunAndDigest(h, t, lab =>
+        {
+            lab.Lab.InputMonitor!.Visible = true;
+            return new MonitorSampler(lab);
+        });
+        t.Equal(baseline, withMonitor, "identical simulation trace with the monitor open and sampled every tick");
+    }
+
+    /// <summary>Samples the Input Monitor snapshot after every tick until disposed.</summary>
+    private sealed class MonitorSampler : System.IDisposable
+    {
+        private readonly LabInstance _lab;
+
+        public MonitorSampler(LabInstance lab)
+        {
+            _lab = lab;
+            _lab.World.TickCompleted += Sample;
+        }
+
+        public void Dispose() => _lab.World.TickCompleted -= Sample;
+
+        private void Sample(int tick) => _lab.Context.GetInputMonitorSnapshot();
     }
 
     private static async Task ArenaReset(IntegrationHarness h, TestContext t)

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Godot;
 
 namespace StratosKingdom.InputSystem;
@@ -201,6 +202,51 @@ public partial class PlayerInputSource : Node, ICommandSource
         return frame;
     }
 
+    /// <summary>
+    /// Read-only view for the Combat Lab Input Monitor. Samples the device through the same
+    /// stick functions <see cref="CaptureFrame"/> uses, but consumes no edges and changes no
+    /// state, so calling it any number of times (at render rate, while paused) cannot affect
+    /// gameplay.
+    /// </summary>
+    public InputDeviceDiagnostics SampleDiagnostics()
+    {
+        bool hasPad = JoypadDevice >= 0;
+        bool padConnected = hasPad && Input.GetConnectedJoypads().Contains(JoypadDevice);
+        var held = new List<string>();
+        for (int index = 0; index < TrackedActionCount; index++)
+        {
+            if (_heldByKeyboard[index] || _heldByJoypad[index])
+            {
+                held.Add(ActionNames[index].ToString());
+            }
+        }
+
+        int pendingEdges = 0;
+        for (int index = 0; index < TrackedActionCount; index++)
+        {
+            pendingEdges += (_pressedSinceLastTick[index] ? 1 : 0) + (_releasedSinceLastTick[index] ? 1 : 0);
+        }
+
+        return new InputDeviceDiagnostics
+        {
+            JoypadDevice = JoypadDevice,
+            JoypadName = hasPad ? Input.GetJoyName(JoypadDevice) : string.Empty,
+            JoypadConnected = padConnected,
+            UsesKeyboardAndMouse = UsesKeyboardAndMouse,
+            RawMoveStick = ReadRawLeftStick(),
+            FilteredMoveStick = ReadMoveStick(),
+            RawLookStick = ReadRawRightStick(),
+            FilteredLookStick = ReadLookStick(),
+            LeftTrigger = hasPad ? Input.GetJoyAxis(JoypadDevice, JoyAxis.TriggerLeft) : 0.0f,
+            RightTrigger = hasPad ? Input.GetJoyAxis(JoypadDevice, JoyAxis.TriggerRight) : 0.0f,
+            MoveStickAxisDeadZone = MoveStickAxisDeadZone,
+            LookStickRadialDeadZone = LookStickHardwareDeadZone,
+            TriggerActionDeadZone = InputMap.HasAction(InputActionNames.TargetModifier) ? InputMap.ActionGetDeadzone(InputActionNames.TargetModifier) : 0.5f,
+            HeldActions = held,
+            PendingEdgeCount = pendingEdges,
+        };
+    }
+
     public void ClearPendingInput()
     {
         for (int index = 0; index < TrackedActionCount; index++)
@@ -249,11 +295,7 @@ public partial class PlayerInputSource : Node, ICommandSource
             return Vector2.Zero;
         }
 
-        // Godot's stick Y axis points down; gameplay stick space uses +Y = forward.
-        var raw = new Vector2(
-            Input.GetJoyAxis(JoypadDevice, JoyAxis.LeftX),
-            -Input.GetJoyAxis(JoypadDevice, JoyAxis.LeftY));
-        return StickConditioner.Condition(raw, MoveStickAxisDeadZone);
+        return StickConditioner.Condition(ReadRawLeftStick(), MoveStickAxisDeadZone);
     }
 
     private Vector2 ReadLookStick()
@@ -271,11 +313,34 @@ public partial class PlayerInputSource : Node, ICommandSource
             return Vector2.Zero;
         }
 
-        // Right stick: X right, +Y = pushed up (KH2: pushing up zooms the camera in).
-        var raw = new Vector2(
+        return ApplyRadialDeadZone(ReadRawRightStick(), LookStickHardwareDeadZone);
+    }
+
+    /// <summary>Raw left stick of the assigned pad in gameplay stick space (+Y = forward). Zero without a pad.</summary>
+    private Vector2 ReadRawLeftStick()
+    {
+        if (JoypadDevice < 0)
+        {
+            return Vector2.Zero;
+        }
+
+        // Godot's stick Y axis points down; gameplay stick space uses +Y = forward.
+        return new Vector2(
+            Input.GetJoyAxis(JoypadDevice, JoyAxis.LeftX),
+            -Input.GetJoyAxis(JoypadDevice, JoyAxis.LeftY));
+    }
+
+    /// <summary>Raw right stick: X right, +Y = pushed up (KH2: pushing up zooms the camera in).</summary>
+    private Vector2 ReadRawRightStick()
+    {
+        if (JoypadDevice < 0)
+        {
+            return Vector2.Zero;
+        }
+
+        return new Vector2(
             Input.GetJoyAxis(JoypadDevice, JoyAxis.RightX),
             -Input.GetJoyAxis(JoypadDevice, JoyAxis.RightY));
-        return ApplyRadialDeadZone(raw, LookStickHardwareDeadZone);
     }
 
     private float Axis(TrackedAction negative, TrackedAction positive)
