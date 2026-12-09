@@ -1,0 +1,287 @@
+Wind Magic Brawler — Stage Hazard Implementation Handoff
+
+1. Objective
+
+Expand the current wind-based combat prototype by introducing stage hazards and environmental interactions.
+
+The player can currently lift and push enemies, making most opponents relatively easy to defeat. Stage hazards should introduce more opportunities for creative combat while making positioning and enemy manipulation more meaningful.
+
+Melee combat is currently on hold. Do not implement sword attacks or make wind energy dependent on melee combat. The current priority is making wind magic enjoyable as a standalone combat system.
+
+2. Existing design requirements
+
+- Classic 2D belt-scrolling beat ’em up.
+- Horizontal and vertical ground movement.
+- Left- and right-facing character sprites.
+- Separate airborne height for enemies and objects.
+- Physics-based wind manipulation.
+- Dodging and wind magic for defense.
+- No parrying or regular blocking.
+- Small, focused prototype scope.
+
+Review the current implementation before making changes. Preserve existing wind abilities and controls unless a change is necessary to support environmental interactions.
+
+3. Stage hazards — First implementation
+
+A. Wall impacts
+
+Enemies and physical objects should take impact damage when launched into walls at sufficient speed.
+
+Requirements:
+
+- Damage scales with impact velocity.
+- Higher mass increases the potential impact force.
+- Ordinary movement against walls does not cause damage.
+- Strong impacts produce visible hit effects, sound and stagger.
+- Prevent repeated damage from an object resting against a wall.
+- Airborne enemies can also collide with walls.
+
+Wall impacts should become a fundamental part of the physics system, not a stage-specific scripted attack.
+
+B. Spike traps
+
+Introduce a clearly visible spike hazard on the ground.
+
+Requirements:
+
+- Enemies can be pushed or pulled into spikes.
+- Airborne enemies take damage if they land on spikes.
+- Enemies passing above spikes should not take damage unless their height intersects the hazard.
+- Spikes damage the player as well.
+- Apply a brief damage immunity period after contact to prevent instantaneous repeated damage.
+- Spikes should cause significant damage but should not automatically kill every enemy.
+
+Start with stationary spikes before introducing retractable or timed traps.
+
+C. Explosive barrels
+
+Introduce movable explosive barrels that interact with wind physics.
+
+Requirements:
+
+- Wind can push, pull and lift barrels.
+- High-velocity impacts can trigger explosions.
+- Explosions damage and apply knockback to nearby enemies.
+- Explosions can damage the player.
+- Nearby explosive barrels can trigger chain reactions.
+- Barrels should have a distinct appearance from ordinary barrels.
+- Display a clear explosion radius through visual effects.
+
+Explosive barrels are limited environmental resources. They should not continuously respawn during combat.
+
+4. Shared physics rules
+
+All applicable entities should use consistent physical properties.
+
+Property| Purpose
+Mass| Determines resistance to wind forces.
+Velocity| Determines impact strength.
+Friction| Determines how quickly ground movement slows.
+Height| Determines airborne position and hazard interaction.
+Restitution| Determines how much an object rebounds after impact.
+Durability| Determines whether an object breaks.
+Collision threshold| Minimum impact strength required to cause damage.
+
+Use simplified 2.5D physics compatible with the existing belt-scrolling perspective.
+
+Do not introduce unnecessary simulation complexity. Predictable and satisfying gameplay is more important than realistic physics.
+
+5. Enemy interactions
+
+Stage hazards should create different opportunities depending on enemy behavior.
+
+Enemy| Hazard interaction
+Swordsman| Easily pushed or launched into hazards.
+Brute| Difficult to displace directly but vulnerable to thrown objects and explosions.
+Archer| Creates ranged pressure while the player attempts environmental attacks.
+Charger (future)| Can knock the player toward environmental hazards.
+Bomb Thrower (future)| Introduces additional explosive objects that wind can redirect.
+
+Do not introduce new enemy types in this update unless necessary for testing.
+
+Enemies should not gain universal wind immunity simply to increase difficulty.
+
+6. Player vulnerability
+
+Hazards must introduce risk for the player as well as opportunities.
+
+- Explosions can damage and knock back the player.
+- Spikes damage the player on contact.
+- Enemy attacks may knock the player into hazards.
+- Dodge remains the primary free defensive action.
+- Wind abilities can redirect dangerous objects before impact.
+
+Enemy AI does not need sophisticated hazard manipulation yet. Basic knockback and positioning are sufficient for the first test.
+
+7. Test encounters
+
+Encounter A — Spike trap
+
+- Three basic melee enemies.
+- One spike strip.
+- Open space for movement.
+
+Purpose: Test whether pushing and pulling enemies into spikes feels satisfying.
+
+Encounter B — Chain reaction
+
+- Three basic enemies.
+- One ranged enemy.
+- Two explosive barrels.
+- Solid arena walls.
+
+Purpose: Test projectile pressure, environmental manipulation and explosions.
+
+Encounter C — Heavy enemy
+
+- One brute.
+- Two basic enemies.
+- One explosive barrel.
+- One spike strip.
+
+Purpose: Test whether indirect environmental attacks provide an effective alternative to directly manipulating heavier enemies.
+
+These can be separate test configurations using the same arena.
+
+8. Game feel
+
+Hazard interactions must communicate impact clearly.
+
+Implement or reuse:
+
+- Impact particles.
+- Short hitstop on significant collisions.
+- Directional knockback.
+- Wall impact effects.
+- Explosion shockwaves.
+- Dust effects.
+- Collision sounds.
+- Adjustable screen shake.
+- Damage numbers.
+- Ground shadows for airborne objects.
+
+Optional combat feedback labels:
+
+- WALL SLAM
+- SPIKE IMPACT
+- CHAIN REACTION
+- ENVIRONMENTAL KILL
+- COLLATERAL DAMAGE
+
+Do not prioritize elaborate artwork over functional gameplay.
+
+9. Balance considerations
+
+The current wind system already makes enemies relatively easy to defeat. Hazards may amplify this problem.
+
+Watch for the following dominant strategies:
+
+Spike camping: The player stands near spikes and repeatedly pulls enemies into them.
+
+Wall slam spam: The player continuously pushes enemies against the same wall.
+
+Barrel dependency: Explosive barrels become the only efficient way to defeat heavy enemies.
+
+Permanent crowd control: Enemies spend the entire encounter airborne or staggered.
+
+Excessive chain reactions: A single environmental attack defeats an entire encounter without meaningful setup.
+
+Do not immediately weaken wind abilities to address these problems. First evaluate hazard placement, enemy behavior, collision recovery and resource availability.
+
+10. Future hazards — Do not implement yet
+
+Hazard| Potential interaction
+Pits and ledges| Blow enemies off elevated platforms.
+Hanging chandeliers| Swing or drop them onto enemies.
+Poison clouds| Redirect hazardous gas with wind.
+Fire| Spread, redirect or extinguish flames.
+Falling rocks| Manipulate falling debris.
+Rotating blades| Push enemies into moving machinery.
+Crushing walls| Trap enemies inside dangerous areas.
+Rolling boulders| Redirect large moving objects.
+Weak floors| Break them using heavy impacts.
+Destructible walls| Reveal hidden passages or treasures.
+Wind turbines| Activate environmental mechanisms.
+Pressure plates| Move physical objects onto switches.
+
+These are future opportunities, not requirements for the current update.
+
+11. Debug and balancing tools
+
+Provide adjustable values for:
+
+- Wall collision damage.
+- Minimum damaging collision velocity.
+- Spike damage.
+- Spike damage interval.
+- Barrel mass.
+- Explosion damage.
+- Explosion radius.
+- Explosion knockback.
+- Enemy mass.
+- Ground friction.
+- Wind force.
+- Wind energy consumption, if applicable.
+
+Include a quick restart option for repeated playtesting.
+
+12. Playtest statistics
+
+If the prototype already supports playtest exports, extend them to track:
+
+- Enemy defeats by damage source.
+- Wall impacts.
+- Spike impacts.
+- Barrel explosions.
+- Chain reactions.
+- Environmental damage dealt.
+- Environmental damage received.
+- Wind ability usage.
+- Enemy airborne duration.
+- Encounter completion time.
+
+Keep individual test encounters approximately two minutes or shorter.
+
+13. Implementation priority
+
+1. Shared collision damage rules.
+2. Wall impact damage.
+3. Stationary spike hazards.
+4. Explosive barrels.
+5. Player vulnerability to hazards.
+6. Test encounter configurations.
+7. Game feel improvements.
+8. Debug settings and playtest statistics.
+
+14. Acceptance criteria
+
+The update is successful when:
+
+- Wind reliably moves enemies and objects into hazards.
+- Wall impacts feel powerful and consistent.
+- Airborne height correctly affects hazard collisions.
+- Explosive barrels support intentional setups and chain reactions.
+- Hazards threaten both the player and enemies.
+- Enemy weight affects environmental combat.
+- Encounters offer multiple viable approaches.
+- The player has reasons to reposition throughout combat.
+- No major collision or repeated-damage bugs occur.
+
+15. Development restrictions
+
+Do not add:
+
+- Melee combat.
+- Parrying or blocking.
+- New wind abilities.
+- Boss fights.
+- Permanent progression.
+- Skill trees.
+- Full campaign stages.
+- Elaborate environmental puzzles.
+
+Keep the update focused on determining whether stage hazards make the existing wind combat more enjoyable.
+
+Document all changes, balance values, tests performed and known limitations in the project changelog.
+
+The design goal is to make the environment an extension of the player's wind magic. Every arena should offer opportunities to turn positioning, momentum and physical objects into weapons.
