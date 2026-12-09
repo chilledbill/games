@@ -2,7 +2,21 @@
 
 Last updated: **2026-12-09** · Build: 0.4.1
 
-## Current milestone
+## Milestone 4.5 owner review — 2026-12-09
+
+Developer handbook and conservative C# readability pass on GitHub main at 35a692a (game build 0.4.1). See [the handbook](Docs/Developer/00_Start_Here.md) and the per-file change inventory in CHANGELOG.md. Milestone 5 awaits owner approval.
+
+Verification used a clean project copy of the tracked GitHub files, Godot 4.7.2 .NET console and a local NuGet cache on Windows. Commands below use `godot` for the full console executable path.
+
+| Command | Before C# edits | After C# edits |
+|---|---|---|
+| `dotnet build -p:NuGetAudit=false --source "$env:NUGET_PACKAGES" -v:q` | 0 errors, 0 warnings | 0 errors, 0 warnings |
+| `godot --headless --path . --import` | exit 0 | exit 0 |
+| `godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn` | 148 passed, 0 failed, 957 checks | 148 passed, 0 failed, 957 checks |
+
+After the edits, ran `godot --headless --path . --fixed-fps <rate> res://Tests/TestRunner.tscn -- --digest` for 30, 60, 120, 144 and 240. All five exited 0 and returned `1E84C16EB2AD04DC-D277E16023FBF798-0C1616D59D2A7D05`, matching [the archived 0.4.0 record](https://github.com/chilledbill/games/blob/8109c523ea9d6378322bda9dc43274c06fe76973/StratosKingdom/DEVELOPMENT_STATUS.md). The additional seven tests on main cover the 0.4.1 Upper Slash input changes.
+
+## Current gameplay milestone
 
 **Milestone 4 — aerial combat: implemented and tested; 0.4.1 fixes Upper Slash's input
 responsiveness from the owner's first playtest (wider window, buffered action button). Waiting for
@@ -38,7 +52,7 @@ progression, elevation-aware selection, return to ground, no infinite air loop).
 | Enemy AI | Passive pursuer, circling, and deliberately slow melee attacker. Per-behavior resources and persisted Lab tuning; attacks use ASC and existing reactions |
 | Tuning | Wide sliders with numeric entries, units, individual resets, and tooltips. Up to 10× visual gain |
 | Encounters | Default walk-in starts automatic waves of three basic attackers. Manual, auto respawn, fixed rosters and endless waves use validated fixed or seeded random positions, stable actor removal, and persistent Lab settings |
-| Tests | 141 automated tests + render-rate digest script (movement, combat and aerial) |
+| Tests | 148 automated tests + render-rate digest script (movement, combat and aerial) |
 
 ## Unfinished (by plan)
 
@@ -149,7 +163,7 @@ All camera parameters are REF-EXE values from the reference camera notes (Kh2Fie
 
 ## Next development task
 
-After approval of Milestone 4: **Milestone 5 — defense** (Guard, guard recoil, Counterguard, Dodge
+After owner review of Milestones 4 and 4.5: **Milestone 5 — defense** (Guard, guard recoil, Counterguard, Dodge
 Roll, recovery; then Quick Run / Aerial Dodge; Square priority T18; guard tests T17). Feedback on
 the aerial hang, pursuit and launch values (G panel) may come first; air attack timings still want
 footage (Docs/MeasurementLog.md).

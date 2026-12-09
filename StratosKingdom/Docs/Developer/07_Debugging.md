@@ -1,0 +1,10 @@
+# Diagnose an attack that fails to activate
+
+First reproduce with one stationary target and a single press. Record the fixture, loadout, actor state, current swing and local tick. Repeated presses can replace a buffered input and obscure the cause.
+
+1. **Did input arrive?** F12 shows the routed device, button edge and buffer in the Input Monitor. If a press is missing, follow `Scripts/Input/PlayerInputSource.cs` into `Scripts/Core/PlayerContext.cs`. The monitor reads GetInputMonitorSnapshot and SampleDiagnostics. Polling it must leave the edge available for gameplay.
+2. **Was it eligible?** In 0 check the loadout and turn off isolation. H shows the move selected, its source and recent history. For a contextual row check equipment, ground/air, combo step, target geometry and table order in `Scripts/Combat/ComboResolver.cs`. To separate grant/timeline issues from row selection, repeat the attack with isolation on.
+3. **Did the ASC accept it?** Inspect the ActivationFailure and detail in the trace or debugger at AbilitySystemComponent.RequestAbility. Check the actor's grant, blocked and required tags, active execution and cancel window at this local tick. F6 pauses and F7 steps. F8 exports diagnostics.
+4. **Did it start and miss?** If H shows the attack, activation succeeded. Use 1 for hits/hurts and check the active window, displacement, wall, ledger and effective result. Changing the input buffer cannot repair a hit path that stops short.
+
+**Worked example: Upper Slash.** Equip Upper Slash in 0, return to contextual combat, begin a grounded normal swing, then press Action once before the finisher step. F12 reports waiting, READY or an explicit refusal. With defaults, an early buffered press can fire at local tick 12. Tick 29 is inside [12,30), tick 30 is outside. Inspect ComboComponent.EvaluateActionButton and the contextual cancel window passed to the ASC. The G panel exposes the window and buffer. Compare `Tests/Integration/UpperSlashInputTests.cs` before changing responsiveness.

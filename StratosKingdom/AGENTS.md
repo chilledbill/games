@@ -56,6 +56,14 @@ code. The owner reads and maintains this code by hand: optimize for clarity.
 - Namespace for input code is `StratosKingdom.InputSystem` (avoids clashing with `Godot.Input`).
 - No new NuGet packages or addons without the owner's approval.
 
+## Developer handbook maintenance
+
+- Write C# for the next person editing it by hand. Prefer names that describe ownership, units and timing. Explain unusual rules at the decision that enforces them.
+- Prefer the smallest direct implementation. Record substantial refactor proposals for review before changing ownership, serialization or tick order.
+- Maintain [Docs/Developer](Docs/Developer/00_Start_Here.md) with the code. Update the corresponding tutorials, paths, parameter names, controls and verification steps in the same change set.
+- For a new extension point, describe its caller, owner, data lifetime and the smallest working example. Link its regression fixture and Lab verification.
+- Record architectural choices and their reasons in Docs/DecisionLog.md, including compatibility implications and any reference evidence.
+
 ## Project layout
 
 ```

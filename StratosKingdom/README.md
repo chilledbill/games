@@ -1,5 +1,7 @@
 # StratosKingdom
 
+For your first code or tuning change, start with the [developer handbook](Docs/Developer/00_Start_Here.md).
+
 A third-person 3D action-combat prototype that recreates the **gameplay behavior** of
 *Kingdom Hearts II Final Mix*, base-form Sora, in Godot 4 .NET with C#. The goal is mechanical
 fidelity, not visual fidelity: a capsule and a floating sword stand in for Sora and the

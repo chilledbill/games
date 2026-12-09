@@ -2,6 +2,17 @@
 
 All dates are 2026. Versions are milestone builds of the Combat Lab prototype.
 
+## Milestone 4.5 — 2026-12-09 — developer readability and documentation
+
+Game build 0.4.1. Complete C# change inventory:
+
+- `Scripts/Combat/HitLedger.cs`: named the permanent-mark sentinel `MarkUntilExecutionEnds` and renamed the temporary key list to `_marksToUpdate`. Its comment explains why countdown and cleanup first collect keys. In DamageCalculator.Compute, expressed the divisor as 100 × 100 × 100 and explained the single final rounding step.
+- `Scripts/Combat/ComboResolver.cs`: named the fallback insertion index for its role in preserving table order. Corrected the selector summary to identify lock-only filtering as an optional port setting.
+
+Added eleven guides in [Docs/Developer](Docs/Developer/00_Start_Here.md), linked the handbook from README and added maintenance requirements to AGENTS.md. Verification commands and results are in DEVELOPMENT_STATUS.md.
+
+Review note: EnemyBehaviorPanel groups overrides by behavior. If future designs need different live sliders for two Attacker profiles, consider per-catalog-key overrides with migration of existing saved profiles. The current authoring limitation is documented in the enemy tutorial.
+
 ## [0.4.1] - 2026-12-09 - Upper Slash input responsiveness
 
 Fix for the owner's controller playtest: Upper Slash needed button mashing. Ground and aerial
