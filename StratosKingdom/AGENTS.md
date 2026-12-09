@@ -68,11 +68,13 @@ Scripts/  Core/       CombatWorld (tick phases), PlayerContext (+ PlayerInputMon
           Combat/     ComboRule/ComboTable (data), ComboResolver (pure port of combo.rs), ComboComponent (asks the ASC),
                       MeleeAttackDefinition/HitDefinition (data), MeleeAttackState, HurtboxComponent/HurtVolume,
                       HitShapeMath, HitLedger (+DamageCalculator), KnockbackMotion, CombatResolver (phases 5/6), CombatRules,
-                      AbilityLoadout (equipped combo abilities; ComboComponent keeps a per-actor copy)
+                      AbilityLoadout (equipped combo abilities; ComboComponent keeps a per-actor copy),
+                      AerialCombatSettings + AerialTuning (live aerial caps, on CombatRules)
           Targeting/  TargetingController, TargetSelector (pure), TargetableComponent, TargetingSettings
           Camera/     CameraRig (presentation), Kh2CameraModel (pure), CameraParameters
           Presentation/ ActorPresenter, SwordPoseLibrary (pose per SwordMotionKind), CombatFeedback (+ settings, sword trail, generated audio), Billboard
           Debug/      CombatLab, DebugOverlay, InputMonitor (F12, read-only), RangeVisualizer, HitboxVisualizer (key 1), AbilityLoadoutPanel (key 0, + isolation test),
+                      AerialTuningPanel (key G, aerial fixtures and values),
                       AbilityReadout (key H) + AbilityReadoutText + AbilityHistory (read-only), DiagnosticExporter
           Enemies/    EnemyBrain, EnemyBehaviorProfile, EnemySpawner, EnemySpawnSettings, EnemySpawnType, SpawnPlacement
 Data/     Movement/ Camera/ Targeting/ Abilities/ Attributes/ ComboRules/ Combat/ Loadouts/ Enemies/ Presentation/  (+ reserved Spells/)
@@ -114,10 +116,15 @@ dates in DEVELOPMENT_STATUS.md.
 ## Implementation restrictions
 
 - Work milestone by milestone (Master v2.1 §15). **Stop at each milestone boundary for the owner's
-  approval.** Milestone 3 (contextual ground: loadout, Slapshot, Slide Dash, crowd finisher,
-  Combo Plus / Negative / Finishing Plus) is done; Milestone 4 (aerial combat) needs approval.
-- Do not implement future-milestone systems early (air combos and air abilities, guard, dodge, magic,
-  Reaction Commands, Revenge Value, Drive, summons, party, multiplayer).
+  approval.** Milestone 4 (aerial combat: air rows, Air Combo Plus, pursuit, launch, Upper Slash,
+  air flinch) is done; Milestone 5 (defense) needs approval.
+- Do not implement future-milestone systems early (guard, Dodge Roll, Aerial Dodge, Glide, Quick Run,
+  magic, advanced enemy AI, Reaction Commands, Revenge Value, Drive, summons, party, multiplayer).
+- Aerial rules (DecisionLog D-028): air rows in `SoraBaseAir.tres`; air whiffs advance the count; an
+  air swing ending in the air carries its combo until landing; pursuit is fixed at the start
+  (`AirPursuit`) and capped by `AerialTuning`; vertical motion only through MovementController
+  (`StartArcHeight`, `SuspendGravity`, driven flight, Lab hover); `ComboComponent.AirStepLimit`
+  bounds attacks per airtime for every route. Never add homing or teleporting pursuit.
 - No generic unlimited attack homing; attack movement follows authored displacement and collision.
 - Add regression tests and Combat Lab support with every mechanic. Update CHANGELOG.md,
   DEVELOPMENT_STATUS.md, Docs/KnownDifferences.md and this file when decisions change.

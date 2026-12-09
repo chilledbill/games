@@ -2,6 +2,46 @@
 
 All dates are 2026. Versions are milestone builds of the Combat Lab prototype.
 
+## [0.4.0] - 2026-12-09 - Milestone 4: aerial combat
+
+Every new value is PROVISIONAL unless marked; see Docs/KnownDifferences.md A1–A12 and DecisionLog D-028.
+The ground part of the render-rate digest is unchanged (`1E84C16EB2AD04DC-D277E16023FBF798`).
+
+### Added
+
+- **Air attacks** (Data/Abilities): Air Upper Slash (`air_slash_a`, ref 181, rising), Air Down Slash
+  (`air_slash_b`, ref 182, descending) and the air finisher (`air_finisher`, ref 183, somersault,
+  launches away). Each has a no-gravity window: Sora hangs while the blade is live, then sinks.
+- **Air combo table** (`SoraBaseAir.tres`): air finisher, swings with a target in reach, air fallback
+  row 9 and its alternate. Whiffing: 181 -> 182 -> 183 (air whiffs advance the count).
+- **Air Combo Plus**; Negative Combo, Finishing Plus and Combo Master apply in the air.
+- **Air combo through the fall**: an air swing that ends in the air keeps its combo until landing;
+  after the last air finisher nothing new starts before the landing.
+- **Limited pursuit**: air rows hop (up to 0.6 m) and chase (up to 3.6 m/s) toward the target,
+  fixed at the start, decaying by air drag; no homing, collision applies.
+- **Ground to air**: the jump attack (`jump_slash`) for a target 1.1 m or more up within 2.6 m
+  (rise up to 3 m); launching restarts the count, the air combo continues.
+- **Upper Slash** (`upper_slash`, equippable): action button (K / X / Square) during a ground combo
+  launches the target about 2 m.
+- **Air flinch**: defenders hit in the air hop 0.5 m and drift (reported KH2 values), so juggles work.
+- **Gravity policies** in MovementController: rising, falling, suspended (paused arc), driven, hover.
+- **Airtime limit**: at most air combo + finishers + 1 attacks per airtime, any route.
+- **Combat Lab**: key G aerial panel (four Milestone 4 fixtures, eight wide-range aerial values
+  with numeric entry, per-field reset, Restore Defaults, Save Settings to user://aerial_tuning.json);
+  fixtures with hovering dummies (elevated, launch, 0/1/2/3 m heights, airborne group); Upper Slash
+  and Air Combo Plus in the key 0 panel; the Input Monitor shows the combo domain and count, the
+  airtime budget, the running ability with its tick, gravity policy and open / next windows.
+- **Aerial finisher cues**: an extra feedback gain for finishers swung in the air (feedback panel).
+- Distinct sword motions and poses for the new attacks (Flip, Launcher, Leap).
+- Tests: M4-01..04, T07-a (pure); T07-b/c, T16-a/b, M4-I1..I7 (physics); RD-01 covers 11 attacks.
+  Render-rate digest gains an aerial part. 141 tests pass.
+
+### Changed
+
+- Version 0.4.0; overlay and HUD say Milestone 4.
+- Combat Lab layouts: the four Milestone 4 fixtures sit after the Milestone 3 ones; enemy AI
+  layouts moved to index 14 (`CombatLab.FirstEnemyBehaviorLayout`).
+
 ## [0.3.1] - 2026-12-09 - Combat readability pass
 
 Display and Lab tools only. Gameplay timing, attack selection and damage are unchanged (the

@@ -39,6 +39,15 @@ public partial class CombatRules : Resource
     [Export(PropertyHint.Range, "1,60,1")]
     public int AttackBufferTicks { get; set; } = 20;
 
+    /// <summary>Authored aerial combat defaults (Data/Combat/AerialCombat.tres, Milestone 4).</summary>
+    [Export]
+    public AerialCombatSettings? AerialDefaults { get; set; }
+
+    private AerialTuning? _aerial;
+
+    /// <summary>Live aerial values: the defaults until the Lab replaces them (<see cref="CopyWith"/>).</summary>
+    public AerialTuning Aerial => _aerial ??= AerialDefaults?.ToTuning() ?? new AerialTuning();
+
     /// <summary>Lab convenience: targets never drop below 1 HP (no defeat from damage).</summary>
     [Export]
     public bool TargetsCannotDie { get; set; }
@@ -50,10 +59,12 @@ public partial class CombatRules : Resource
     public string EvidenceNotes { get; set; } = string.Empty;
 
     public CombatRules CopyWith(bool? hitstop = null, bool? cannotDie = null, int? bufferTicks = null,
-        float? hitstopScale = null, HitstopDurations? hitstopOverrides = null)
+        float? hitstopScale = null, HitstopDurations? hitstopOverrides = null, AerialTuning? aerial = null)
     {
         return new CombatRules
         {
+            AerialDefaults = AerialDefaults,
+            _aerial = (aerial ?? Aerial).Clamped(),
             HitstopEnabled = hitstop ?? HitstopEnabled,
             HitstopScale = hitstopScale ?? HitstopScale,
             HitstopOverrides = hitstopOverrides ?? HitstopOverrides,

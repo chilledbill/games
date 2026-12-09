@@ -21,7 +21,7 @@ namespace StratosKingdom.Debug;
 /// F5 reset, F6 pause, F7 single tick, F8 diagnostic export, F9 slow motion, F10 frame-rate cap,
 /// F11 camera auto-swing, F12 Input Monitor, Delete defeat the current target.
 /// Combat (Milestone 2, number row): 1 hitbox/hurtbox drawing, 2 Combo Master, 3 hitstop,
-/// 4 targets cannot die, 5 restore HP/MP, 6 feedback comparison, 7 feedback settings, 8 encounter settings, 9 enemy behavior, 0 combo abilities and isolation test (Milestone 3).
+/// 4 targets cannot die, 5 restore HP/MP, 6 feedback comparison, 7 feedback settings, 8 encounter settings, 9 enemy behavior, 0 combo abilities and isolation test (Milestone 3), G aerial combat (Milestone 4).
 /// H toggles the ability readout (name, phase, combo step, reason, recent results; on by default).
 /// Controller (lab only): Back/View reset, Start/Menu pause, D-pad right step,
 /// D-pad up slow motion, D-pad down defeat the current target.
@@ -51,6 +51,7 @@ public partial class CombatLab : Node3D
     private EnemySpawnerPanel? _spawnerPanel;
     private AbilityLoadoutPanel? _loadoutPanel;
     private AbilityReadout? _abilityReadout;
+    private AerialTuningPanel? _aerialPanel;
     private EnemyBehaviorPanel? _enemyPanel;
     private bool _usingEncounter;
     private bool _waitingForWalkIn;
@@ -60,6 +61,7 @@ public partial class CombatLab : Node3D
     public bool LoadSavedFeedback { get; set; } = true;
     public bool LoadSavedSpawner { get; set; } = true;
     public bool LoadSavedBehavior { get; set; } = true;
+    public bool LoadSavedAerial { get; set; } = true;
     public bool WalkInEnabled { get; set; } = true;
 
     [Export]
@@ -104,6 +106,10 @@ public partial class CombatLab : Node3D
         new DummyLayout("M3 close 0.9 m (Slapshot)", new[] { new Vector3(0, 0, -0.9f), new Vector3(8, 0, 8), new Vector3(-8, 0, 8) }),
         new DummyLayout("M3 far 5 m (Slide Dash, lock on)", new[] { new Vector3(0, 0, -5.0f), new Vector3(8, 0, 8), new Vector3(-8, 0, 8) }),
         new DummyLayout("M3 crowd: front 1.2 m + one beside (crowd finisher)", new[] { new Vector3(0, 0, -1.2f), new Vector3(1.3f, 0, 0.2f), new Vector3(-8, 0, 8) }),
+        new DummyLayout("M4 elevated: hovering 1.6 m up ahead + 2.6 m up (jump attack)", new[] { new Vector3(0, 1.6f, -1.6f), new Vector3(2.2f, 2.6f, -2.6f), new Vector3(-8, 0, 8) }),
+        new DummyLayout("M4 launch: one ground dummy 1.2 m (Upper Slash, then jump)", new[] { new Vector3(0, 0, -1.2f), new Vector3(8, 0, 8), new Vector3(-8, 0, 8) }),
+        new DummyLayout("M4 heights: 0 / 1 / 2 / 3 m in a row", new[] { new Vector3(-2.4f, 0, -2), new Vector3(-0.8f, 1, -2), new Vector3(0.8f, 2, -2), new Vector3(2.4f, 3, -2) }),
+        new DummyLayout("M4 airborne group: three hovering near 2 m", new[] { new Vector3(0, 2.0f, -1.8f), new Vector3(1.4f, 2.2f, -2.4f), new Vector3(-1.4f, 1.8f, -2.4f) }),
         new DummyLayout("one passive pursuer", new[] { new Vector3(0, 0, -4) }, new[] { "pursuer" }),
         new DummyLayout("one circling enemy", new[] { new Vector3(0, 0, -4) }, new[] { "circling" }),
         new DummyLayout("one basic attacker", new[] { new Vector3(0, 0, -4) }, new[] { "attacker" }),
@@ -117,9 +123,18 @@ public partial class CombatLab : Node3D
     public const int CloseLayoutIndex = 7;
     public const int FarLayoutIndex = 8;
     public const int CrowdLayoutIndex = 9;
-    public const int FirstEnemyBehaviorLayout = 10;
+    public const int ElevatedLayoutIndex = 10;
+    public const int LaunchLayoutIndex = 11;
+    public const int HeightsLayoutIndex = 12;
+    public const int AirGroupLayoutIndex = 13;
+    public const int FirstEnemyBehaviorLayout = 14;
 
     public static readonly int[] Milestone3LayoutIndices = { CloseLayoutIndex, FarLayoutIndex, CrowdLayoutIndex };
+
+    public static readonly int[] Milestone4LayoutIndices = { ElevatedLayoutIndex, LaunchLayoutIndex, HeightsLayoutIndex, AirGroupLayoutIndex };
+
+    /// <summary>Layout positions above this height make a hovering Lab flyer (MovementController.HoverHeight).</summary>
+    private const float HoverThreshold = 0.05f;
     private const float WalkInStartZ = 6.0f;
     private const float WalkInTriggerZ = 0.1f;
 
@@ -179,6 +194,14 @@ public partial class CombatLab : Node3D
 
         if (DebugUi != null)
         {
+            // Aerial combat panel (key G, Milestone 4): fixtures and live aerial values.
+            _aerialPanel = new AerialTuningPanel { Name = "AerialTuningPanel" };
+            DebugUi.AddChild(_aerialPanel);
+            _aerialPanel.Initialize(World, ApplyLayout, LoadSavedAerial);
+        }
+
+        if (DebugUi != null)
+        {
             // Ability readout (key H): on by default, independent of the F1 overlay.
             _abilityReadout = new AbilityReadout { Name = "AbilityReadout" };
             DebugUi.AddChild(_abilityReadout);
@@ -190,6 +213,7 @@ public partial class CombatLab : Node3D
             PlayerOne.DeviceInput.IgnoreMousePressAt = position =>
                 (_feedbackPanel is { Visible: true } && _feedbackPanel.GetGlobalRect().HasPoint(position))
                 || (_loadoutPanel is { Visible: true } && _loadoutPanel.GetGlobalRect().HasPoint(position))
+                || (_aerialPanel is { Visible: true } && _aerialPanel.GetGlobalRect().HasPoint(position))
                 || (_spawnerPanel is { Visible: true } && _spawnerPanel.GetGlobalRect().HasPoint(position))
                 || (_enemyPanel is { Visible: true } && _enemyPanel.GetGlobalRect().HasPoint(position));
         }
@@ -237,10 +261,12 @@ public partial class CombatLab : Node3D
         _layoutIndex = ((index % Layouts.Count) + Layouts.Count) % Layouts.Count;
         _usingEncounter = false;
         DummyLayout layout = Layouts[_layoutIndex];
-        _rebuildFixtures = layout.EnemyTypes != null || _dummies.Any(dummy => dummy.Brain != null);
+        _rebuildFixtures = layout.EnemyTypes != null || _dummies.Any(dummy => dummy.Brain != null)
+            || (layout.Positions.Length > 0 && _dummies.Count != layout.Positions.Length);
         for (int dummyIndex = 0; dummyIndex < _dummies.Count && dummyIndex < layout.Positions.Length; dummyIndex++)
         {
             _dummies[dummyIndex].SpawnTransform = LayoutTransform(layout.Positions[dummyIndex]);
+            SetHover(_dummies[dummyIndex], layout.Positions[dummyIndex]);
         }
 
         World.Trace.Add(World.WorldTick, ActorId.None, TraceCategory.Lab, $"layout: {layout.Name}");
@@ -365,8 +391,18 @@ public partial class CombatLab : Node3D
 
             dummy.Transform = DummiesRoot.GlobalTransform.AffineInverse() * LayoutTransform(position);
             DummiesRoot.AddChild(dummy, forceReadableName: true);
+            SetHover(dummy, position);
             World!.RegisterActor(dummy);
             _dummies.Add(dummy);
+        }
+    }
+
+    /// <summary>A layout position off the floor makes a stationary flyer at that height (Milestone 4 fixtures).</summary>
+    private static void SetHover(CombatActor dummy, Vector3 position)
+    {
+        if (dummy.Movement != null)
+        {
+            dummy.Movement.HoverHeight = position.Y > HoverThreshold ? position.Y : null;
         }
     }
 
@@ -465,6 +501,17 @@ public partial class CombatLab : Node3D
             case Key.H:
                 _abilityReadout?.Toggle();
                 break;
+            case Key.G:
+                if (_aerialPanel != null)
+                {
+                    _aerialPanel.Visible = !_aerialPanel.Visible;
+                    if (_aerialPanel.Visible)
+                    {
+                        HideRightPanels(except: _aerialPanel);
+                    }
+                }
+
+                break;
             case Key.Delete:
                 DefeatCurrentTarget();
                 break;
@@ -499,6 +546,7 @@ public partial class CombatLab : Node3D
                         _loadoutPanel?.Hide();
                         _spawnerPanel?.Hide();
                         _enemyPanel?.Hide();
+                        _aerialPanel?.Hide();
                     }
                 }
                 break;
@@ -511,6 +559,7 @@ public partial class CombatLab : Node3D
                         _loadoutPanel?.Hide();
                         _feedbackPanel?.Hide();
                         _enemyPanel?.Hide();
+                        _aerialPanel?.Hide();
                     }
                 }
                 break;
@@ -524,6 +573,7 @@ public partial class CombatLab : Node3D
                         _feedbackPanel?.Hide();
                         _spawnerPanel?.Hide();
                         _enemyPanel?.Hide();
+                        _aerialPanel?.Hide();
                     }
                 }
 
@@ -537,6 +587,7 @@ public partial class CombatLab : Node3D
                         _loadoutPanel?.Hide();
                         _feedbackPanel?.Hide();
                         _spawnerPanel?.Hide();
+                        _aerialPanel?.Hide();
                     }
                 }
                 break;
@@ -546,6 +597,31 @@ public partial class CombatLab : Node3D
     }
 
     /// <summary>Lab: shows the combo abilities panel (key 0) and hides the other panels.</summary>
+    private void HideRightPanels(Control except)
+    {
+        foreach (Control? panel in new Control?[] { _feedbackPanel, _spawnerPanel, _enemyPanel, _loadoutPanel, _aerialPanel })
+        {
+            if (panel != null && panel != except)
+            {
+                panel.Hide();
+            }
+        }
+    }
+
+    /// <summary>The aerial combat panel (key G), for tests and screenshots.</summary>
+    public AerialTuningPanel? AerialPanel => _aerialPanel;
+
+    public void ShowAerialPanel()
+    {
+        if (_aerialPanel == null)
+        {
+            return;
+        }
+
+        HideRightPanels(except: _aerialPanel);
+        _aerialPanel.Show();
+    }
+
     /// <summary>The on-screen ability readout (key H), for tests and screenshots.</summary>
     public AbilityReadout? AbilityReadout => _abilityReadout;
 
@@ -558,9 +634,16 @@ public partial class CombatLab : Node3D
 
         _loadoutPanel.Refresh();
         _loadoutPanel.Show();
-        _feedbackPanel?.Hide();
-        _spawnerPanel?.Hide();
-        _enemyPanel?.Hide();
+        HideRightPanels(except: _loadoutPanel);
+    }
+
+    /// <summary>Closes every right-side Lab panel (screenshots).</summary>
+    public void HideLabPanels()
+    {
+        foreach (Control? panel in new Control?[] { _feedbackPanel, _spawnerPanel, _enemyPanel, _loadoutPanel, _aerialPanel })
+        {
+            panel?.Hide();
+        }
     }
 
     /// <summary>Lab: Combo Master on/off for player 1 (whiffs advance the count). Applies to the next press.</summary>
@@ -762,7 +845,7 @@ public partial class CombatLab : Node3D
         Overlay.LabStatus = $"layout: {layout} | frame mode: {FrameRateModes[_frameRateIndex].Label}{export}\n"
             + $"combat: hitstop {(rules.HitstopEnabled ? "ON" : "off")} | Combo Master {(comboMaster ? "ON" : "off")} | targets {(rules.TargetsCannotDie ? "cannot die" : "can die")} | buffer {rules.AttackBufferTicks} ticks\n"
             + $"abilities: {loadout} [0 panel]\n"
-            + $"feedback {(Feedback?.Settings.Enabled == true ? "ON" : "off")} [6 toggle, 7 settings] | 8 spawner | 9 enemy AI | 0 combo abilities";
+            + $"feedback {(Feedback?.Settings.Enabled == true ? "ON" : "off")} [6 toggle, 7 settings] | 8 spawner | 9 enemy AI | 0 combo abilities | G aerial";
     }
 }
 

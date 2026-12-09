@@ -1,4 +1,5 @@
 using Godot;
+using StratosKingdom.Core;
 
 namespace StratosKingdom.Combat;
 
@@ -17,10 +18,16 @@ public static class ComboExplainer
         {
             case ComboChoiceRoute.Isolation:
                 return "Isolation test: chosen in the Lab, combo rows skipped";
+            case ComboChoiceRoute.Contextual:
+                return $"{ability}action button in a ground combo (step {count}/{maxCount})";
             case ComboChoiceRoute.Fallback:
-                return $"Nothing in range of a row: default swing (fallback row {row.RowId})";
+                return row.IsAir
+                    ? $"Air step {count}/{maxCount}, nothing in range: default air swing (fallback row {row.RowId})"
+                    : $"Nothing in range of a row: default swing (fallback row {row.RowId})";
             case ComboChoiceRoute.SubstituteForRepeat:
-                return $"Alternate swing: the previous motion can't repeat (row {row.RowId})";
+                return row.IsAir
+                    ? $"Air step {count}/{maxCount}: alternate swing, the previous motion can't repeat (row {row.RowId})"
+                    : $"Alternate swing: the previous motion can't repeat (row {row.RowId})";
         }
 
         if (row.IsFinisher && row.Kind == 2 && choice.Target is { } crowd)
@@ -30,7 +37,12 @@ public static class ComboExplainer
 
         if (row.IsFinisher)
         {
-            return $"Combo step {count}/{maxCount}: finisher";
+            return row.IsAir ? $"Air step {count}/{maxCount}: air finisher" : $"Combo step {count}/{maxCount}: finisher";
+        }
+
+        if (row.IsPursuit && !row.IsAir && choice.Target is { } high)
+        {
+            return $"Target {Kh2Units.UnitsToMeters(high.Dy):0.0} m up, {Gap(high):0.0} m away: jump attack into the air (row {row.RowId})";
         }
 
         return row.Kind switch
@@ -39,7 +51,8 @@ public static class ComboExplainer
                 $"{ability}target {Gap(target):0.0} m away (row {row.RowId} reaches {row.Near / 100f:0.0}–{row.Far / 100f:0.0} m)",
             2 when choice.Target is { } other =>
                 $"{ability}a foe {Angle(other.FacingDot):0}° off your aim, {Gap(other):0.0} m away (row {row.RowId})",
-            _ => $"{ability}no range check (row {row.RowId})",
+            _ when row.IsAir => $"Air step {count}/{maxCount}: nothing in reach, default air swing (row {row.RowId})",
+            _ => $"{ability}nothing in a row's reach: default swing (row {row.RowId})",
         };
     }
 

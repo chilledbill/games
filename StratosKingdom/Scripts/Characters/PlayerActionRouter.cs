@@ -45,7 +45,19 @@ public static class PlayerActionRouter
             return;
         }
 
-        if (input.Action.Pressed
+        if (input.Action.Pressed && actor.Combo != null)
+        {
+            // Milestone 4: Upper Slash in a ground combo when equipped. Guard / roll / Quick Run
+            // (the rest of KH2's Square priority, T18) arrive in Milestone 5.
+            ActivationResult action = actor.Combo.TryStartActionButton(actor, abilities, actors, context with { Source = "action button" });
+            if (action.Allowed)
+            {
+                return;
+            }
+
+            actor.TraceEvent(worldTick, TraceCategory.Request, $"action button: {action}");
+        }
+        else if (input.Action.Pressed
             && TryRequest(abilities, ActionButtonAbility, context with { Source = "action button (later milestone)" }))
         {
             return;

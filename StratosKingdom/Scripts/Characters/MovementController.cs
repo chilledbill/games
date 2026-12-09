@@ -45,6 +45,20 @@ public partial class MovementController : Node, IActorMotion
 
     public bool IsGrounded => !Model.IsAirborne;
 
+    /// <summary>
+    /// Combat Lab flyer: world height (meters) this actor holds while no action owns its motion.
+    /// Null = normal gravity. Reactions still fall and fly as usual; afterwards the actor climbs or
+    /// sinks back at <see cref="HoverReturnPerTick"/>. PROVISIONAL stand-in for KH2 flyers
+    /// (Master v2.1 §11: fixed or patrol height).
+    /// </summary>
+    public float? HoverHeight { get; set; }
+
+    /// <summary>Hover return speed, meters per tick (PROVISIONAL, 3 m/s).</summary>
+    public float HoverReturnPerTick { get; set; } = 0.05f;
+
+    /// <summary>What gravity did on the last movement tick.</summary>
+    public GravityPolicy Gravity => Model.LastGravity;
+
     public float FacingYaw => Model.FacingYaw;
 
     /// <summary>Height of the feet above the floor below them, from the last shadow/ground probe.</summary>
@@ -128,7 +142,9 @@ public partial class MovementController : Node, IActorMotion
         _pendingRequest = MotionRequest.FreeLocomotion;
         LastAppliedRequest = request;
 
-        Vector3 displacement = Model.Step(new LocomotionInput(input.MoveWorld, input.Jump.Held, request));
+        Vector3 displacement = request.Owner == Abilities.ExecutionId.None && HoverHeight is { } hover
+            ? Model.StepHover(Mathf.Clamp(hover - _body.GlobalPosition.Y, -HoverReturnPerTick, HoverReturnPerTick))
+            : Model.Step(new LocomotionInput(input.MoveWorld, input.Jump.Held, request));
         LastIntendedDisplacement = displacement;
 
         // MoveAndSlide multiplies velocity by the physics delta. Dividing by the actual delta
@@ -214,6 +230,7 @@ public partial class MovementController : Node, IActorMotion
             ["arc"] = Model.Arc?.ToString() ?? "none",
             ["movement_tick"] = Model.MovementTick,
             ["request"] = LastAppliedRequest.Horizontal.ToString(),
+            ["gravity"] = Model.LastGravity.ToString(),
             ["intended_displacement"] = LastIntendedDisplacement,
             ["actual_displacement"] = LastActualDisplacement,
         };

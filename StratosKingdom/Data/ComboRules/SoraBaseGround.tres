@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ComboTable" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="ComboTable" load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Combat/ComboTable.cs" id="1_table"]
 [ext_resource type="Script" path="res://Scripts/Combat/ComboRule.cs" id="2_rule"]
@@ -155,9 +155,57 @@ RequiredAbility = &""
 Evidence = 3
 EvidenceNotes = "PROVISIONAL id-only row: the alternate of row 5."
 
+[sub_resource type="Resource" id="Resource_row_13"]
+script = ExtResource("2_rule")
+RowId = 13
+Kind = 1
+SubRowId = -1
+ComboOffset = 0
+Flags = 10
+Motion = 901
+AbilityId = &"jump_slash"
+Near = 0.0
+Far = 260.0
+Low = -110.0
+High = -250.0
+InnerMin = 0.99996
+InnerMax = 1.0
+RequiredAbility = &""
+Jump = 41.0
+JumpMin = 41.0
+JumpMax = 250.0
+SpeedMin = 0.0
+SpeedMax = 8.0
+Evidence = 3
+EvidenceNotes = "PROVISIONAL row, after the reference's notes on KH2's first ground rows (0/33/48: flags 2|8, jump 41 and up, near 0, height window low -110 / high -250 y-down, primary dead ahead - Checked (data) there): a primary whose bottom is 1.1 m or more above the feet and within 2.6 m gap makes Sora jump to it. Far 260 as reported for row 0. Motion 901 is a project id (KH2's motion OPEN). Speed window 0..8 u/frame PROVISIONAL."
+
+[sub_resource type="Resource" id="Resource_row_40"]
+script = ExtResource("2_rule")
+RowId = 40
+Kind = 0
+SubRowId = -1
+ComboOffset = 0
+Flags = 0
+Motion = 902
+AbilityId = &"upper_slash"
+Near = 0.0
+Far = 0.0
+Low = -20.0
+High = -110.0
+InnerMin = -2.0
+InnerMax = 2.0
+RequiredAbility = &"upper_slash"
+Jump = 0.0
+JumpMin = 0.0
+JumpMax = 0.0
+SpeedMin = 0.0
+SpeedMax = 0.0
+Evidence = 3
+EvidenceNotes = "Contextual row (kind 0, reached from the action button during a ground combo, never by the walk): Upper Slash. Needs the ability. Project motion id 902."
+
 [resource]
 script = ExtResource("1_table")
-DisplayName = "Sora base ground (Milestone 3 subset)"
-Rows = Array[ExtResource("2_rule")]([SubResource("Resource_row_10"), SubResource("Resource_row_1"), SubResource("Resource_row_11"), SubResource("Resource_row_12"), SubResource("Resource_row_2"), SubResource("Resource_row_3"), SubResource("Resource_row_5"), SubResource("Resource_row_6")])
+DisplayName = "Sora base ground (Milestone 4 subset)"
+Rows = Array[ExtResource("2_rule")]([SubResource("Resource_row_13"), SubResource("Resource_row_10"), SubResource("Resource_row_1"), SubResource("Resource_row_11"), SubResource("Resource_row_12"), SubResource("Resource_row_2"), SubResource("Resource_row_3"), SubResource("Resource_row_5"), SubResource("Resource_row_6"), SubResource("Resource_row_40")])
 Evidence = 3
-EvidenceNotes = "PROVISIONAL subset, in table order. The selection algorithm is ported from the reference (REF-EXE as reported); these rows are constructed to reproduce its reported sequences (120 u: 151-153-155, 250 u: 153-151-155, no target: 151<->153) and the Milestone 3 contexts (close: Slapshot, far: Slide Dash, surrounded: crowd finisher). The original 37-row PTYA table is not available to this project."
+EvidenceNotes = "PROVISIONAL subset, in table order. The selection algorithm is ported from the reference (REF-EXE as reported); these rows are constructed to reproduce its reported sequences (120 u: 151-153-155, 250 u: 153-151-155, no target: 151<->153) the Milestone 3 contexts (close: Slapshot, far: Slide Dash, surrounded: crowd finisher) and Milestone 4's ground-to-air jump row and Upper Slash route. The original 37-row PTYA table is not available to this project."

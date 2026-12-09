@@ -195,6 +195,30 @@ F1 overlay off).
    Attack press repeats it (a red banner says so). "Return to contextual combat" puts the normal
    combo back.
 
+## M. Aerial combat (Milestone 4)
+
+Press **G** for the aerial panel: its fixture list moves the dummies, its sliders change the aerial
+values live. **F12** shows the combo, gravity policy and windows. **0** equips Upper Slash and Air
+Combo Plus.
+
+1. **Whiffed air chain.** Jump in an empty spot and tap Attack. Expected: three air swings, the
+   third a gold finisher (somersault), then nothing until you land. Sora should hang during each
+   swing and sink between them.
+2. **Elevated targets.** Pick **M4 elevated**. Tap Attack facing the dummy 1.6 m up. Expected: Sora
+   jumps to it (jump attack), then the air combo. Lock on to the 2.6 m one and repeat.
+3. **Launch and pursue.** Equip Upper Slash (0). Pick **M4 launch**: Attack, then the action button
+   (K / X / Square) in the combo window, then Attack. Expected: the dummy flies up about 2 m, Sora
+   jumps after it, air combo, air finisher knocks it away, Sora falls and lands; Attack on the
+   ground starts a ground combo again.
+4. **Heights.** Pick **M4 heights**. Attack each dummy: 0 m and 1 m get ground swings, 2 m and 3 m
+   the jump attack.
+5. **Airborne group.** Pick **M4 airborne group** and mash. The combo should end and Sora land.
+6. **Modifiers.** Air Combo Plus 1: four air steps. Negative Combo: two. Finishing Plus: a second air
+   finisher. None of them should let Sora stay up indefinitely.
+7. **Interruption.** Pick a sparring attacker (9) and get hit during an air swing: Sora takes the
+   air flinch, falls and lands; the combo restarts on the ground.
+8. **Feel.** Is the hang too long or short? The pursuit too eager? Note values from the G panel.
+
 ## Report back
 
 For each ✗ please note: what you did, what you expected from KH2FM, and what happened. A short

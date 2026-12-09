@@ -37,6 +37,10 @@ public partial class ComboComponent : Node
     [Export]
     public ComboTable? Table { get; set; }
 
+    /// <summary>Air rows (flag Air). Joined after the ground rows; the air flag keeps the domains apart.</summary>
+    [Export]
+    public ComboTable? AirTable { get; set; }
+
     /// <summary>
     /// Equipped combo abilities (shared data). The component works on a private copy made at
     /// initialization (<see cref="Loadout"/>), so Lab toggles affect only this actor.
@@ -58,8 +62,23 @@ public partial class ComboComponent : Node
     /// <summary>Ground combo length: 3 + Combo Plus − Negative Combo.</summary>
     public int MaxGroundCount => Loadout.GroundMaxCount;
 
+    /// <summary>Air combo length: 3 + Air Combo Plus − Negative Combo.</summary>
+    public int MaxAirCount => Loadout.AirMaxCount;
+
     /// <summary>Finishers per combo: 1 + Finishing Plus.</summary>
     public int MaxFinishers => Loadout.MaxFinishers;
+
+    public int MaxCountFor(bool air) => air ? MaxAirCount : MaxGroundCount;
+
+    /// <summary>
+    /// Attacks started since the actor last stood on the ground. Never more than
+    /// <see cref="AirStepLimit"/>: whatever the route (combo, isolation test, ground-to-air jump), no
+    /// sequence of presses keeps the actor up indefinitely (Master v2.1 M4 exit gate). Landing resets it.
+    /// </summary>
+    public int AirStepsThisAirtime { get; private set; }
+
+    /// <summary>The air combo plus its finishers, plus one for the ground-to-air jump attack.</summary>
+    public int AirStepLimit => MaxAirCount + MaxFinishers + 1;
 
     /// <summary>Combo Master: whiffed ground swings advance the count.</summary>
     public bool ComboMaster
@@ -120,6 +139,7 @@ public partial class ComboComponent : Node
     public void ResetRuntimeState()
     {
         State.Clear();
+        AirStepsThisAirtime = 0;
         LastReport = null;
         LastComboSummary = string.Empty;
     }
@@ -145,25 +165,40 @@ public partial class ComboComponent : Node
 
         AbilityExecution? active = abilities.ActiveExecution;
         MeleeAttackState? previous = active?.Melee;
-        bool fromAttack = previous != null;
         bool air = !self.IsGrounded;
+
+        // An air swing that ended in the air keeps its combo through the fall (State.AirCarry).
+        bool carry = previous == null && active == null && air && State.AirCarry;
+        bool fromAttack = previous != null || carry;
+        bool previousFinisher = previous?.IsFinisher ?? (carry && State.AirCarryFinisher);
+        int currentMotion = previous?.MotionId ?? (carry ? State.CurrentMotion : 0);
+        int maxCount = MaxCountFor(air);
         RebuildEquippedSet();
 
         (int count, int finishers) = ComboCounter.Next(
-            State, fromAttack, previous?.Connected ?? false, previous?.IsFinisher ?? false, ComboMaster, air, MaxFinishers);
-        ComboSituation situation = BuildSituation(self, actors, air, count, finishers, previous?.MotionId ?? 0);
+            State, fromAttack, previous?.Connected ?? false, previousFinisher, ComboMaster, air, MaxFinishers);
+        ComboSituation situation = BuildSituation(self, actors, air, count, finishers, currentMotion);
 
         // After a finisher, only a further finisher may follow, and only when Finishing Plus
-        // let the finisher counter advance (it connected and another is allowed). Otherwise the
-        // combo is over until the finisher's animation ends (reference "Combo selection").
-        bool comboComplete = previous is { IsFinisher: true } && finishers <= State.Finishers;
-        ComboChoice? choice = comboComplete ? null : ComboResolver.Select(_rows, situation);
+        // let the finisher counter advance (it connected, or in the air it simply ran, and another
+        // is allowed). Otherwise the combo is over: on the ground until the finisher's animation
+        // ends, in the air until landing (reference "Combo selection").
+        bool comboComplete = previousFinisher && finishers <= State.Finishers;
+        bool airLimit = air && AirStepsThisAirtime >= AirStepLimit;
+        ComboChoice? choice = comboComplete || airLimit ? null : ComboResolver.Select(_rows, situation);
 
         ActivationResult result;
+        AirPursuit? pursuit = null;
         if (comboComplete)
         {
+            string where = air ? "nothing new until landing" : "the combo ends with it";
             result = ActivationResult.Rejected(ActivationFailure.ComboComplete,
-                $"finisher {State.Finishers} of {MaxFinishers} {(previous!.Connected ? "was the last" : "did not connect")}: the combo ends with it");
+                $"finisher {State.Finishers} of {MaxFinishers} {((previous?.Connected ?? false) || air ? "was the last" : "did not connect")}: {where}");
+        }
+        else if (airLimit)
+        {
+            result = ActivationResult.Rejected(ActivationFailure.AirStepLimit,
+                $"{AirStepsThisAirtime} attacks this airtime (limit {AirStepLimit}): nothing new until landing");
         }
         else if (choice == null)
         {
@@ -171,11 +206,21 @@ public partial class ComboComponent : Node
         }
         else
         {
+            pursuit = PursuitFor(self, choice, actors);
+            if (pursuit is { FromGround: true })
+            {
+                // Launching into the air restarts the count (reference "Attack movement").
+                count = 1;
+                finishers = 1;
+            }
+
             AbilityContext context = baseContext with
             {
                 Combo = choice,
                 AimYaw = AimFor(self, choice, actors, baseContext.Input.MoveWorld),
                 Source = $"{baseContext.Source}: {choice}",
+                Pursuit = pursuit,
+                HoverWindowScale = self.Aerial.HoverWindowScale,
             };
             // A silent retry (buffered press) checks first, so waiting for a window does not
             // write a rejection to the trace every tick.
@@ -187,34 +232,196 @@ public partial class ComboComponent : Node
 
         if (result.Allowed && choice != null)
         {
-            State.Count = count;
-            State.Finishers = finishers;
-            State.CurrentMotion = choice.Row.Motion;
-            State.StepsThisCombo = fromAttack ? State.StepsThisCombo + 1 : 1;
-            if (!fromAttack)
-            {
-                State.HitsThisCombo = 0;
-            }
-
-            _trace?.Add(baseContext.WorldTick, _owner, TraceCategory.Request,
-                $"combo step {State.StepsThisCombo}: count {count}/{MaxGroundCount} finishers {finishers} -> {choice}");
-            if (abilities.ActiveExecution is { } started)
-            {
-                started.Selection = new AbilitySelectionInfo(
-                    "combo", ComboExplainer.Reason(choice, count, MaxGroundCount), State.StepsThisCombo, MaxGroundCount,
-                    choice.IsFinisher, choice.IsFinisher ? finishers : 0, MaxFinishers);
-            }
+            CommitStep(self, abilities, choice, count, finishers, fromAttack, air || pursuit is { FromGround: true }, pursuit, baseContext.WorldTick, "combo");
         }
 
         if (result.Allowed || logRejection || freshPress)
         {
             LastReport = new ComboSelectionReport(
-                baseContext.WorldTick, count, finishers, MaxGroundCount, situation.CurrentMotion, fromAttack,
+                baseContext.WorldTick, count, finishers, maxCount, situation.CurrentMotion, fromAttack,
                 previous?.Connected ?? false, choice, ComboResolver.Explain(_rows, situation),
                 result.Allowed ? "started" : result.ToString());
         }
 
         return result;
+    }
+
+    /// <summary>Counters, airtime budget, trace and the readout's selection info for an accepted step.</summary>
+    private void CommitStep(CombatActor self, AbilitySystemComponent abilities, ComboChoice choice, int count, int finishers,
+        bool fromAttack, bool air, AirPursuit? pursuit, int worldTick, string source)
+    {
+        int maxCount = MaxCountFor(air);
+        State.Count = count;
+        State.Finishers = finishers;
+        State.CurrentMotion = choice.Row.Motion;
+        State.AirCarry = false;
+        State.AirCarryFinisher = false;
+        State.Air = air;
+        State.StepsThisCombo = fromAttack && pursuit is not { FromGround: true } ? State.StepsThisCombo + 1 : 1;
+        if (!fromAttack)
+        {
+            State.HitsThisCombo = 0;
+        }
+
+        if (air)
+        {
+            AirStepsThisAirtime++;
+        }
+
+        string pursuitText = pursuit != null ? $", {pursuit}" : string.Empty;
+        _trace?.Add(worldTick, _owner, TraceCategory.Request,
+            $"{(air ? "air" : "ground")} combo step {State.StepsThisCombo}: count {count}/{maxCount} finishers {finishers} -> {choice}{pursuitText}");
+        if (abilities.ActiveExecution is { } started)
+        {
+            string reason = ComboExplainer.Reason(choice, count, maxCount);
+            if (pursuit != null)
+            {
+                reason += $"; {pursuit.Reason}";
+            }
+
+            started.Selection = new AbilitySelectionInfo(
+                source, reason, State.StepsThisCombo, maxCount,
+                choice.IsFinisher, choice.IsFinisher ? finishers : 0, MaxFinishers, Air: air);
+        }
+    }
+
+    /// <summary>
+    /// Action button (Square) during a ground combo: Upper Slash when equipped (Master v2.1 §9:
+    /// "Contextual Square, opponent launch"). It stands for one swing of the combo, so it is there
+    /// only while the count after this press is below the combo's length; at the combo's end the
+    /// Attack button's finisher is next (reference s177 rule for Square moves, a port choice; KH2's
+    /// exact Square table is OPEN). Goes through the ASC like any attack.
+    /// </summary>
+    public ActivationResult TryStartActionButton(
+        CombatActor self,
+        AbilitySystemComponent abilities,
+        IReadOnlyList<CombatActor> actors,
+        in AbilityContext baseContext)
+    {
+        if (!Loadout.IsEquipped(AbilityLoadout.UpperSlash))
+        {
+            return ActivationResult.Rejected(ActivationFailure.NotApplicable, "Upper Slash is not equipped");
+        }
+
+        if (!self.IsGrounded || IsolatedAbility != null)
+        {
+            return ActivationResult.Rejected(ActivationFailure.NotApplicable, "Upper Slash is a ground combo move");
+        }
+
+        MeleeAttackState? previous = abilities.ActiveExecution?.Melee;
+        if (previous == null)
+        {
+            return ActivationResult.Rejected(ActivationFailure.NotApplicable, "Upper Slash only follows a ground swing in its combo window");
+        }
+
+        ComboRowData? row = null;
+        foreach (ComboRowData candidate in _rows)
+        {
+            if (candidate.Kind == 0 && candidate.RequiredAbility == AbilityLoadout.UpperSlash)
+            {
+                row = candidate;
+                break;
+            }
+        }
+
+        if (row == null)
+        {
+            return ActivationResult.Rejected(ActivationFailure.NoComboRow, "the table has no Upper Slash row");
+        }
+
+        (int count, int finishers) = ComboCounter.Next(
+            State, true, previous.Connected, previous.IsFinisher, ComboMaster, false, MaxFinishers);
+        if (previous.IsFinisher || count >= MaxGroundCount)
+        {
+            return ActivationResult.Rejected(ActivationFailure.NotApplicable,
+                $"the combo is at {count} of {MaxGroundCount}: its last step is the finisher (Attack)");
+        }
+
+        ComboSituation situation = BuildSituation(self, actors, false, count, finishers, previous.MotionId);
+        var choice = new ComboChoice(row, situation.Primary, ComboChoiceRoute.Contextual);
+        AbilityContext context = baseContext with
+        {
+            Combo = choice,
+            AimYaw = AimFor(self, choice, actors, baseContext.Input.MoveWorld),
+            Source = $"{baseContext.Source}: {choice}",
+        };
+        ActivationResult result = abilities.RequestAbility(row.AbilityId, context);
+        if (result.Allowed)
+        {
+            CommitStep(self, abilities, choice, count, finishers, true, false, null, baseContext.WorldTick, "action button");
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// The hop and chase of a pursuit row (reference "Attack movement"): with a target, the rise
+    /// that brings the attacker's middle level with the target's middle, clamped to the row's
+    /// [JumpMin, JumpMax] (+ jump height with flag 2), and the planar speed gap / uptime clamped to
+    /// [SpeedMin, SpeedMax]; with none, the row's default jump and SpeedMin along the facing. Then
+    /// the Lab caps. Matching middles rather than measuring from the feet (the reference) keeps a
+    /// level airborne target from lifting the attacker on every swing (PROVISIONAL, D-028).
+    /// </summary>
+    public AirPursuit? PursuitFor(CombatActor self, ComboChoice choice, IReadOnlyList<CombatActor> actors)
+    {
+        ComboRowData row = choice.Row;
+        if (!row.IsPursuit)
+        {
+            return null;
+        }
+
+        bool fromGround = self.IsGrounded;
+        AerialTuning caps = self.Aerial;
+        float maxRise = fromGround ? caps.GroundToAirMaxRise : caps.AirPursuitMaxRise;
+        float maxSpeed = fromGround ? caps.GroundToAirMaxSpeedPerTick : caps.AirPursuitMaxSpeedPerTick;
+        float gravity = self.Movement?.Model.Constants.Gravity ?? 0.0f;
+        CombatActor? target = choice.Target is { } geometry ? Find(actors, geometry.Id) : null;
+
+        float riseUnits;
+        float speedUnits;
+        Vector2 direction;
+        string reason;
+        if (target != null && choice.Target is { } measured)
+        {
+            float extra = (row.Flags & ComboRowData.FlagJumpAdjust) != 0 ? JumpHeightUnits(self) : 0.0f;
+            float ownMiddle = Kh2Units.MetersToUnits(MiddleHeight(self));
+            float wanted = measured.Dy - ownMiddle;
+            riseUnits = Mathf.Clamp(wanted, row.JumpMin, Mathf.Max(row.JumpMin, row.JumpMax + extra));
+            float uptime = Mathf.Max(1.0f, JumpArc.ComputeUptime(Kh2Units.UnitsToMeters(riseUnits), gravity));
+            float gap = Mathf.Max(0.0f, measured.Distance - measured.Radius);
+            speedUnits = Mathf.Clamp(gap / uptime, row.SpeedMin, Mathf.Max(row.SpeedMin, row.SpeedMax));
+            Vector2 toTarget = AngleMath.ToPlanar(target.GlobalPosition - self.GlobalPosition);
+            direction = toTarget.LengthSquared() > 1e-8f ? toTarget.Normalized() : AngleMath.DirectionFromYaw(self.FacingYaw);
+            reason = $"target {Kh2Units.UnitsToMeters(wanted):0.0} m above level, {Kh2Units.UnitsToMeters(gap):0.0} m away";
+        }
+        else
+        {
+            riseUnits = row.Jump;
+            speedUnits = row.SpeedMin;
+            direction = AngleMath.DirectionFromYaw(self.FacingYaw);
+            reason = "no target: the row's default hop";
+        }
+
+        float rise = Mathf.Min(Kh2Units.UnitsToMeters(Mathf.Max(0.0f, riseUnits)), maxRise);
+        float speed = Mathf.Min(Kh2Units.UnitsToMeters(Mathf.Max(0.0f, speedUnits)), maxSpeed);
+        if (rise <= 0.0f && speed <= 0.0f && !fromGround)
+        {
+            return new AirPursuit(0.0f, Vector2.Zero, false, reason + " (no chase)");
+        }
+
+        return new AirPursuit(rise, direction * speed, fromGround, reason);
+    }
+
+    /// <summary>Middle of an actor's hurt span above its feet, meters (its combo "point").</summary>
+    private static float MiddleHeight(CombatActor actor)
+    {
+        if (actor.Hurtbox == null)
+        {
+            return actor.ChestPosition.Y - actor.GlobalPosition.Y;
+        }
+
+        (float bottom, float top) = actor.Hurtbox.VerticalSpan();
+        return (bottom + top) * 0.5f - actor.GlobalPosition.Y;
     }
 
     /// <summary>
@@ -239,17 +446,32 @@ public partial class ComboComponent : Node
             }
         }
 
-        ComboSituation situation = BuildSituation(self, actors, !self.IsGrounded, 1, 1, 0);
+        bool air = !self.IsGrounded;
+        if (air && AirStepsThisAirtime >= AirStepLimit)
+        {
+            return ActivationResult.Rejected(ActivationFailure.AirStepLimit,
+                $"{AirStepsThisAirtime} attacks this airtime (limit {AirStepLimit}): nothing new until landing");
+        }
+
+        ComboSituation situation = BuildSituation(self, actors, air, 1, 1, 0);
         row ??= new ComboRowData(-1, 3, -1, 0, 0, 0, abilityId, 0, 0, 0, 0, -2, 2, new StringName());
         var choice = new ComboChoice(row, situation.Primary, ComboChoiceRoute.Isolation);
+        AirPursuit? pursuit = PursuitFor(self, choice, actors);
         AbilityContext context = baseContext with
         {
             Combo = choice,
             AimYaw = AimFor(self, choice, actors, baseContext.Input.MoveWorld),
             Source = $"{baseContext.Source}: isolation test {abilityId}",
+            Pursuit = pursuit,
+            HoverWindowScale = self.Aerial.HoverWindowScale,
         };
         ActivationResult check = logRejection ? ActivationResult.Success() : abilities.CanActivate(abilityId, context.Kind, choice.IsFinisher);
         ActivationResult result = check.Allowed ? abilities.RequestAbility(abilityId, context) : check;
+        if (result.Allowed && (air || pursuit is { FromGround: true }))
+        {
+            AirStepsThisAirtime++;
+        }
+
         if (result.Allowed && abilities.ActiveExecution is { } started)
         {
             State.StepsThisCombo++;
@@ -260,11 +482,32 @@ public partial class ComboComponent : Node
         return result;
     }
 
-    /// <summary>Phase 7: once no attack is playing, the combo is over (KH2: back in idle ends it).</summary>
-    public void EndTick(AbilitySystemComponent abilities)
+    /// <summary>
+    /// Phase 7. Landing resets the airtime budget. Once no attack is playing the combo is over
+    /// (KH2: back in idle ends it), except an air swing that ended in the air: its combo carries
+    /// through the fall until landing (<see cref="ComboState.AirCarry"/>).
+    /// </summary>
+    public void EndTick(AbilitySystemComponent abilities, bool grounded)
     {
+        if (grounded)
+        {
+            AirStepsThisAirtime = 0;
+        }
+
         if (State.Count == 0 || abilities.ActiveExecution?.Melee != null)
         {
+            return;
+        }
+
+        if (!grounded && abilities.ActiveExecution == null && abilities.LastEndedExecution is
+            { Melee: { Aerial: true } melee, EndReason: AbilityEndReason.TimelineFinished })
+        {
+            if (!State.AirCarry)
+            {
+                State.AirCarry = true;
+                State.AirCarryFinisher = melee.IsFinisher;
+            }
+
             return;
         }
 
@@ -316,7 +559,7 @@ public partial class ComboComponent : Node
         }
 
         return new ComboSituation(
-            air, count, finishers, MaxGroundCount, currentMotion, primary, all,
+            air, count, finishers, MaxCountFor(air), currentMotion, primary, all,
             targeting?.HardLock ?? ActorId.None, _equipped, JumpHeightUnits(self))
         {
             LockFiltersBaseKind2Rows = PortLockFiltersBaseKind2Rows,
@@ -403,6 +646,14 @@ public partial class ComboComponent : Node
         }
 
         foreach (ComboRule rule in Table.Rows)
+        {
+            if (rule != null)
+            {
+                _rows.Add(ComboRowData.From(rule));
+            }
+        }
+
+        foreach (ComboRule rule in AirTable?.Rows ?? new Godot.Collections.Array<ComboRule>())
         {
             if (rule != null)
             {

@@ -22,6 +22,7 @@ public static class ReadabilityTests
     private static readonly string[] PlayerAttacks =
     {
         "ground_slash_a", "ground_slash_b", "ground_finisher", "ground_finisher_crowd", "slapshot", "slide_dash",
+        "air_slash_a", "air_slash_b", "air_finisher", "jump_slash", "upper_slash",
     };
 
     public static IEnumerable<UnitTestCase> All()
@@ -38,7 +39,8 @@ public static class ReadabilityTests
     {
         var motions = PlayerAttacks.ToDictionary(id => id, id => Ability(id).Melee!.SwordMotion);
         t.Note(string.Join(", ", motions.Select(pair => $"{pair.Key}={pair.Value}")));
-        t.Equal(PlayerAttacks.Length, motions.Values.Distinct().Count(), "six attacks, six sword motions");
+        t.Equal(PlayerAttacks.Length, motions.Values.Distinct().Count(), "every attack has its own sword motion");
+        t.Equal(SwordMotionKind.Flip, motions["air_finisher"], "air finisher somersaults");
         t.Equal(SwordMotionKind.Spin, motions["ground_finisher"], "single-target finisher spins");
         t.Equal(SwordMotionKind.Whirl, motions["ground_finisher_crowd"], "crowd finisher whirls low and wide");
     }

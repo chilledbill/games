@@ -20,9 +20,13 @@ public partial class AbilityLoadout : Resource
 {
     public static readonly StringName Slapshot = "slapshot";
     public static readonly StringName SlideDash = "slide_dash";
+    public static readonly StringName UpperSlash = "upper_slash";
 
     /// <summary>Base ground combo length (two normals and a finisher, REF as reported).</summary>
     public const int BaseGroundCount = 3;
+
+    /// <summary>Base air combo length (two normals and a finisher, REF as reported).</summary>
+    public const int BaseAirCount = 3;
 
     public const int BaseFinishers = 1;
 
@@ -31,6 +35,9 @@ public partial class AbilityLoadout : Resource
 
     [Export(PropertyHint.Range, "0,3,1")]
     public int ComboPlus { get; set; }
+
+    [Export(PropertyHint.Range, "0,3,1")]
+    public int AirComboPlus { get; set; }
 
     [Export]
     public bool NegativeCombo { get; set; }
@@ -49,6 +56,9 @@ public partial class AbilityLoadout : Resource
 
     /// <summary>Ground combo length: 3 + Combo Plus − Negative Combo, at least 1 (reference "Combo length").</summary>
     public int GroundMaxCount => Mathf.Max(1, BaseGroundCount + ComboPlus - (NegativeCombo ? 1 : 0));
+
+    /// <summary>Air combo length: 3 + Air Combo Plus − Negative Combo, at least 1 (reference "Combo length").</summary>
+    public int AirMaxCount => Mathf.Max(1, BaseAirCount + AirComboPlus - (NegativeCombo ? 1 : 0));
 
     /// <summary>Finishers per combo: 1 + Finishing Plus.</summary>
     public int MaxFinishers => BaseFinishers + Mathf.Max(0, FinishingPlus);
@@ -74,6 +84,7 @@ public partial class AbilityLoadout : Resource
     {
         EquippedActions = new Godot.Collections.Array<StringName>(EquippedActions),
         ComboPlus = ComboPlus,
+        AirComboPlus = AirComboPlus,
         NegativeCombo = NegativeCombo,
         FinishingPlus = FinishingPlus,
         ComboMaster = ComboMaster,
@@ -93,6 +104,11 @@ public partial class AbilityLoadout : Resource
         if (ComboPlus > 0)
         {
             parts.Add($"Combo Plus x{ComboPlus}");
+        }
+
+        if (AirComboPlus > 0)
+        {
+            parts.Add($"Air Combo Plus x{AirComboPlus}");
         }
 
         if (NegativeCombo)

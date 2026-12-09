@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Abilities/AbilityDefinition.cs" id="1_definition"]
+[ext_resource type="Script" path="res://Scripts/Abilities/ActionWindowDefinition.cs" id="2_window"]
+[ext_resource type="Script" path="res://Scripts/Combat/HitDefinition.cs" id="3_hit"]
+[ext_resource type="Script" path="res://Scripts/Combat/MeleeAttackDefinition.cs" id="4_melee"]
+
+[sub_resource type="Resource" id="Resource_hit"]
+script = ExtResource("3_hit")
+HitId = &"blade"
+StartTick = 8
+EndTickExclusive = 13
+Radius = 0.4
+PathPoints = PackedVector3Array(-0.2, 1.85, -0.6, 0.0, 1.1, -1.05, 0.2, 0.25, -0.75)
+Power = 100
+Stat = 0
+Reaction = 2
+KnockbackUnits = 125.0
+LaunchUpSpeed = 0.0
+LaunchHorizontalSpeed = 0.0
+RehitIntervalTicks = 0
+AttackGroup = 0
+HitstopTicks = 3
+RequiresLineOfSight = true
+Evidence = 3
+EvidenceNotes = "Blade volume PROVISIONAL (high to low). Flinch, knockback 125: PROVISIONAL."
+
+[sub_resource type="Resource" id="Resource_window_0"]
+script = ExtResource("2_window")
+Kind = 1
+StartTick = 18
+EndTickExclusive = 23
+Evidence = 3
+EvidenceNotes = "PROVISIONAL chain window [18,23)."
+
+[sub_resource type="Resource" id="Resource_melee"]
+script = ExtResource("4_melee")
+ReferenceMotionId = 182
+RootMotionKeys = PackedVector2Array(0, 0.0, 8, 0.2)
+Hits = Array[ExtResource("3_hit")]([SubResource("Resource_hit")])
+SwordMotion = 5
+NoGravityStartTick = 4
+NoGravityEndTickExclusive = 14
+Evidence = 3
+EvidenceNotes = "Root motion 0.2 m, no-gravity window [4,14): PROVISIONAL."
+
+[resource]
+script = ExtResource("1_definition")
+Id = &"air_slash_b"
+DisplayName = "Air Down Slash (ref motion 182)"
+Category = 2
+Behavior = 3
+DurationTicks = 28
+Windows = Array[ExtResource("2_window")]([SubResource("Resource_window_0")])
+RequiredTags = Array[StringName]([&"State.Airborne"])
+BlockedTags = Array[StringName]([&"State.Dead", &"State.Staggered"])
+GrantedTags = Array[StringName]([&"State.Attacking"])
+Melee = SubResource("Resource_melee")
+RecoveryTicks = 0
+Evidence = 3
+EvidenceNotes = "Second air normal: descending cut (Master v2.1 section 9 Air Down Slash). PROVISIONAL bootstrap timing from Master v2.1 section 13 (first air normal 28 ticks, hit [8,13), chain [18,23); air finisher 44, hit [14,19)); not KH2 frame data. Reference motion 182."

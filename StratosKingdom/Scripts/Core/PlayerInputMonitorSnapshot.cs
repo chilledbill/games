@@ -32,4 +32,10 @@ public sealed record PlayerInputMonitorSnapshot(
 
     /// <summary>Pawn hitstop ticks remaining (the buffer does not age while frozen).</summary>
     public int PawnHitstopRemaining { get; init; }
+
+    /// <summary>Combo domain, count / length, finishers and the airtime budget (Milestone 4).</summary>
+    public string ComboLine { get; init; } = string.Empty;
+
+    /// <summary>Running ability, its tick, gravity policy, and the action windows open now / next.</summary>
+    public string ActionLine { get; init; } = string.Empty;
 }

@@ -1,4 +1,4 @@
-[gd_scene load_steps=40 format=3]
+[gd_scene load_steps=46 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Characters/CombatActor.cs" id="1_actor"]
 [ext_resource type="Script" path="res://Scripts/Characters/MovementController.cs" id="2_movement"]
@@ -25,6 +25,12 @@
 [ext_resource type="Resource" path="res://Data/Abilities/slapshot.tres" id="23_slapshot"]
 [ext_resource type="Resource" path="res://Data/Abilities/slide_dash.tres" id="24_slide_dash"]
 [ext_resource type="Resource" path="res://Data/Loadouts/SoraLabLoadout.tres" id="25_loadout"]
+[ext_resource type="Resource" path="res://Data/Abilities/air_slash_a.tres" id="26_air_a"]
+[ext_resource type="Resource" path="res://Data/Abilities/air_slash_b.tres" id="27_air_b"]
+[ext_resource type="Resource" path="res://Data/Abilities/air_finisher.tres" id="28_air_finisher"]
+[ext_resource type="Resource" path="res://Data/Abilities/jump_slash.tres" id="29_jump_slash"]
+[ext_resource type="Resource" path="res://Data/Abilities/upper_slash.tres" id="30_upper_slash"]
+[ext_resource type="Resource" path="res://Data/ComboRules/SoraBaseAir.tres" id="31_air_table"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -110,12 +116,13 @@ Parameters = ExtResource("8_movement_params")
 
 [node name="AbilitySystemComponent" type="Node" parent="ActorComponents"]
 script = ExtResource("3_asc")
-InitialGrants = Array[ExtResource("7_ability_script")]([ExtResource("9_jump"), ExtResource("10_land"), ExtResource("13_slash_a"), ExtResource("14_slash_b"), ExtResource("15_finisher"), ExtResource("20_flinch"), ExtResource("21_launch"), ExtResource("22_crowd"), ExtResource("23_slapshot"), ExtResource("24_slide_dash")])
+InitialGrants = Array[ExtResource("7_ability_script")]([ExtResource("9_jump"), ExtResource("10_land"), ExtResource("13_slash_a"), ExtResource("14_slash_b"), ExtResource("15_finisher"), ExtResource("20_flinch"), ExtResource("21_launch"), ExtResource("22_crowd"), ExtResource("23_slapshot"), ExtResource("24_slide_dash"), ExtResource("26_air_a"), ExtResource("27_air_b"), ExtResource("28_air_finisher"), ExtResource("29_jump_slash"), ExtResource("30_upper_slash")])
 StartingAttributes = ExtResource("11_attributes")
 
 [node name="ComboComponent" type="Node" parent="ActorComponents"]
 script = ExtResource("16_combo")
 Table = ExtResource("17_combo_table")
+AirTable = ExtResource("31_air_table")
 StartingLoadout = ExtResource("25_loadout")
 
 [node name="TargetingController" type="Node" parent="ActorComponents"]

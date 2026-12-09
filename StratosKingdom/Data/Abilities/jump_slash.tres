@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Abilities/AbilityDefinition.cs" id="1_definition"]
+[ext_resource type="Script" path="res://Scripts/Abilities/ActionWindowDefinition.cs" id="2_window"]
+[ext_resource type="Script" path="res://Scripts/Combat/HitDefinition.cs" id="3_hit"]
+[ext_resource type="Script" path="res://Scripts/Combat/MeleeAttackDefinition.cs" id="4_melee"]
+
+[sub_resource type="Resource" id="Resource_hit"]
+script = ExtResource("3_hit")
+HitId = &"blade"
+StartTick = 10
+EndTickExclusive = 18
+Radius = 0.45
+PathPoints = PackedVector3Array(0.25, 0.3, -0.55, 0.1, 1.2, -0.95, -0.1, 2.1, -0.6)
+Power = 100
+Stat = 0
+Reaction = 2
+KnockbackUnits = 60.0
+LaunchUpSpeed = 0.0
+LaunchHorizontalSpeed = 0.0
+RehitIntervalTicks = 0
+AttackGroup = 0
+HitstopTicks = 3
+RequiresLineOfSight = true
+Evidence = 3
+EvidenceNotes = "Rising blade volume PROVISIONAL. Flinch, knockback 60: PROVISIONAL."
+
+[sub_resource type="Resource" id="Resource_window_0"]
+script = ExtResource("2_window")
+Kind = 1
+StartTick = 18
+EndTickExclusive = 24
+Evidence = 3
+EvidenceNotes = "PROVISIONAL chain window [18,24): the air combo goes on from here."
+
+[sub_resource type="Resource" id="Resource_melee"]
+script = ExtResource("4_melee")
+ReferenceMotionId = 901
+RootMotionKeys = PackedVector2Array(0, 0.0)
+Hits = Array[ExtResource("3_hit")]([SubResource("Resource_hit")])
+SwordMotion = 10
+NoGravityStartTick = 12
+NoGravityEndTickExclusive = 18
+Evidence = 3
+EvidenceNotes = "No authored root motion: the jump row's hop and chase move it (height = the target's level clamped to 0.41..2.5 m + jump height, chase gap / uptime up to 8 units per frame, capped in the Lab). PROVISIONAL."
+
+[resource]
+script = ExtResource("1_definition")
+Id = &"jump_slash"
+DisplayName = "Jump Slash (ground to air, project id 901)"
+Category = 2
+Behavior = 3
+DurationTicks = 30
+Windows = Array[ExtResource("2_window")]([SubResource("Resource_window_0")])
+RequiredTags = Array[StringName]([&"State.Grounded"])
+BlockedTags = Array[StringName]([&"State.Dead", &"State.Staggered"])
+GrantedTags = Array[StringName]([&"State.Attacking"])
+Melee = SubResource("Resource_melee")
+RecoveryTicks = 0
+Evidence = 3
+EvidenceNotes = "Ground-to-air attack: Sora jumps toward an elevated target and cuts upward (reference: the table's first ground rows 0/33/48, flags 2|8, jump 41 and up, 'jump Sora to a foe in the air' - Checked (data) in the reference notes). KH2's motion for it is OPEN; 901 is a project id. Launching from the ground restarts the combo count. Timing PROVISIONAL."

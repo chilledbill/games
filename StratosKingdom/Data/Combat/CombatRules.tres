@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="CombatRules" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CombatRules" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Combat/CombatRules.cs" id="1_script"]
+[ext_resource type="Resource" path="res://Data/Combat/AerialCombat.tres" id="2_aerial"]
 
 [resource]
 script = ExtResource("1_script")
@@ -8,5 +9,6 @@ HitstopEnabled = false
 HitstopScale = 1.0
 AttackBufferTicks = 20
 TargetsCannotDie = false
+AerialDefaults = ExtResource("2_aerial")
 Evidence = 3
 EvidenceNotes = "PROVISIONAL. Hitstop off by default (Master v2.1 section 8.1). Attack buffer lifetime 20 actor ticks: not KH2 data (DecisionLog D-017)."

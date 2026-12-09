@@ -52,7 +52,7 @@ Status labels: **OPEN** = unknown, needs evidence; **APPROX** = deliberate appro
 | # | Topic | Status | Detail |
 |---|---|---|---|
 | L1 | Determinism | APPROX | Same build + same inputs gives identical traces in our tests at 30–240 render FPS. Cross-machine determinism is not promised. |
-| L2 | Combat scope | SCOPE | Milestone 2.5 supports the ground combo and one enemy sparring swing. Air attacks, guard, dodge, magic and Square moves remain later milestones. |
+| L2 | Combat scope | SCOPE | Ground and air combos, Upper Slash, and one enemy sparring swing. Guard, dodge, Aerial Dodge, Glide, magic and the rest of the Square moves remain later milestones. |
 | L3 | Encounter Lab | PROVISIONAL | The spawner places authored training enemies at validated player-relative points. Fixed rosters, timed replacements and repeating waves are Lab tools. |
 | L4 | Sparring AI | PROVISIONAL | Direct pursuit, circling and one interruptible swing are original Lab behaviors. They use simple local steering. |
 | L5 | Default playtest | PROVISIONAL | Walk-in waves each contain three basic attackers. The player uses the common flinch/launch abilities and a separate cosmetic feedback profile. |
@@ -74,5 +74,22 @@ Status labels: **OPEN** = unknown, needs evidence; **APPROX** = deliberate appro
 | C11 | Impact presentation | PROVISIONAL | Blade trails, hurt-surface sparks, white flash, mesh recoil, camera impulse and synthesized audio are original tuning for the capsule prototype. |
 | C12 | Contextual rows | PROVISIONAL | Slapshot, Slide Dash and crowd finisher rows are constructed (D-024): ranges, angles and table order are not KH2 data. Only these three contextual moves exist; Vicinity Break, Explosion, Guard Break etc. are later work. |
 | C13 | Slide Dash | APPROX | Fixed 4.0 m dash along the facing committed at the start. KH2's own displacement profile is not measured. |
-| C14 | Air abilities in the loadout | SCOPE | Air Combo Plus and air rows wait for Milestone 4. |
+| C14 | Air abilities in the loadout | DONE (0.4.0) | Air Combo Plus, Negative Combo, Finishing Plus and Combo Master apply to the air combo (Milestone 4). |
+
+## Aerial combat (Milestone 4)
+
+| ID | Topic | Status | Note |
+|---|---|---|---|
+| A1 | Air rows | PROVISIONAL | Five constructed air rows (finisher 183, swings 181/182 with a target in reach, fallback 9 and its alternate). Ranges, height windows and pursuit fields are not the original PTYA rows. Aerial Sweep, Aerial Dive, Aerial Spiral, Aerial Finish and Magnet Burst are not implemented. |
+| A2 | Air whiffs advance the count | REF-OBS | Reported from play; the executable path is not traced (reference notes). Whiffing in the air therefore ends in the air finisher. |
+| A3 | Air combo through the fall | PORT (inferred) | An air swing that ends in the air keeps its combo until landing; after the air finisher nothing starts before the landing (D-028). Inferred from the table by the reference port, not traced in the exe. |
+| A4 | Air attack timing and hang | PROVISIONAL | 28-tick air normals, 44-tick air finisher (Master §13 bootstrap), no-gravity windows [4,14) and [2,20). The KH2 motions' own no-gravity ranges are not measured. |
+| A5 | Pursuit | APPROX | Reference rule (height clamped to the row window, speed gap / uptime clamped), but the rise matches the attacker's middle to the target's (not the feet) and Lab caps apply (D-028). The chase decays by air drag; no homing. |
+| A6 | Ground-to-air jump attack | APPROX | After KH2's first ground rows (flags 2|8, jump 41+, primary 1.1 m+ up within 2.6 m). Its motion is a project placeholder (901); KH2 plays an air swing family here. |
+| A7 | Upper Slash | PROVISIONAL | Equippable launcher on the action button during a ground combo (reference s177 Square rule, a port choice). Launch up 30 / horizontal 6 is tuned for the dummy, not extracted. Finishing Leap, Horizontal Slash (air) and the rest of the Square table wait for Milestone 5. |
+| A8 | Air flinch | APPROX | 50-unit hop and hit_back_to_jump drift as reported; the drift decays like the ground push (PROVISIONAL). Front/back air flinch motions are not distinguished. |
+| A9 | Airtime limit | PORT | At most (air combo + finishers + 1) attacks per airtime, whatever the route (isolation test included). KH2's own guard against endless air combos is the combo count and the landing rule; the explicit cap is a safety net (D-028). |
+| A10 | Flyers | LAB | Hovering Lab dummies hold a fixed height and climb back after reactions (MovementController hover). Real KH2 flyers have their own AI and motions. |
+| A11 | Landing during an air swing | APPROX | The forced landing action replaces the swing at once. KH2's exact landing-cancel rule for air attacks is OPEN. |
+| A12 | Wall recoil in the air | SCOPE | KH2's air wall recoil (motion 43, 50-unit hop) is not implemented (see C4). |
 

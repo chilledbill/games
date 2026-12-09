@@ -105,6 +105,42 @@ public partial class LabScreenshot : Node
         harness.SetScript(lab, tick => new ScriptedPad { Attack = tick < 70 && tick % 6 < 2 });
         await harness.RunTicks(lab.World, 34);
         await Capture("09_isolation_test");
+        lab.Player.Combo.SetIsolation(null);
+
+        // Milestone 4: Upper Slash launch, jump pursuit and air combo, with the Input Monitor's aerial lines.
+        var aerialLoadout = new Combat.AbilityLoadout();
+        aerialLoadout.SetEquipped(Combat.AbilityLoadout.UpperSlash, true);
+        lab.Player.Combo.SetLoadout(aerialLoadout);
+        lab.Lab.ApplyLayout(Debug.CombatLab.LaunchLayoutIndex);
+        await harness.RunFrames(2);
+        lab.Lab.HideLabPanels();
+        if (lab.Lab.InputMonitor != null)
+        {
+            lab.Lab.InputMonitor.Visible = true;
+        }
+        harness.SetScript(lab, tick => new ScriptedPad
+        {
+            Attack = tick < 4 || (tick is >= 40 and < 140 && tick % 6 < 2),
+            Action = tick is >= 20 and < 24,
+        });
+        await harness.RunTicks(lab.World, 66);
+        await Capture("10_air_combo_after_launch");
+        await harness.RunTicks(lab.World, 24);
+        await Capture("11_air_finisher");
+
+        // Aerial panel over the heights fixture.
+        if (lab.Lab.InputMonitor != null)
+        {
+            lab.Lab.InputMonitor.Visible = false;
+        }
+
+        lab.Lab.ApplyLayout(Debug.CombatLab.HeightsLayoutIndex);
+        await harness.RunFrames(2);
+        harness.SetScript(lab, _ => default);
+        await harness.RunTicks(lab.World, 20);
+        lab.Lab.ShowAerialPanel();
+        await harness.RunFrames(3);
+        await Capture("12_heights_aerial_panel");
         GetTree().Quit(0);
     }
 

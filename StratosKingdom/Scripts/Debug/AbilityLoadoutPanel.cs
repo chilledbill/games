@@ -21,6 +21,8 @@ public partial class AbilityLoadoutPanel : PanelContainer
     private Label _summary = null!;
     private CheckBox _slapshot = null!;
     private CheckBox _slideDash = null!;
+    private CheckBox _upperSlash = null!;
+    private SpinBox _airComboPlus = null!;
     private CheckBox _negative = null!;
     private CheckBox _master = null!;
     private CheckBox _portLock = null!;
@@ -57,8 +59,10 @@ public partial class AbilityLoadoutPanel : PanelContainer
 
         _slapshot = AddCheck(content, "Slapshot (close)", "Equips Slapshot: its combo row is tried before the base swings when the target is very close.");
         _slideDash = AddCheck(content, "Slide Dash (far)", "Equips Slide Dash: a fixed-distance dash and strike for a target 3–6.5 m away (lock on to reach past 3 m).");
+        _upperSlash = AddCheck(content, "Upper Slash (action button)", "Equips Upper Slash: the action button during a ground combo launches the target (Milestone 4).");
         _comboPlus = AddSpin(content, "Combo Plus", "Each one adds one ground step before the finisher.");
-        _negative = AddCheck(content, "Negative Combo", "Removes one ground step (finisher comes sooner).");
+        _airComboPlus = AddSpin(content, "Air Combo Plus", "Each one adds one air step before the air finisher.");
+        _negative = AddCheck(content, "Negative Combo", "Removes one ground step and one air step (finishers come sooner).");
         _finishingPlus = AddSpin(content, "Finishing Plus", "Each one allows a further finisher after a connected finisher.");
         _master = AddCheck(content, "Combo Master", "Whiffed ground swings advance the combo count (also key 2).");
         _portLock = AddCheck(content, "Port option: lock-only crowd rows",
@@ -92,12 +96,14 @@ public partial class AbilityLoadoutPanel : PanelContainer
         AbilityLoadout loadout = _combo.Loadout;
         _slapshot.ButtonPressed = loadout.IsEquipped(AbilityLoadout.Slapshot);
         _slideDash.ButtonPressed = loadout.IsEquipped(AbilityLoadout.SlideDash);
+        _upperSlash.ButtonPressed = loadout.IsEquipped(AbilityLoadout.UpperSlash);
+        _airComboPlus.Value = loadout.AirComboPlus;
         _comboPlus.Value = loadout.ComboPlus;
         _negative.ButtonPressed = loadout.NegativeCombo;
         _finishingPlus.Value = loadout.FinishingPlus;
         _master.ButtonPressed = loadout.ComboMaster;
         _portLock.ButtonPressed = _combo.PortLockFiltersBaseKind2Rows;
-        _summary.Text = $"Ground combo: {loadout.GroundMaxCount} steps, {loadout.MaxFinishers} finisher(s). {loadout.Describe()}.";
+        _summary.Text = $"Ground combo: {loadout.GroundMaxCount} steps, air combo: {loadout.AirMaxCount}, {loadout.MaxFinishers} finisher(s). {loadout.Describe()}.";
         bool isolated = _combo.IsolatedAbility != null;
         int selected = isolated ? _isolationIds.IndexOf(_combo.IsolatedAbility!) : -1;
         if (selected >= 0)
@@ -123,6 +129,8 @@ public partial class AbilityLoadoutPanel : PanelContainer
         AbilityLoadout loadout = _combo.Loadout.Copy();
         loadout.SetEquipped(AbilityLoadout.Slapshot, _slapshot.ButtonPressed);
         loadout.SetEquipped(AbilityLoadout.SlideDash, _slideDash.ButtonPressed);
+        loadout.SetEquipped(AbilityLoadout.UpperSlash, _upperSlash.ButtonPressed);
+        loadout.AirComboPlus = (int)_airComboPlus.Value;
         loadout.ComboPlus = (int)_comboPlus.Value;
         loadout.NegativeCombo = _negative.ButtonPressed;
         loadout.FinishingPlus = (int)_finishingPlus.Value;

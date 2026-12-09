@@ -1,16 +1,16 @@
 # Development status
 
-Last updated: **2026-12-09** · Build: 0.3.1
+Last updated: **2026-12-09** · Build: 0.4.0
 
 ## Current milestone
 
-**Milestone 3 — contextual ground combo: implemented and tested, plus a readability pass (0.3.1:
-ability readout on key H, distinct sword motions, isolation test). Waiting for the owner's approval**
-(controller test, Docs/ControllerTesting.md sections K and L) before Milestone 4 (aerial combat) starts.
+**Milestone 4 — aerial combat: implemented and tested. Waiting for the owner's manual playtest and
+approval** (Docs/ControllerTesting.md section M) before Milestone 5 (defense) starts.
 
 Master v2.1 phases covered: 0 (skeleton), 1 (locomotion, camera, soft/hard lock), 2 (basic melee),
-2.5 (sparring AI, walk-in waves; owner addition) and 3 (ordered contextual rows, Slapshot, Slide
-Dash, crowd finisher, ability toggles, Combo Plus / Negative Combo / Finishing Plus).
+2.5 (sparring AI, walk-in waves; owner addition), 3 (contextual ground combo), the 0.3.1 readability
+pass, and 4 (launch, jump pursuit, normal air chain and air finisher, Air Combo Plus, air whiff
+progression, elevation-aware selection, return to ground, no infinite air loop).
 
 ## Completed features
 
@@ -23,7 +23,8 @@ Dash, crowd finisher, ability toggles, Combo Plus / Negative Combo / Finishing P
 | Camera | Follow, manual yaw, zoom/height curve, reset, swing-behind, lock-on framing, wall pull-in, spring smoothing, render interpolation, auto-swing toggle |
 | Targeting | Soft target with ranked candidates and reasons, hard lock acquire/switch/release, invalidation on defeat/range, reticles, range drawing |
 | Combo | One attack button; ported KH2 selector (table order, conditions, range/height/dot windows, anti-repeat, sub, fallback; kind-2 every-target rule); counter rules (whiff, Combo Master); 8-row provisional ground table; per-row explanations; combo ends after its last finisher |
-| Loadout | AbilityLoadout: Slapshot, Slide Dash, Combo Plus, Negative Combo, Finishing Plus, Combo Master; per-actor copy, Lab panel (key 0) |
+| Loadout | AbilityLoadout: Slapshot, Slide Dash, Upper Slash, Combo Plus, Air Combo Plus, Negative Combo, Finishing Plus, Combo Master; per-actor copy, Lab panel (key 0) |
+| Aerial | Air table (181/182/183, fallback 9), air whiffs advance the count, air combo carried through the fall until landing, limited pursuit (hop ≤ 0.6 m, chase ≤ 3.6 m/s, fixed at start), ground-to-air jump attack for targets 1.1 m+ up, Upper Slash launcher, air flinch (0.5 m hop + drift), gravity policies (rising / falling / suspended / driven / hover), airtime attack limit, landing cleanup |
 | Attacks | Vertical Slash (151), Horizontal Slash (153), finisher (155), crowd finisher (154), Slapshot (162), Slide Dash (164, fixed 4 m dash) as ASC abilities with root-motion curves, hit windows, chain and finisher-chain windows; facing committed at the swing's start |
 | Hits | Explicit hit spheres on authored paths with KH2 sweep; explicit hurt columns/spheres with KH2 overlap; CombatResolver in stable order; line of sight; per-target ledger (once per live attack, re-hit interval, groups, cleared at attack end); KH2 damage steps 1–4; strongest reaction per tick |
 | Reactions | Flinch with KH2 hit-back push; launch with KH2 blow flight and down time; defeat at 0 HP |
@@ -31,17 +32,18 @@ Dash, crowd finisher, ability toggles, Combo Plus / Negative Combo / Finishing P
 | Buffer | One-slot attack buffer, actor-time expiry, replace/consume/drop/expire explicit |
 | Readability | Ability readout (H): current ability, phase, combo step and finisher count, selection reason, last six results (hit / miss / interrupted, chains). Isolation test in the key 0 panel. Six distinct procedural sword motions with wind-up, lean and follow-through; finishers lean further and glow gold |
 | Presentation | Procedural sword and blade trails, confirmed-contact sparks, mesh-only white flash and recoil, camera render impulses, synthesized swing and hit sounds, stronger finisher cues, and separate player-hit and enemy-hit tuning |
-| Lab | Walk-in encounter, stationary combo fixtures, four AI layouts, overlay (including AI state), Input Monitor (F12), hit/hurt drawing (1), Combo Master (2), hitstop (3), targets cannot die (4), restore HP/MP (5), feedback (6/7), spawner (8), AI tuning (9), tuning reload, diagnostic export, frame-rate modes |
+| Lab | Aerial panel (G: four M4 fixtures with hovering dummies, eight aerial values, saved profile), Input Monitor aerial lines, walk-in encounter, stationary combo fixtures, four AI layouts, overlay (including AI state), Input Monitor (F12), hit/hurt drawing (1), Combo Master (2), hitstop (3), targets cannot die (4), restore HP/MP (5), feedback (6/7), spawner (8), AI tuning (9), tuning reload, diagnostic export, frame-rate modes |
 | Enemy AI | Passive pursuer, circling, and deliberately slow melee attacker. Per-behavior resources and persisted Lab tuning; attacks use ASC and existing reactions |
 | Tuning | Wide sliders with numeric entries, units, individual resets, and tooltips. Up to 10× visual gain |
 | Encounters | Default walk-in starts automatic waves of three basic attackers. Manual, auto respawn, fixed rosters and endless waves use validated fixed or seeded random positions, stable actor removal, and persistent Lab settings |
-| Tests | 125 automated tests + render-rate digest script (movement and combat) |
+| Tests | 141 automated tests + render-rate digest script (movement, combat and aerial) |
 
 ## Unfinished (by plan)
 
 - More contextual ground rows (Vicinity Break, Guard Break, Explosion, Dodge Slash...) and KH2
   wall recoil for swings (KnownDifferences C4, C12).
-- Later: aerial combat (M4), defense (M5), specialized encounter roles (M7), magic/RC (M8).
+- Later: defense (M5: guard, Dodge Roll, Aerial Dodge, Glide, Square priority), specialized encounter roles (M7), magic/RC (M8).
+- Aerial contextual moves (Aerial Sweep, Aerial Dive, Aerial Spiral, Aerial Finish, Magnet Burst) and air wall recoil (KnownDifferences A1, A12).
 - Lab items still open: in-game attack-data tuning UI (edit .tres + F4 works today) and
   input record/replay.
 - Mouse camera; split-screen presentation (architecture is per-player already).
@@ -64,20 +66,19 @@ Dash, crowd finisher, ability toggles, Combo Plus / Negative Combo / Finishing P
 
 ## Test results
 
-Executed 2026-12-09 for the 0.3.1 readability pass in this workspace (Linux x86_64, Godot 4.7.2
-.NET headless, .NET SDK 8.0.134):
+Executed 2026-12-09 for Milestone 4 in this workspace (Linux x86_64, Godot 4.7.2 .NET headless,
+.NET SDK 8.0.134):
 
 | Command | Result |
 |---|---|
 | `dotnet build` | 0 warnings, 0 errors |
-| `godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn` | **125 passed, 0 failed** (778 checks), exit code 0 |
-| `Tools/run_render_rate_check.sh` | **PASS**. Digest `1E84C16EB2AD04DC-D277E16023FBF798` (unchanged from 0.3.0: the pass does not change gameplay) at 30, 60, 120, 144 and 240 fps |
-| `godot --path . res://Tests/LabScreenshot.tscn` (virtual display) | Readout during the finisher with the overlay hidden, and the isolation test with the panel open, checked visually |
+| `godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn` | **141 passed, 0 failed** (920 checks), exit code 0 |
+| `Tools/run_render_rate_check.sh` | **PASS**. Digest `1E84C16EB2AD04DC-D277E16023FBF798-0C1616D59D2A7D05` at 30, 60, 120, 144 and 240 fps. The first two parts (movement, ground combat) are unchanged from 0.3.x; the third is the new aerial scenario |
+| `godot --path . res://Tests/LabScreenshot.tscn` (virtual display) | Air combo after a launch with the Input Monitor's aerial lines, the air finisher, and the heights fixture with the aerial panel, checked visually |
 
-Milestone 3 (0.3.0) the same day: 118 passed (691 checks), same digest.
+0.3.1 the same day: 125 passed (778 checks), digest `1E84C16EB2AD04DC-D277E16023FBF798`.
 
-Earlier, for 0.2.6 the owner's Windows run (`Tools/run_tests.ps1`, .NET SDK 10.0.405) passed all
-108 tests and the render-rate check with the same digest.
+Not executed here: the owner's controller playtest (section M) and a Windows run.
 
 Spec acceptance tests covered so far: T01, T02, T03, **T04** (120 u: 151→153→155, pure and in
 physics), **T05** (250 u: 153→151→155), **T06** (whiff alternation, count stays 1; Combo Master
@@ -88,8 +89,10 @@ and **root motion into a wall**, no hit through it), T15 (target invalidation an
 mid-swing**), T19, **T20** (hitstop with a press captured during the freeze), T24 (movement and
 combat digests), T25, T26 (reset, including after combat), **T08** (Combo Plus / Negative / Finishing
 Plus / Combo Master counts, pure and in physics). Milestone 3 fixtures: M3-01..05, M3-I1..I3.
-Readability pass: RD-01..03, RD-I1..I4. Not yet
-executable: T07, T16–T18,
+Readability pass: RD-01..03, RD-I1..I4. Milestone 4: **T07** (air whiff: 181 -> 182 -> 183, nothing
+more before landing, pure and in physics), **T16** (Upper Slash launch, jump pursuit, air combo, air
+finisher, height policy, landing; interrupted pursuit), M4-01..04, M4-I1..I7. Not yet
+executable: T17, T18,
 T21–T23 (later features), T27 (needs the laptop).
 
 Measured values (tests print these):
@@ -116,7 +119,13 @@ Measured values (tests print these):
 | Landing any-action window / stick exit | from tick 8 / tick 14 | PROVISIONAL / REF-OBS | land.tres |
 | Soft target range / cone / LOS | 3 m / 100° / required | PROVISIONAL | DefaultTargeting.tres |
 | Lock range / release | 12 m / 15 m | REF-EXE reported, PROVISIONAL per spec | DefaultTargeting.tres |
-| Combo rows (8) | constructed for the reported sequences and Milestone 3 contexts | PROVISIONAL | ComboRules/SoraBaseGround.tres |
+| Combo rows (10 ground, 5 air) | constructed for the reported sequences and Milestone 3/4 contexts | PROVISIONAL | ComboRules/SoraBaseGround.tres, SoraBaseAir.tres |
+| Air normals / air finisher | 28 ticks, hit [8,13), chain [18,23), no-gravity [4,14) / 44 ticks, hit [14,19), finisher chain [24,34), no-gravity [2,20) | PROVISIONAL (Master §13) | air_*.tres |
+| Air pursuit caps | hop 0.6 m, chase 3.6 m/s; jump attack rise 3.0 m, 4.8 m/s | PROVISIONAL | AerialCombat.tres |
+| Air flinch | hop 0.5 m, drift knockback × 0.048 | REF-EXE reported (decay PROVISIONAL) | AerialCombat.tres |
+| Upper Slash launch | up 30 / horizontal 6 u per frame (about 2 m on the dummy) | PROVISIONAL | upper_slash.tres |
+| Jump-attack row | target bottom 1.1 m+ up within 2.6 m gap, rise 0.41..2.5 m + jump height | after reported rows 0/33/48; PROVISIONAL | SoraBaseGround.tres row 13 |
+| Airtime attack limit | air combo + finishers + 1 | PORT (safety net) | ComboComponent |
 | Slapshot / Slide Dash / crowd finisher rows | gap 0..70 u / 300..650 u / foe within 300 u, >45° off aim | PROVISIONAL (D-024) | ComboRules/SoraBaseGround.tres |
 | Slide Dash distance | fixed 4.0 m | PROVISIONAL | slide_dash.tres |
 | Finisher-chain window | [26,36) on finishers (Finishing Plus only) | PROVISIONAL | ground_finisher*.tres |
@@ -135,6 +144,7 @@ All camera parameters are REF-EXE values from the reference camera notes (Kh2Fie
 
 ## Next development task
 
-After approval of Milestone 3: **Milestone 4 — aerial combat** (air rows and air finishers, Air
-Combo Plus, air whiff counting per T07, no perpetual flight). Controller feedback on Slapshot /
-Slide Dash ranges may come first; all attack timings still want footage (Docs/MeasurementLog.md).
+After approval of Milestone 4: **Milestone 5 — defense** (Guard, guard recoil, Counterguard, Dodge
+Roll, recovery; then Quick Run / Aerial Dodge; Square priority T18; guard tests T17). Feedback on
+the aerial hang, pursuit and launch values (G panel) may come first; air attack timings still want
+footage (Docs/MeasurementLog.md).

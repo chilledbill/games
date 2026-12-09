@@ -20,6 +20,30 @@ public enum HorizontalMotionPolicy
 }
 
 /// <summary>
+/// What gravity did to an actor on its last movement tick (Combat Lab and Input Monitor).
+/// </summary>
+public enum GravityPolicy
+{
+    /// <summary>Feet on the floor.</summary>
+    Grounded = 0,
+
+    /// <summary>Rising on a jump or attack-hop arc.</summary>
+    Rising = 1,
+
+    /// <summary>Falling under KH2 gravity (capped fall speed).</summary>
+    Falling = 2,
+
+    /// <summary>An attack's no-gravity window: vertical speed 0, the arc paused (KH2 range 3/24).</summary>
+    Suspended = 3,
+
+    /// <summary>Vertical motion supplied by an ability (launch flight).</summary>
+    Driven = 4,
+
+    /// <summary>A Lab flyer holding its fixed height (MovementController hover).</summary>
+    Hover = 5,
+}
+
+/// <summary>
 /// A scoped motion request submitted by an ability execution for the current tick only
 /// (Runtime v0.2 §4: abilities never write the body; MovementController is the sole writer).
 /// When no request is submitted, the movement controller applies normal locomotion.
@@ -42,6 +66,18 @@ public readonly record struct MotionRequest(
 
     /// <summary>Facing to set this tick (radians), applied before moving. Null keeps the facing.</summary>
     public float? SetFacingYaw { get; init; }
+
+    /// <summary>
+    /// Driven only: no gravity this tick (KH2 no-gravity window). Vertical speed is 0 and the arc
+    /// is paused, so it resumes where it stopped once the window closes.
+    /// </summary>
+    public bool SuspendGravity { get; init; }
+
+    /// <summary>
+    /// Driven only: start a new, non-holdable arc of this height (meters) on this tick: an attack
+    /// hop toward a target. Negative = none. The actor becomes airborne while the arc rises.
+    /// </summary>
+    public float StartArcHeight { get; init; } = -1.0f;
 
     public static MotionRequest Locomotion(ExecutionId owner, bool allowTurning) =>
         new(owner, HorizontalMotionPolicy.Locomotion, allowTurning, Priority: 10);

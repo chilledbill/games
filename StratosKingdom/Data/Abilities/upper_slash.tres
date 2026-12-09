@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Abilities/AbilityDefinition.cs" id="1_definition"]
+[ext_resource type="Script" path="res://Scripts/Abilities/ActionWindowDefinition.cs" id="2_window"]
+[ext_resource type="Script" path="res://Scripts/Combat/HitDefinition.cs" id="3_hit"]
+[ext_resource type="Script" path="res://Scripts/Combat/MeleeAttackDefinition.cs" id="4_melee"]
+
+[sub_resource type="Resource" id="Resource_hit"]
+script = ExtResource("3_hit")
+HitId = &"blade"
+StartTick = 8
+EndTickExclusive = 12
+Radius = 0.4
+PathPoints = PackedVector3Array(0.2, 0.15, -0.7, 0.05, 0.9, -1.05, -0.1, 1.9, -0.7)
+Power = 100
+Stat = 0
+Reaction = 3
+KnockbackUnits = 0.0
+LaunchUpSpeed = 30.0
+LaunchHorizontalSpeed = 6.0
+RehitIntervalTicks = 0
+AttackGroup = 0
+HitstopTicks = 4
+RequiresLineOfSight = true
+Evidence = 3
+EvidenceNotes = "Launch up 30 / horizontal 6 units per frame: PROVISIONAL (lifts a dummy about 2 m with KH2's blow decay; tune with the Lab's launch scale)."
+
+[sub_resource type="Resource" id="Resource_window_0"]
+script = ExtResource("2_window")
+Kind = 1
+StartTick = 20
+EndTickExclusive = 26
+Evidence = 3
+EvidenceNotes = "PROVISIONAL chain window [20,26): Attack next jumps after the launched foe (jump row) or swings on the ground."
+
+[sub_resource type="Resource" id="Resource_melee"]
+script = ExtResource("4_melee")
+ReferenceMotionId = 902
+RootMotionKeys = PackedVector2Array(0, 0.0, 6, 0.3)
+Hits = Array[ExtResource("3_hit")]([SubResource("Resource_hit")])
+SwordMotion = 9
+NoGravityStartTick = 0
+NoGravityEndTickExclusive = 0
+Evidence = 3
+EvidenceNotes = "Root motion 0.3 m: PROVISIONAL."
+
+[resource]
+script = ExtResource("1_definition")
+Id = &"upper_slash"
+DisplayName = "Upper Slash (launcher, project id 902)"
+Category = 2
+Behavior = 3
+DurationTicks = 34
+Windows = Array[ExtResource("2_window")]([SubResource("Resource_window_0")])
+RequiredTags = Array[StringName]([&"State.Grounded"])
+BlockedTags = Array[StringName]([&"State.Dead", &"State.Staggered"])
+GrantedTags = Array[StringName]([&"State.Attacking"])
+Melee = SubResource("Resource_melee")
+RecoveryTicks = 0
+Evidence = 3
+EvidenceNotes = "Upper Slash (Master v2.1 section 9: contextual Square, opponent launch). Equippable; the action button during a ground combo, standing for one swing while the count is below the combo's length (reference s177 rule for Square moves, a port choice). KH2's motion is OPEN; 902 is a project id. Timing PROVISIONAL."

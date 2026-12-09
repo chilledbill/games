@@ -1,0 +1,131 @@
+[gd_resource type="Resource" script_class="ComboTable" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Combat/ComboTable.cs" id="1_table"]
+[ext_resource type="Script" path="res://Scripts/Combat/ComboRule.cs" id="2_rule"]
+
+[sub_resource type="Resource" id="Resource_row_20"]
+script = ExtResource("2_rule")
+RowId = 20
+Kind = 3
+SubRowId = 20
+ComboOffset = 0
+Flags = 5
+Motion = 183
+AbilityId = &"air_finisher"
+Near = 0.0
+Far = 0.0
+Low = 150.0
+High = -250.0
+InnerMin = -2.0
+InnerMax = 2.0
+RequiredAbility = &""
+Jump = 0.0
+JumpMin = 0.0
+JumpMax = 40.0
+SpeedMin = 0.0
+SpeedMax = 6.0
+Evidence = 3
+EvidenceNotes = "PROVISIONAL row: air finisher, conditions only (count + offset >= air max). Hop up to 40 u toward the primary, chase up to 6 u/frame (pursuit fields constructed, not extracted)."
+
+[sub_resource type="Resource" id="Resource_row_21"]
+script = ExtResource("2_rule")
+RowId = 21
+Kind = 1
+SubRowId = 22
+ComboOffset = 0
+Flags = 1
+Motion = 181
+AbilityId = &"air_slash_a"
+Near = 0.0
+Far = 300.0
+Low = 150.0
+High = -250.0
+InnerMin = 0.99996
+InnerMax = 1.0
+RequiredAbility = &""
+Jump = 0.0
+JumpMin = 0.0
+JumpMax = 60.0
+SpeedMin = 0.0
+SpeedMax = 6.0
+Evidence = 3
+EvidenceNotes = "PROVISIONAL row: first air swing against the primary target within 3 m gap and about 1.5 m below to 2.5 m above the feet (window grows by the target's half height). Hop up to 60 u (level with the target), chase gap / uptime up to 6 u/frame. Constructed, not the original PTYA row."
+
+[sub_resource type="Resource" id="Resource_row_22"]
+script = ExtResource("2_rule")
+RowId = 22
+Kind = 1
+SubRowId = 21
+ComboOffset = 0
+Flags = 1
+Motion = 182
+AbilityId = &"air_slash_b"
+Near = 0.0
+Far = 300.0
+Low = 150.0
+High = -250.0
+InnerMin = 0.99996
+InnerMax = 1.0
+RequiredAbility = &""
+Jump = 0.0
+JumpMin = 0.0
+JumpMax = 60.0
+SpeedMin = 0.0
+SpeedMax = 6.0
+Evidence = 3
+EvidenceNotes = "PROVISIONAL row: second air swing, same window; anti-repeat alternates 181 / 182."
+
+[sub_resource type="Resource" id="Resource_row_9"]
+script = ExtResource("2_rule")
+RowId = 9
+Kind = 3
+SubRowId = 23
+ComboOffset = 0
+Flags = 1
+Motion = 181
+AbilityId = &"air_slash_a"
+Near = 0.0
+Far = 0.0
+Low = 150.0
+High = -250.0
+InnerMin = -2.0
+InnerMax = 2.0
+RequiredAbility = &""
+Jump = 0.0
+JumpMin = 0.0
+JumpMax = 0.0
+SpeedMin = 0.0
+SpeedMax = 0.0
+Evidence = 3
+EvidenceNotes = "Air fallback row 9 (reference: row 9 joins the walk when nothing passes in the air). No target: no hop, no chase - the swing hangs in its no-gravity window and sinks after it (reported: 'air, no target: 181 <-> 182, sinking slowly')."
+
+[sub_resource type="Resource" id="Resource_row_23"]
+script = ExtResource("2_rule")
+RowId = 23
+Kind = 0
+SubRowId = 9
+ComboOffset = 0
+Flags = 1
+Motion = 182
+AbilityId = &"air_slash_b"
+Near = 0.0
+Far = 0.0
+Low = 150.0
+High = -250.0
+InnerMin = -2.0
+InnerMax = 2.0
+RequiredAbility = &""
+Jump = 0.0
+JumpMin = 0.0
+JumpMax = 0.0
+SpeedMin = 0.0
+SpeedMax = 0.0
+Evidence = 3
+EvidenceNotes = "Air fallback's alternate (sub of row 9): reached only by id, so whiffing alternates 181 <-> 182."
+
+[resource]
+script = ExtResource("1_table")
+DisplayName = "Sora base air (Milestone 4 subset)"
+Rows = Array[ExtResource("2_rule")]([SubResource("Resource_row_20"), SubResource("Resource_row_21"), SubResource("Resource_row_22"), SubResource("Resource_row_9"), SubResource("Resource_row_23")])
+Evidence = 3
+EvidenceNotes = "PROVISIONAL air subset in table order, constructed to reproduce the reported air sequences (no target: 181 <-> 182, then the finisher 183 because air whiffs advance the count) and Milestone 4 contexts (a target in reach: hop and chase level with it). The original PTYA air rows are not available to this project."

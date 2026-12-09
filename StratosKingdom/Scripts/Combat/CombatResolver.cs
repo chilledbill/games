@@ -53,6 +53,9 @@ public sealed record HitResult(
     public Vector3 ImpactDirection { get; init; }
     public bool IsFinisher { get; init; }
 
+    /// <summary>The attacker was airborne (presentation: stronger aerial finisher cues).</summary>
+    public bool IsAerial { get; init; }
+
     public override string ToString() =>
         $"t={WorldTick} {Attack} {AbilityId} -> {Defender}[{HurtVolume}] {Outcome}{(Outcome == HitOutcome.Effective ? $" {Damage} dmg, {Reaction}, hp {DefenderHpAfter}" : string.Empty)} {Detail}".TrimEnd();
 }
@@ -310,8 +313,13 @@ public sealed class CombatResolver
         Vector2 push = AngleMath.DirectionFromYaw(attacker.FacingYaw);
         if (hit.Reaction != HitReactionKind.None)
         {
+            AerialTuning aerial = Rules.Aerial;
             defender.QueueReaction(new HitReactionRequest(
-                hit.Reaction, attacker.Id, push, hit.KnockbackUnits, hit.LaunchUpSpeed, hit.LaunchHorizontalSpeed, worldTick));
+                hit.Reaction, attacker.Id, push, hit.KnockbackUnits, hit.LaunchUpSpeed * aerial.LaunchUpScale, hit.LaunchHorizontalSpeed, worldTick)
+            {
+                AirHopMeters = aerial.AirFlinchHop,
+                HitBackToJump = aerial.HitBackToJump,
+            });
         }
 
         int hitstop = Rules.GetHitstopTicks(hit.HitstopTicks, melee.IsFinisher);
@@ -328,6 +336,7 @@ public sealed class CombatResolver
             ContactNormal = contact.SurfaceNormal,
             ImpactDirection = new Vector3(push.X, 0.0f, push.Y),
             IsFinisher = melee.IsFinisher,
+            IsAerial = !attacker.IsGrounded,
         };
     }
 

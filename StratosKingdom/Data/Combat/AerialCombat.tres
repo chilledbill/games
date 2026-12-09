@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AerialCombatSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Combat/AerialCombatSettings.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+AirPursuitMaxRise = 0.6
+AirPursuitMaxSpeed = 3.6
+GroundToAirMaxRise = 3.0
+GroundToAirMaxSpeed = 4.8
+HoverWindowScale = 1.0
+AirFlinchHop = 0.5
+HitBackToJump = 0.048
+LaunchUpScale = 1.0
+Evidence = 3
+EvidenceNotes = "Milestone 4 caps and shared values. PROVISIONAL: air pursuit rise 0.6 m and speed 3.6 m/s, ground-to-air rise 3.0 m and speed 4.8 m/s, hover window scale 1. REF-EXE as reported by the reference notes: air flinch hop 50 units (0.5 m) and drift hit_back_to_jump 0.048 per knockback unit. LaunchUpScale 1 keeps the authored launches."

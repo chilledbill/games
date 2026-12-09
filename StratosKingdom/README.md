@@ -5,9 +5,8 @@ A third-person 3D action-combat prototype that recreates the **gameplay behavior
 fidelity, not visual fidelity: a capsule and a floating sword stand in for Sora and the
 Keyblade, and no original game files are needed or included.
 
-**Current state: Milestone 3 (contextual ground combo) plus a readability pass (0.3.1) are ready
-for manual playtesting.** Aerial combat (Milestone 4) has not started. See
-[DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+**Current state: Milestone 4 (aerial combat) is ready for manual playtesting.** Defense
+(Milestone 5) has not started. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
 ## Where it lives
 
@@ -81,6 +80,8 @@ Combat Lab tools:
 | Restore HP/MP | 5 | — |
 | Combo abilities panel (Slapshot, Slide Dash, Combo Plus, Negative Combo, Finishing Plus, Combo Master), Milestone 3 fixtures and the ability isolation test | 0 | — |
 | Ability readout: current ability, phase, combo step, finishers, reason, recent hits / misses / interruptions (on by default) | H | — |
+| Aerial combat panel: Milestone 4 fixtures and aerial values (pursuit caps, hang, air flinch, launch height) | G | — |
+| Action button: Upper Slash during a ground combo (when equipped) | K | X / Square |
 | Toggle combat feedback for an A/B comparison | 6 | - |
 | Open the scrollable feedback panel (presets, effects, audio, hitstop and profiles) | 7 | - |
 | Open enemy spawner and encounter settings | 8 | - |

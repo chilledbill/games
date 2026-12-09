@@ -116,6 +116,12 @@ public enum ActivationFailure
     /// <summary>The combo table produced no row (a table without its fallback row).</summary>
     NoComboRow,
 
-    /// <summary>The combo ended with its last finisher; nothing new until that finisher ends.</summary>
+    /// <summary>The combo ended with its last finisher; nothing new until that finisher ends (in the air: until landing).</summary>
     ComboComplete,
+
+    /// <summary>The airtime's attack budget is spent (no unlimited flight); nothing new until landing.</summary>
+    AirStepLimit,
+
+    /// <summary>A contextual route (e.g. Upper Slash on the action button) does not apply right now.</summary>
+    NotApplicable,
 }

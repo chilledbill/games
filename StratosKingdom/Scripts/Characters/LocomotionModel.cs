@@ -64,6 +64,9 @@ public sealed class LocomotionModel
     /// <summary>Speed class chosen at the last velocity update (for the overlay).</summary>
     public string LastSpeedClass { get; private set; } = "idle";
 
+    /// <summary>What gravity did on the last step (display only).</summary>
+    public GravityPolicy LastGravity { get; private set; } = GravityPolicy.Grounded;
+
     public bool IsJumpButtonTracked => _jumpHeld;
 
     /// <summary>True on ticks where velocities are recomputed (the 30 Hz cadence).</summary>
@@ -86,6 +89,7 @@ public sealed class LocomotionModel
         _jumpReleased = false;
         _drivenRising = false;
         LastSpeedClass = "idle";
+        LastGravity = GravityPolicy.Grounded;
     }
 
     /// <summary>
@@ -162,7 +166,24 @@ public sealed class LocomotionModel
         }
 
         MovementTick++;
+        LastGravity = DescribeGravity();
         return new Vector3(HorizontalVelocity.X, VerticalVelocity, HorizontalVelocity.Y);
+    }
+
+    /// <summary>
+    /// Lab flyer: holds the given vertical step (toward its hover height) with no gravity and no
+    /// horizontal drift. Owned by MovementController (the actor has no action running).
+    /// </summary>
+    public Vector3 StepHover(float verticalMeters)
+    {
+        Arc = null;
+        _drivenRising = false;
+        HorizontalVelocity = Vector2.Zero;
+        VerticalVelocity = verticalMeters;
+        LastSpeedClass = "hover";
+        LastGravity = GravityPolicy.Hover;
+        MovementTick++;
+        return new Vector3(0.0f, verticalMeters, 0.0f);
     }
 
     /// <summary>
@@ -272,9 +293,15 @@ public sealed class LocomotionModel
     }
 
     /// <summary>
-    /// Ability-driven tick (root motion, hit-back, launch). The planar displacement is used as
-    /// given; it is also stored as the held velocity so the 30 Hz hold after the action is
-    /// continuous. Vertical: replaced by the request (launch) or the normal gravity cadence.
+    /// Ability-driven tick (root motion, hit-back, launch, attack hops). The planar displacement
+    /// is used as given; it is also stored as the held velocity so the 30 Hz hold after the action
+    /// is continuous. Vertical, in order:
+    /// <list type="bullet">
+    /// <item>a new arc (<see cref="MotionRequest.StartArcHeight"/>): an attack hop, non-holdable;</item>
+    /// <item>replaced by the request (launch flight, <see cref="MotionRequest.DriveVertical"/>);</item>
+    /// <item>suspended (no-gravity window): speed 0, the arc paused;</item>
+    /// <item>otherwise the normal gravity cadence.</item>
+    /// </list>
     /// </summary>
     private Vector3 StepDriven(in MotionRequest request)
     {
@@ -282,6 +309,14 @@ public sealed class LocomotionModel
         HorizontalVelocity = new Vector2(displacement.X, displacement.Z);
         LastSpeedClass = "driven";
         _drivenRising = false;
+        bool arcStarted = false;
+        if (request.StartArcHeight > 0.0f)
+        {
+            Arc = JumpArc.Start(request.StartArcHeight, Constants.Gravity, holdable: false);
+            IsAirborne = true;
+            arcStarted = true;
+        }
+
         if (request.DriveVertical)
         {
             Arc = null;
@@ -291,13 +326,36 @@ public sealed class LocomotionModel
             {
                 IsAirborne = true;
             }
+
+            LastGravity = GravityPolicy.Driven;
         }
-        else if (IsVelocityUpdateTick)
+        else if (request.SuspendGravity && IsAirborne)
         {
-            RecomputeVertical();
+            // KH2's no-gravity range: nothing advances the arc, so it resumes where it stopped.
+            VerticalVelocity = 0.0f;
+            LastGravity = GravityPolicy.Suspended;
+        }
+        else
+        {
+            if (arcStarted || IsVelocityUpdateTick)
+            {
+                RecomputeVertical();
+            }
+
+            LastGravity = DescribeGravity();
         }
 
         MovementTick++;
         return new Vector3(displacement.X, VerticalVelocity, displacement.Z);
+    }
+
+    private GravityPolicy DescribeGravity()
+    {
+        if (!IsAirborne)
+        {
+            return GravityPolicy.Grounded;
+        }
+
+        return Arc is { IsRising: true } ? GravityPolicy.Rising : GravityPolicy.Falling;
     }
 }

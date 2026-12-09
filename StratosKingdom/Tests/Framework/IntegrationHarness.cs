@@ -57,6 +57,7 @@ public sealed class IntegrationHarness
         lab.LoadSavedFeedback = false;
         lab.LoadSavedSpawner = false;
         lab.LoadSavedBehavior = false;
+        lab.LoadSavedAerial = false;
         lab.WalkInEnabled = walkIn;
         _host.AddChild(lab);
         var instance = new LabInstance(lab);

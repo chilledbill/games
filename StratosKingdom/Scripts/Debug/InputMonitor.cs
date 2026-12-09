@@ -13,13 +13,14 @@ namespace StratosKingdom.Debug;
 /// without consuming edges, so it cannot influence gameplay. One monitor per PlayerContext, so a
 /// split-screen layout can give each player its own.
 ///
-/// The footer shows the attack buffer: the waiting press, the world tick it expires on (actor
-/// time: hitstop pushes it later) and how the previous buffered press ended.
+/// The footer shows the combo (domain, count, finishers, air budget), the running ability with
+/// its gravity policy and action windows, and the attack buffer: the waiting press, the world
+/// tick it expires on (actor time: hitstop pushes it later) and how the previous press ended.
 /// </summary>
 public partial class InputMonitor : Control
 {
     private const float PanelWidth = 404.0f;
-    private const float PanelHeight = 266.0f;
+    private const float PanelHeight = 294.0f;
     private const float StickBoxSize = 74.0f;
     private const int FontSize = 11;
     private const float LineHeight = 14.0f;
@@ -94,6 +95,8 @@ public partial class InputMonitor : Control
 
         y = DrawButtons(font, y, snapshot);
         DrawHistory(font, y, snapshot);
+        Text(font, 8, PanelHeight - 34.0f, snapshot.ComboLine, TextColor);
+        Text(font, 8, PanelHeight - 20.0f, snapshot.ActionLine, TextColor);
         Text(font, 8, PanelHeight - 6.0f, DescribeBuffer(snapshot), snapshot.Buffered != null ? TextColor : DimText);
     }
 

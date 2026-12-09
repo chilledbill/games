@@ -96,6 +96,7 @@ public partial class CombatWorld : Node
         _newActors.Add(actor);
         actor.InitializeForWorld(id, Trace);
         actor.AttackBufferTicks = Resolver.Rules.AttackBufferTicks;
+        actor.Aerial = Resolver.Rules.Aerial;
         if (actor.Abilities != null)
         {
             // An attack that ends clears its marks in every ledger (KH2 hit record rule).
@@ -176,6 +177,7 @@ public partial class CombatWorld : Node
         foreach (CombatActor actor in _actors)
         {
             actor.AttackBufferTicks = rules.AttackBufferTicks;
+            actor.Aerial = rules.Aerial;
         }
 
         Trace.Add(WorldTick, ActorId.None, TraceCategory.Lab, $"combat rules: hitstop {(rules.HitstopEnabled ? "on" : "off")}, targets {(rules.TargetsCannotDie ? "cannot die" : "can die")}, buffer {rules.AttackBufferTicks} ticks");

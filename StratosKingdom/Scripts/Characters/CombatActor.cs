@@ -108,6 +108,9 @@ public partial class CombatActor : CharacterBody3D
     /// <summary>Buffer lifetime in actor ticks (set by the world from CombatRules).</summary>
     public int AttackBufferTicks { get; set; } = 20;
 
+    /// <summary>Live aerial combat values from the world's rules (pursuit caps, Milestone 4).</summary>
+    public Combat.AerialTuning Aerial { get; set; } = new();
+
     /// <summary>Called once by <see cref="CombatWorld.RegisterActor"/> after the scene is wired.</summary>
     public void InitializeForWorld(ActorId id, TraceLog trace)
     {
@@ -272,7 +275,7 @@ public partial class CombatActor : CharacterBody3D
 
         if (Abilities != null)
         {
-            Combo?.EndTick(Abilities);
+            Combo?.EndTick(Abilities, IsGrounded);
             if (!IsDefeated && Abilities.Attributes.IsDepleted)
             {
                 Defeat(worldTick, "HP reached 0");

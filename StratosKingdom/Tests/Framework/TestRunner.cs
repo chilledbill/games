@@ -68,7 +68,7 @@ public partial class TestRunner : Node
         {
             var harness = new IntegrationHarness(this);
             IEnumerable<IntegrationTestCase> integration = IntegrationTests.All()
-                .Concat(CombatIntegrationTests.All()).Concat(EnemySpawnerTests.All()).Concat(EnemyBehaviorTests.All()).Concat(Milestone3IntegrationTests.All()).Concat(ReadabilityIntegrationTests.All());
+                .Concat(CombatIntegrationTests.All()).Concat(EnemySpawnerTests.All()).Concat(EnemyBehaviorTests.All()).Concat(Milestone3IntegrationTests.All()).Concat(ReadabilityIntegrationTests.All()).Concat(AerialIntegrationTests.All());
             foreach (IntegrationTestCase test in integration.Where(test => Matches(filter, test.Id, test.Name)))
             {
                 await RunIntegration(harness, test);
@@ -87,10 +87,13 @@ public partial class TestRunner : Node
     {
         var harness = new IntegrationHarness(this);
         var context = new TestContext();
-        // Movement scenario (Milestone 1) and combat scenario (Milestone 2), joined.
+        // Movement scenario (Milestone 1), combat scenario (Milestone 2) and aerial scenario
+        // (Milestone 4), joined. The first two parts are unchanged since 0.2.x, so a changed prefix
+        // means ground behavior changed.
         string movement = await RenderRateScenario.RunAndDigest(harness, context);
         string combat = await CombatScenario.RunAndDigest(harness, context);
-        string digest = $"{movement}-{combat}";
+        string aerial = await AerialScenario.RunAndDigest(harness, context);
+        string digest = $"{movement}-{combat}-{aerial}";
         GD.Print($"DIGEST {digest} fixed_fps={Engine.GetFramesPerSecond():0} physics={Engine.PhysicsTicksPerSecond}");
         foreach (string note in context.Notes)
         {

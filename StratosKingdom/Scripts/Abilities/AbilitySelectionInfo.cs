@@ -13,4 +13,5 @@ public sealed record AbilitySelectionInfo(
     bool IsFinisher = false,
     int FinisherNumber = 0,
     int MaxFinishers = 0,
-    bool Isolated = false);
+    bool Isolated = false,
+    bool Air = false);

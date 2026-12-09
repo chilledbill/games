@@ -63,7 +63,7 @@ public partial class DebugOverlay : Label
         {
             string name = (string)ProjectSettings.GetSetting("application/config/name");
             string version = (string)ProjectSettings.GetSetting("application/config/version");
-            BuildLabel.Text = $"{name} / Combat Lab / v{version} - Milestone 3";
+            BuildLabel.Text = $"{name} / Combat Lab / v{version} - Milestone 4";
         }
 
         AddThemeFontSizeOverride("font_size", 12);
@@ -105,7 +105,7 @@ public partial class DebugOverlay : Label
 
         var text = new StringBuilder();
         string runState = World.IsPaused ? "PAUSED (F7 step)" : World.SlowMotionFactor < 1.0f ? $"SLOW x{World.SlowMotionFactor:0.00}" : "running";
-        text.AppendLine("STRATOS KINGDOM · Combat Lab · Milestone 3: contextual ground combo");
+        text.AppendLine("STRATOS KINGDOM · Combat Lab · Milestone 4: aerial combat");
         text.AppendLine($"render {Engine.GetFramesPerSecond():0} fps | sim 60 Hz | world tick {World.WorldTick} | {runState} | sim cost {World.LastTickMilliseconds:0.00} ms");
         if (!string.IsNullOrEmpty(LabStatus))
         {
@@ -180,7 +180,9 @@ public partial class DebugOverlay : Label
         }
 
         string connected = pawn.Abilities?.ActiveExecution?.Melee is { } melee ? (melee.Connected ? "connected" : "no contact yet") : string.Empty;
-        return $"COMBO count {combo.State.Count}/{combo.MaxGroundCount} finishers {combo.State.Finishers} | step {combo.State.StepsThisCombo} hits {combo.State.HitsThisCombo} | {connected}{buffer}";
+        string domain = combo.State.Air ? "AIR COMBO" : "COMBO";
+        string carry = combo.State.AirCarry ? " | carried through the fall" : string.Empty;
+        return $"{domain} count {combo.State.Count}/{combo.MaxCountFor(combo.State.Air)} finishers {combo.State.Finishers} | step {combo.State.StepsThisCombo} hits {combo.State.HitsThisCombo} | {connected}{carry} | gravity {pawn.Movement?.Gravity}{buffer}";
     }
 
     private void AppendCombat(StringBuilder text, CombatActor pawn)

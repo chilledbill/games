@@ -152,7 +152,62 @@ public partial class PlayerContext : Node
             BufferExpiresAtWorldTick = buffered != null ? LastFrameTick + buffered.RemainingTicks + hitstop : null,
             LastBufferOutcome = Pawn?.AttackBuffer.LastOutcome,
             PawnHitstopRemaining = hitstop,
+            ComboLine = DescribeCombo(Pawn),
+            ActionLine = DescribeAction(Pawn),
         };
+    }
+
+    /// <summary>"air combo 2/3 fin 1/1 | air budget 2/5" (read-only, Input Monitor).</summary>
+    private static string DescribeCombo(CombatActor? pawn)
+    {
+        if (pawn?.Combo is not { } combo)
+        {
+            return "combo: -";
+        }
+
+        Combat.ComboState state = combo.State;
+        string budget = $"air budget {combo.AirStepsThisAirtime}/{combo.AirStepLimit}";
+        if (state.Count == 0)
+        {
+            return $"combo: none (ground {combo.MaxGroundCount} / air {combo.MaxAirCount} steps) | {budget}";
+        }
+
+        string domain = state.Air ? "air" : "ground";
+        string carry = state.AirCarry ? (state.AirCarryFinisher ? ", finished: land to restart" : ", carried through the fall") : string.Empty;
+        return $"combo: {domain} {state.Count}/{combo.MaxCountFor(state.Air)} fin {state.Finishers}/{combo.MaxFinishers}{carry} | {budget}";
+    }
+
+    /// <summary>"air_slash_a t9/28 | gravity Suspended | open Chain | next FinisherChain@24".</summary>
+    private static string DescribeAction(CombatActor? pawn)
+    {
+        string gravity = pawn?.Movement != null ? $"gravity {pawn.Movement.Gravity}" : "gravity -";
+        if (pawn?.Abilities?.ActiveExecution is not { } execution)
+        {
+            return $"ability: free | {gravity}";
+        }
+
+        int tick = execution.LocalTick;
+        var open = new List<string>();
+        var next = new List<string>();
+        foreach (Abilities.ActionWindow window in execution.Ability.Windows)
+        {
+            if (window.Contains(tick))
+            {
+                open.Add(window.Kind.ToString());
+            }
+            else if (window.StartTick > tick)
+            {
+                next.Add($"{window.Kind}@{window.StartTick}");
+            }
+        }
+
+        string windows = open.Count > 0 ? $"open {string.Join(",", open)}" : "no window open";
+        if (next.Count > 0)
+        {
+            windows += $" | next {string.Join(",", next)}";
+        }
+
+        return $"ability: {execution.Ability.Id} t{tick}/{execution.Ability.DurationTicks} | {gravity} | {windows}";
     }
 
     private Vector2 ToWorldMove(in InputFrame frame)

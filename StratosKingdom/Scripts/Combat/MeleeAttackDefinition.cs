@@ -21,6 +21,15 @@ public enum SwordMotionKind
 
     /// <summary>Low, wide full turn that sweeps every side (crowd finishers).</summary>
     Whirl = 7,
+
+    /// <summary>Vertical somersault cut (air finisher: KH2 "Air V-Rotate" family).</summary>
+    Flip = 8,
+
+    /// <summary>Upward launching cut from a low crouch (Upper Slash).</summary>
+    Launcher = 9,
+
+    /// <summary>Leaping diagonal cut that carries the attacker up (ground-to-air jump attack).</summary>
+    Leap = 10,
 }
 
 /// <summary>
@@ -47,6 +56,16 @@ public partial class MeleeAttackDefinition : Resource
 
     [Export]
     public SwordMotionKind SwordMotion { get; set; } = SwordMotionKind.Vertical;
+
+    /// <summary>
+    /// Air attacks: half-open window [start, end) of local ticks with no gravity (KH2 motion range
+    /// 3/24): the attacker hangs, its arc paused. End &lt;= start = none (ground attacks).
+    /// </summary>
+    [Export]
+    public int NoGravityStartTick { get; set; }
+
+    [Export]
+    public int NoGravityEndTickExclusive { get; set; }
 
     [Export]
     public EvidenceLabel Evidence { get; set; } = EvidenceLabel.Provisional;
@@ -106,6 +125,8 @@ public sealed class MeleeAttackSnapshot
     {
         ReferenceMotionId = definition.ReferenceMotionId;
         SwordMotion = definition.SwordMotion;
+        NoGravityStartTick = definition.NoGravityStartTick;
+        NoGravityEndTickExclusive = definition.NoGravityEndTickExclusive;
         Hits = definition.Hits
             .Where(hit => hit != null)
             .Select((hit, index) => new HitSnapshot(
@@ -119,6 +140,27 @@ public sealed class MeleeAttackSnapshot
     public int ReferenceMotionId { get; }
 
     public SwordMotionKind SwordMotion { get; }
+
+    public int NoGravityStartTick { get; }
+
+    public int NoGravityEndTickExclusive { get; }
+
+    public bool HasNoGravityWindow => NoGravityEndTickExclusive > NoGravityStartTick;
+
+    /// <summary>
+    /// Whether gravity is off at <paramref name="localTick"/>. <paramref name="scale"/> stretches the
+    /// window's length from its start (Lab tuning; 1 = authored, 0 = no window).
+    /// </summary>
+    public bool IsGravitySuspended(int localTick, float scale = 1.0f)
+    {
+        if (!HasNoGravityWindow || scale <= 0.0f)
+        {
+            return false;
+        }
+
+        int length = Mathf.RoundToInt((NoGravityEndTickExclusive - NoGravityStartTick) * scale);
+        return localTick >= NoGravityStartTick && localTick < NoGravityStartTick + length;
+    }
 
     public IReadOnlyList<HitSnapshot> Hits { get; }
 

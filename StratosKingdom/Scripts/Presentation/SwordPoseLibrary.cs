@@ -15,7 +15,8 @@ public readonly record struct SwordPose(
     Vector3 BodyWindup,
     Vector3 BodyStrike,
     float SpinTurns = 0.0f,
-    float SnapFraction = 0.3f);
+    float SnapFraction = 0.3f,
+    float FlipTurns = 0.0f);
 
 /// <summary>Phases of a melee attack as the presenter draws them.</summary>
 public enum SwordPhase
@@ -76,6 +77,21 @@ public static class SwordPoseLibrary
             new Vector3(-1.2f, 0.8f, 0.2f), new Vector3(0.9f, 0.75f, 0.6f),
             new Vector3(0.15f, 0.45f, 0.18f), new Vector3(0.1f, 0.0f, -0.2f), SpinTurns: -1.0f),
 
+        // Air finisher: blade drawn back over the shoulder, then a full forward somersault (pitch turn).
+        SwordMotionKind.Flip => new SwordPose(
+            new Vector3(0.2f, 1.9f, 0.6f), new Vector3(0.1f, 0.5f, -1.0f),
+            new Vector3(-0.35f, 0.0f, 0.1f), new Vector3(0.15f, 0.0f, 0.0f), SpinTurns: 0.0f, FlipTurns: -1.0f),
+
+        // Upper Slash: deep crouch with the blade low at the side, then a big rising lean back.
+        SwordMotionKind.Launcher => new SwordPose(
+            new Vector3(0.6f, 0.2f, 0.1f), new Vector3(-0.2f, 2.3f, -0.2f),
+            new Vector3(0.38f, -0.2f, 0.0f), new Vector3(-0.32f, 0.1f, 0.0f), SnapFraction: 0.25f),
+
+        // Jump attack: blade cocked low behind, body tilted up into the leap.
+        SwordMotionKind.Leap => new SwordPose(
+            new Vector3(0.35f, 0.5f, 0.75f), new Vector3(-0.3f, 2.2f, -0.5f),
+            new Vector3(0.25f, 0.1f, -0.1f), new Vector3(-0.4f, -0.1f, 0.1f)),
+
         _ => Get(SwordMotionKind.Vertical),
     };
 
@@ -91,7 +107,7 @@ public static class SwordPoseLibrary
         {
             SwordPhase.Windup => pose.BodyWindup * Ease(t),
             SwordPhase.Strike => pose.BodyWindup.Lerp(pose.BodyStrike, Ease(Mathf.Min(1.0f, t * 1.6f)))
-                + new Vector3(0.0f, Mathf.Tau * pose.SpinTurns * Ease(t), 0.0f) / scale,
+                + new Vector3(Mathf.Tau * pose.FlipTurns * Ease(t), Mathf.Tau * pose.SpinTurns * Ease(t), 0.0f) / scale,
             _ => pose.BodyStrike * (1.0f - Ease(t)),
         };
 

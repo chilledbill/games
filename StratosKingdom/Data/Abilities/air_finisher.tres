@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Abilities/AbilityDefinition.cs" id="1_definition"]
+[ext_resource type="Script" path="res://Scripts/Abilities/ActionWindowDefinition.cs" id="2_window"]
+[ext_resource type="Script" path="res://Scripts/Combat/HitDefinition.cs" id="3_hit"]
+[ext_resource type="Script" path="res://Scripts/Combat/MeleeAttackDefinition.cs" id="4_melee"]
+
+[sub_resource type="Resource" id="Resource_hit"]
+script = ExtResource("3_hit")
+HitId = &"blade"
+StartTick = 14
+EndTickExclusive = 19
+Radius = 0.45
+PathPoints = PackedVector3Array(0.0, 0.675, -0.033, 0.0, 0.107, -0.362, 0.0, 0.177, -0.825, 0.0, 0.835, -1.092, 0.0, 1.611, -0.971, 0.0, 1.95, -0.55, 0.0, 1.611, -0.129)
+Power = 100
+Stat = 0
+Reaction = 3
+KnockbackUnits = 0.0
+LaunchUpSpeed = 8.0
+LaunchHorizontalSpeed = 45.0
+RehitIntervalTicks = 0
+AttackGroup = 0
+HitstopTicks = 5
+RequiresLineOfSight = true
+Evidence = 3
+EvidenceNotes = "Vertical ring PROVISIONAL. Launch up 8 / horizontal 45 units per frame: PROVISIONAL (ground finishers are reported at up 3-5 / 45; the air finisher's own ATKP values are not known). Power 100, hitstop 5 PROVISIONAL."
+
+[sub_resource type="Resource" id="Resource_window_0"]
+script = ExtResource("2_window")
+Kind = 3
+StartTick = 24
+EndTickExclusive = 34
+Evidence = 3
+EvidenceNotes = "PROVISIONAL finisher-chain window [24,34): a further finisher with Finishing Plus only."
+
+[sub_resource type="Resource" id="Resource_melee"]
+script = ExtResource("4_melee")
+ReferenceMotionId = 183
+RootMotionKeys = PackedVector2Array(0, 0.0, 14, 0.3)
+Hits = Array[ExtResource("3_hit")]([SubResource("Resource_hit")])
+SwordMotion = 8
+NoGravityStartTick = 2
+NoGravityEndTickExclusive = 20
+Evidence = 3
+EvidenceNotes = "Root motion 0.3 m, no-gravity window [2,20): PROVISIONAL."
+
+[resource]
+script = ExtResource("1_definition")
+Id = &"air_finisher"
+DisplayName = "Air Finisher (ref motion 183)"
+Category = 2
+Behavior = 3
+DurationTicks = 44
+Windows = Array[ExtResource("2_window")]([SubResource("Resource_window_0")])
+RequiredTags = Array[StringName]([&"State.Airborne"])
+BlockedTags = Array[StringName]([&"State.Dead", &"State.Staggered"])
+GrantedTags = Array[StringName]([&"State.Attacking"])
+Melee = SubResource("Resource_melee")
+RecoveryTicks = 0
+Evidence = 3
+EvidenceNotes = "Air finisher: vertical somersault cut (Master v2.1 section 9 Air V-Rotate family). PROVISIONAL bootstrap timing from Master v2.1 section 13 (first air normal 28 ticks, hit [8,13), chain [18,23); air finisher 44, hit [14,19)); not KH2 frame data. Reference motion 183: the reported finisher of the whiffed air chain (181 -> 182 -> 183)."

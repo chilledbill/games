@@ -100,7 +100,8 @@ public static class AbilityReadoutText
     {
         if (selection == null || combo == null)
         {
-            return combo == null ? string.Empty : $"combo: {combo.MaxGroundCount} steps, {combo.MaxFinishers} finisher(s)";
+            return combo == null ? string.Empty
+                : $"combo: ground {combo.MaxGroundCount} / air {combo.MaxAirCount} steps, {combo.MaxFinishers} finisher(s)";
         }
 
         if (selection.Isolated)
@@ -111,8 +112,9 @@ public static class AbilityReadoutText
         string finisher = selection.IsFinisher
             ? $"FINISHER {selection.FinisherNumber} of {selection.MaxFinishers}"
             : $"finishers allowed: {selection.MaxFinishers}";
-        string state = attacking ? string.Empty : " (combo over)";
-        return $"Combo step {selection.Step} of {selection.MaxSteps} | {finisher}{state}";
+        string state = attacking ? string.Empty : combo.State.AirCarry ? " (air combo continues until landing)" : " (combo over)";
+        string domain = selection.Air ? "Air combo step" : "Combo step";
+        return $"{domain} {selection.Step} of {selection.MaxSteps} | {finisher}{state}";
     }
 
     private static Color ColorFor(AbilityHistoryEntry entry) => entry.Outcome switch

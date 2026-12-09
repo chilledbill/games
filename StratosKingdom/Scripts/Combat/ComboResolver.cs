@@ -23,6 +23,21 @@ public sealed record ComboRowData(
     float InnerMax,
     StringName RequiredAbility)
 {
+    // Jump / speed fields (KH2 units; reference "Attack movement"). Init-only so older call sites
+    // and tests that build rows by position keep working.
+    public float Jump { get; init; }
+
+    public float JumpMin { get; init; }
+
+    public float JumpMax { get; init; }
+
+    public float SpeedMin { get; init; }
+
+    public float SpeedMax { get; init; }
+
+    /// <summary>A row that hops toward its target (air rows, the ground-to-air jump attack).</summary>
+    public bool IsPursuit => Jump > 0.0f || JumpMax > 0.0f || SpeedMax > 0.0f;
+
     public const int FlagAir = 0x1;
     public const int FlagJumpAdjust = 0x2;
     public const int FlagFinisher = 0x4;
@@ -39,7 +54,14 @@ public sealed record ComboRowData(
 
     public static ComboRowData From(ComboRule rule) => new(
         rule.RowId, rule.Kind, rule.SubRowId, rule.ComboOffset, rule.Flags, rule.Motion, rule.AbilityId,
-        rule.Near, rule.Far, rule.Low, rule.High, rule.InnerMin, rule.InnerMax, rule.RequiredAbility);
+        rule.Near, rule.Far, rule.Low, rule.High, rule.InnerMin, rule.InnerMax, rule.RequiredAbility)
+    {
+        Jump = rule.Jump,
+        JumpMin = rule.JumpMin,
+        JumpMax = rule.JumpMax,
+        SpeedMin = rule.SpeedMin,
+        SpeedMax = rule.SpeedMax,
+    };
 
     public override string ToString() => $"row {RowId} (motion {Motion}, {AbilityId})";
 }
@@ -95,6 +117,9 @@ public enum ComboChoiceRoute
 
     /// <summary>Combat Lab isolation test: the row was picked by hand, not by the walk.</summary>
     Isolation,
+
+    /// <summary>A row reached from a state or another button (kind 0): Upper Slash on the action button.</summary>
+    Contextual,
 }
 
 /// <summary>Per-row explanation for the Combat Lab ("why that attack?").</summary>
@@ -390,8 +415,24 @@ public sealed class ComboState
     /// <summary>Attacks started in this combo (display only).</summary>
     public int StepsThisCombo { get; set; }
 
+    /// <summary>
+    /// An air swing ended in the air: the air combo goes on through the fall (the next press counts
+    /// on from it) until landing. Reference port behavior, inferred from KH2's table (air rows queue
+    /// the fall); prevents a press after each swing from restarting the count. DecisionLog D-028.
+    /// </summary>
+    public bool AirCarry { get; set; }
+
+    /// <summary>The carried air swing was a finisher (after the last one nothing starts until landing).</summary>
+    public bool AirCarryFinisher { get; set; }
+
+    /// <summary>Whether the combo in progress is in the air.</summary>
+    public bool Air { get; set; }
+
     public void Clear()
     {
+        AirCarry = false;
+        AirCarryFinisher = false;
+        Air = false;
         Count = 0;
         Finishers = 0;
         CurrentMotion = 0;

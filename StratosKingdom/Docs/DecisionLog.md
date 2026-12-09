@@ -292,6 +292,33 @@ port-only changes need validation, so the default is now KH2's rule, which matte
 crowd finisher. The reference's filter stays as `ComboComponent.PortLockFiltersBaseKind2Rows`
 (Lab panel), off by default.
 
+## D-028 Aerial combat rules (Milestone 4, 2026-12-09)
+
+- **Domains.** Air rows live in their own table (Data/ComboRules/SoraBaseAir.tres) joined after the
+  ground rows; the air flag keeps them apart, as in KH2. Air length = 3 + Air Combo Plus − Negative
+  Combo; finishers as on the ground.
+- **Whiffs.** In the air every swing advances the count (REF-OBS in the reference notes), so a
+  whiffed air chain ends in the air finisher (T07). Combo Master changes nothing there.
+- **Through the fall.** An air swing that ends in the air keeps its combo (`ComboState.AirCarry`)
+  until landing, and after the last air finisher nothing new starts before the landing
+  (`COMBO_COMPLETE ... until landing`). This is the reference port's inferred rule; without it each
+  press after a swing restarted the count and the air combo never ended.
+- **Pursuit.** Rows with jump/speed fields hop and chase as the reference reports (height clamped
+  to the row window, speed gap / uptime clamped to the speed window), fixed at the start, decaying
+  by air drag, collision-limited. Deviation: the rise brings the attacker's middle level with the
+  target's middle instead of measuring from the feet, so a level airborne target does not lift Sora
+  on every swing. Lab caps (aerial panel) bound both.
+- **Gravity policies.** Movement stays with MovementController: attacks request a hop
+  (`StartArcHeight`) or a no-gravity tick (`SuspendGravity`, the arc paused so it resumes), or the
+  existing driven flight. The current policy is shown in the overlay and Input Monitor.
+- **No endless flight.** Besides the count and landing rules, `ComboComponent` allows at most
+  (air combo + finishers + 1) attacks per airtime by any route, including the isolation test.
+- **Ground to air.** A constructed ground row after KH2's rows 0/33/48 (target 1.1 m+ up) starts the
+  jump attack; launching from the ground restarts the count. Upper Slash (equippable, action
+  button in a ground combo, while the count is below the length) launches the target.
+- **Air flinch.** A defender hit while airborne hops 0.5 m and drifts by knockback × 0.048
+  (reported), decaying; touching down ends it.
+
 ## D-027 Readability pass: poses on the presenter, isolation through the ASC (2026-12-09)
 
 Requested before Milestone 4 so the owner can tell attacks apart with placeholder art.

@@ -189,6 +189,14 @@ public partial class CombatFeedback : Node3D
             return;
         }
 
+        if (finisher && hit.IsAerial)
+        {
+            // Aerial finishers read bigger: the same cues with one more gain step (cosmetic only).
+            var aerial = (CombatFeedbackSettings)settings.Duplicate();
+            aerial.FinisherMultiplier = settings.FinisherMultiplier * settings.AerialFinisherMultiplier;
+            settings = aerial;
+        }
+
         defender?.Presenter?.StartImpact(hit.ImpactDirection, finisher, settings);
         foreach (PlayerContext player in _world.Players)
         {

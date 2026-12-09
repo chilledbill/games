@@ -23,6 +23,12 @@ public readonly record struct AbilityContext(int WorldTick, AbilityRequestKind K
     public float? AimYaw { get; init; }
 
     public HitReactionRequest? Reaction { get; init; }
+
+    /// <summary>Air attacks: the hop and chase chosen with the combo row (null = none).</summary>
+    public AirPursuit? Pursuit { get; init; }
+
+    /// <summary>Air attacks: Lab scale on the authored no-gravity window (1 = authored).</summary>
+    public float HoverWindowScale { get; init; } = 1.0f;
 }
 
 /// <summary>A rejected request, kept for the Combat Lab's "why didn't that work?" display.</summary>
@@ -375,6 +381,9 @@ public partial class AbilitySystemComponent : Node
             execution.Melee = new MeleeAttackState(snapshot.Melee, context.Combo)
             {
                 Target = context.Combo?.Target?.Id ?? ActorId.None,
+                Pursuit = context.Pursuit,
+                HoverWindowScale = context.HoverWindowScale,
+                Aerial = (_motion != null && !_motion.IsGrounded) || context.Pursuit is { FromGround: true },
             };
         }
 

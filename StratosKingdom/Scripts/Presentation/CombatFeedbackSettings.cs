@@ -31,6 +31,9 @@ public partial class CombatFeedbackSettings : Resource
     [Export] public float ImpactVolume { get; set; } = 0.65f;
     [Export] public float FinisherMultiplier { get; set; } = 1.0f;
 
+    /// <summary>Extra gain on top of the finisher multiplier when the finisher is swung in the air (PROVISIONAL, Milestone 4).</summary>
+    [Export] public float AerialFinisherMultiplier { get; set; } = 1.35f;
+
     internal const float MaxVisualScale = 10.0f;
     internal const int MaxNormalSparks = 96;
     internal const int MaxFinisherSparks = 160;
@@ -57,6 +60,7 @@ public partial class CombatFeedbackSettings : Resource
     [
         new("Impact", nameof(MasterIntensity), "Master impact intensity", "×", 0, 10, .01f, s => s.MasterIntensity, (s, v) => s.MasterIntensity = v, "Multiplier across impact visuals. Combined visual gain caps at 10×."),
         new("Impact", nameof(FinisherMultiplier), "Finisher impact multiplier", "×", 0, 10, .01f, s => s.FinisherMultiplier, (s, v) => s.FinisherMultiplier = v, "Additional visual gain for finisher cues."),
+        new("Impact", nameof(AerialFinisherMultiplier), "Aerial finisher multiplier", "×", 0, 10, .01f, s => s.AerialFinisherMultiplier, (s, v) => s.AerialFinisherMultiplier = v, "Further gain for finishers swung in the air (sparks, flash, recoil, camera, impact sound)."),
         new("Camera shake", nameof(CameraShakeStrength), "Strength", "×", 0, 10, .01f, s => s.CameraShakeStrength, (s, v) => s.CameraShakeStrength = v, "Scale of the rendered camera's hit offset."),
         new("Camera shake", nameof(CameraShakeSeconds), "Duration", "s", .02f, 3, .005f, s => s.CameraShakeSeconds, (s, v) => s.CameraShakeSeconds = v, "Normal-hit shake decay in seconds. Finishers last longer."),
         new("Hit sparks", nameof(SparkSize), "Size", "×", 0, 10, .01f, s => s.SparkSize, (s, v) => s.SparkSize = v, "Scale of the spark streak length and width."),
