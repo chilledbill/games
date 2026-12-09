@@ -37,21 +37,36 @@ public partial class ComboComponent : Node
     [Export]
     public ComboTable? Table { get; set; }
 
-    /// <summary>Ground combo length (normals + finisher). Base 3 (REF as reported); Combo Plus/Negative Combo change it later.</summary>
-    [Export(PropertyHint.Range, "1,8,1")]
-    public int MaxGroundCount { get; set; } = 3;
-
-    /// <summary>Finishers per combo. Base 1; Finishing Plus adds (later milestone).</summary>
-    [Export(PropertyHint.Range, "1,4,1")]
-    public int MaxFinishers { get; set; } = 1;
-
-    /// <summary>Combo Master: whiffed ground swings advance the count (lab toggle).</summary>
+    /// <summary>
+    /// Equipped combo abilities (shared data). The component works on a private copy made at
+    /// initialization (<see cref="Loadout"/>), so Lab toggles affect only this actor.
+    /// </summary>
     [Export]
-    public bool ComboMaster { get; set; }
+    public AbilityLoadout? StartingLoadout { get; set; }
 
-    /// <summary>Equipped abilities that combo rows may require (none in the base loadout).</summary>
+    /// <summary>
+    /// PORT-ONLY option (reference s206, the reference user's wish, not KH2): while locked on, kind-2
+    /// rows that need no ability are measured against the locked target alone. Off = KH2's rule
+    /// (every target counts). DecisionLog D-020.
+    /// </summary>
     [Export]
-    public Godot.Collections.Array<StringName> EquippedAbilities { get; set; } = new();
+    public bool PortLockFiltersBaseKind2Rows { get; set; }
+
+    /// <summary>This actor's loadout (a copy of <see cref="StartingLoadout"/>).</summary>
+    public AbilityLoadout Loadout { get; private set; } = new();
+
+    /// <summary>Ground combo length: 3 + Combo Plus − Negative Combo.</summary>
+    public int MaxGroundCount => Loadout.GroundMaxCount;
+
+    /// <summary>Finishers per combo: 1 + Finishing Plus.</summary>
+    public int MaxFinishers => Loadout.MaxFinishers;
+
+    /// <summary>Combo Master: whiffed ground swings advance the count.</summary>
+    public bool ComboMaster
+    {
+        get => Loadout.ComboMaster;
+        set => Loadout.ComboMaster = value;
+    }
 
     public ComboState State { get; } = new();
 
@@ -66,7 +81,15 @@ public partial class ComboComponent : Node
     {
         _owner = owner;
         _trace = trace;
+        Loadout = StartingLoadout?.Copy() ?? new AbilityLoadout();
         RebuildRows();
+    }
+
+    /// <summary>Lab: replace this actor's loadout (a copy is kept). Applies to the next press.</summary>
+    public void SetLoadout(AbilityLoadout loadout)
+    {
+        Loadout = loadout.Copy();
+        _trace?.Add(0, _owner, TraceCategory.Lab, $"loadout: {Loadout.Describe()}");
     }
 
     /// <summary>Live tuning: future selections use the new table.</summary>
@@ -106,10 +129,20 @@ public partial class ComboComponent : Node
         (int count, int finishers) = ComboCounter.Next(
             State, fromAttack, previous?.Connected ?? false, previous?.IsFinisher ?? false, ComboMaster, air, MaxFinishers);
         ComboSituation situation = BuildSituation(self, actors, air, count, finishers, previous?.MotionId ?? 0);
-        ComboChoice? choice = ComboResolver.Select(_rows, situation);
+
+        // After a finisher, only a further finisher may follow, and only when Finishing Plus
+        // let the finisher counter advance (it connected and another is allowed). Otherwise the
+        // combo is over until the finisher's animation ends (reference "Combo selection").
+        bool comboComplete = previous is { IsFinisher: true } && finishers <= State.Finishers;
+        ComboChoice? choice = comboComplete ? null : ComboResolver.Select(_rows, situation);
 
         ActivationResult result;
-        if (choice == null)
+        if (comboComplete)
+        {
+            result = ActivationResult.Rejected(ActivationFailure.ComboComplete,
+                $"finisher {State.Finishers} of {MaxFinishers} {(previous!.Connected ? "was the last" : "did not connect")}: the combo ends with it");
+        }
+        else if (choice == null)
         {
             result = ActivationResult.Rejected(ActivationFailure.NoComboRow, "no combo row passed and the table has no fallback row");
         }
@@ -212,7 +245,10 @@ public partial class ComboComponent : Node
 
         return new ComboSituation(
             air, count, finishers, MaxGroundCount, currentMotion, primary, all,
-            targeting?.HardLock ?? ActorId.None, _equipped, JumpHeightUnits(self));
+            targeting?.HardLock ?? ActorId.None, _equipped, JumpHeightUnits(self))
+        {
+            LockFiltersBaseKind2Rows = PortLockFiltersBaseKind2Rows,
+        };
     }
 
     /// <summary>One target measured as the combo table measures it (reference <c>TargetInfo::body</c>).</summary>
@@ -306,7 +342,7 @@ public partial class ComboComponent : Node
     private void RebuildEquippedSet()
     {
         _equipped.Clear();
-        foreach (StringName ability in EquippedAbilities)
+        foreach (StringName ability in Loadout.Equipped)
         {
             _equipped.Add(ability);
         }

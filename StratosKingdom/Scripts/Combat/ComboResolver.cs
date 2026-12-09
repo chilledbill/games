@@ -68,7 +68,11 @@ public sealed record ComboSituation(
     IReadOnlyList<ComboTargetGeometry> All,
     ActorId Lock,
     IReadOnlySet<StringName> Equipped,
-    float JumpHeight);
+    float JumpHeight)
+{
+    /// <summary>PORT-ONLY option: locked on, kind-2 rows without a required ability see only the lock.</summary>
+    public bool LockFiltersBaseKind2Rows { get; init; }
+}
 
 /// <summary>What the resolver chose, the target its range check passed on, and how.</summary>
 public sealed record ComboChoice(ComboRowData Row, ComboTargetGeometry? Target, ComboChoiceRoute Route)
@@ -168,9 +172,17 @@ public static class ComboResolver
         return null;
     }
 
-    /// <summary>The targets a kind-2 row is checked against: every target, or only the lock for rows with no required ability (reference <c>candidates</c>).</summary>
+    /// <summary>
+    /// The targets a kind-2 row is checked against. KH2: every target near (Checked (data) in the
+    /// reference notes). The reference's own lock-only rule for rows without an ability is a port
+    /// choice and is applied only when <see cref="ComboSituation.LockFiltersBaseKind2Rows"/> is set.
+    /// </summary>
     public static IEnumerable<ComboTargetGeometry> Candidates(ComboRowData row, ComboSituation situation) =>
-        situation.All.Where(target => row.HasRequiredAbility || !situation.Lock.IsValid || target.Id == situation.Lock);
+        situation.All.Where(target =>
+            !situation.LockFiltersBaseKind2Rows
+            || row.HasRequiredAbility
+            || !situation.Lock.IsValid
+            || target.Id == situation.Lock);
 
     /// <summary>Whether a row passes, and the target it passed on (null target for kind 3 without a primary).</summary>
     public static bool Passes(ComboRowData row, ComboSituation situation, out ComboTargetGeometry? target)

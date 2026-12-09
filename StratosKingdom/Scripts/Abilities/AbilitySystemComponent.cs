@@ -196,7 +196,8 @@ public partial class AbilitySystemComponent : Node
 
         return destination switch
         {
-            AbilityCategory.Attack => ability.NextWindowStart(ActionWindowKind.Chain, tick) != null,
+            AbilityCategory.Attack => ability.NextWindowStart(ActionWindowKind.Chain, tick) != null
+                || ability.NextWindowStart(ActionWindowKind.FinisherChain, tick) != null,
             AbilityCategory.Jump => ability.NextWindowStart(ActionWindowKind.CancelByJump, tick) != null,
             _ => false,
         };

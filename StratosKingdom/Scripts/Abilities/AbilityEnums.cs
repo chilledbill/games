@@ -115,4 +115,7 @@ public enum ActivationFailure
 
     /// <summary>The combo table produced no row (a table without its fallback row).</summary>
     NoComboRow,
+
+    /// <summary>The combo ended with its last finisher; nothing new until that finisher ends.</summary>
+    ComboComplete,
 }

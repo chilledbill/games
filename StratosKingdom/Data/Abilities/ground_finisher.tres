@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Abilities/AbilityDefinition.cs" id="1_definition"]
 [ext_resource type="Script" path="res://Scripts/Abilities/ActionWindowDefinition.cs" id="2_window"]
@@ -25,6 +25,14 @@ RequiresLineOfSight = true
 Evidence = 3
 EvidenceNotes = "Spin volume PROVISIONAL. Launch with up 4 / horizontal 45 units per frame: REF-EXE as reported for Sora's finishers (ATKP 129/130: reaction 7, knockback 3-5 / 45, launch about 300 units). Power 100, hitstop 5 PROVISIONAL."
 
+[sub_resource type="Resource" id="Resource_window_0"]
+script = ExtResource("2_window")
+Kind = 3
+StartTick = 26
+EndTickExclusive = 36
+Evidence = 3
+EvidenceNotes = "PROVISIONAL finisher-chain window [26,36): a further finisher with Finishing Plus only (no normal chain)."
+
 [sub_resource type="Resource" id="Resource_melee"]
 script = ExtResource("4_melee")
 ReferenceMotionId = 155
@@ -41,11 +49,11 @@ DisplayName = "Ground Finisher (ref motion 155)"
 Category = 2
 Behavior = 3
 DurationTicks = 46
-Windows = Array[ExtResource("2_window")]([])
+Windows = Array[ExtResource("2_window")]([SubResource("Resource_window_0")])
 RequiredTags = Array[StringName]([&"State.Grounded"])
 BlockedTags = Array[StringName]([&"State.Dead", &"State.Staggered"])
 GrantedTags = Array[StringName]([&"State.Attacking"])
 Melee = SubResource("Resource_melee")
 RecoveryTicks = 0
 Evidence = 3
-EvidenceNotes = "Ground finisher: no normal chain window (combo ends). PROVISIONAL bootstrap timing from Master v2.1 section 13 (not KH2 frame data). Reference motion 155: reported finisher of the connected chains."
+EvidenceNotes = "Ground finisher (single target): no normal chain window (combo ends). PROVISIONAL bootstrap timing from Master v2.1 section 13 (not KH2 frame data). Reference motion 155: reported finisher of the connected chains."

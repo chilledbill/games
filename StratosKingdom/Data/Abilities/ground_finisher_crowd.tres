@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Abilities/AbilityDefinition.cs" id="1_definition"]
+[ext_resource type="Script" path="res://Scripts/Abilities/ActionWindowDefinition.cs" id="2_window"]
+[ext_resource type="Script" path="res://Scripts/Combat/HitDefinition.cs" id="3_hit"]
+[ext_resource type="Script" path="res://Scripts/Combat/MeleeAttackDefinition.cs" id="4_melee"]
+
+[sub_resource type="Resource" id="Resource_hit"]
+script = ExtResource("3_hit")
+HitId = &"blade"
+StartTick = 14
+EndTickExclusive = 24
+Radius = 0.45
+PathPoints = PackedVector3Array(0.0, 0.9, -1.35, -0.955, 0.9, -0.955, -1.35, 0.9, -0.0, -0.955, 0.9, 0.955, -0.0, 0.9, 1.35, 0.955, 0.9, 0.955, 1.35, 0.9, 0.0, 0.955, 0.9, -0.955, 0.0, 0.9, -1.35)
+Power = 100
+Stat = 0
+Reaction = 3
+KnockbackUnits = 0.0
+LaunchUpSpeed = 4.0
+LaunchHorizontalSpeed = 30.0
+RehitIntervalTicks = 0
+AttackGroup = 0
+HitstopTicks = 5
+RequiresLineOfSight = true
+Evidence = 3
+EvidenceNotes = "Full 360-degree ring at 1.35 m, radius 0.45: PROVISIONAL. Launch up 4 / horizontal 30: PROVISIONAL (weaker than the single-target finisher)."
+
+[sub_resource type="Resource" id="Resource_window_0"]
+script = ExtResource("2_window")
+Kind = 3
+StartTick = 26
+EndTickExclusive = 36
+Evidence = 3
+EvidenceNotes = "PROVISIONAL finisher-chain window [26,36): a further finisher with Finishing Plus only (no normal chain)."
+
+[sub_resource type="Resource" id="Resource_melee"]
+script = ExtResource("4_melee")
+ReferenceMotionId = 154
+RootMotionKeys = PackedVector2Array(0, 0.0, 8, 0.3)
+Hits = Array[ExtResource("3_hit")]([SubResource("Resource_hit")])
+SwordMotion = 1
+Evidence = 3
+EvidenceNotes = "Root motion 0.3 m: PROVISIONAL."
+
+[resource]
+script = ExtResource("1_definition")
+Id = &"ground_finisher_crowd"
+DisplayName = "Crowd Finisher (ref motion 154, OPEN)"
+Category = 2
+Behavior = 3
+DurationTicks = 46
+Windows = Array[ExtResource("2_window")]([SubResource("Resource_window_0")])
+RequiredTags = Array[StringName]([&"State.Grounded"])
+BlockedTags = Array[StringName]([&"State.Dead", &"State.Staggered"])
+GrantedTags = Array[StringName]([&"State.Attacking"])
+Melee = SubResource("Resource_melee")
+RecoveryTicks = 0
+Evidence = 3
+EvidenceNotes = "Ground crowd finisher (Rotating H-Slash family, Master v2.1 section 9): a full horizontal turn that reaches foes on every side. PROVISIONAL bootstrap timing from Master v2.1 section 13 (not KH2 frame data). Reference motion 154 is the reference's other base ground finisher; which of 154/155 is the crowd one is OPEN."

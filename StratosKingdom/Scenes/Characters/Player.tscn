@@ -1,4 +1,4 @@
-[gd_scene load_steps=36 format=3]
+[gd_scene load_steps=40 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Characters/CombatActor.cs" id="1_actor"]
 [ext_resource type="Script" path="res://Scripts/Characters/MovementController.cs" id="2_movement"]
@@ -21,6 +21,10 @@
 [ext_resource type="Script" path="res://Scripts/Combat/HurtVolume.cs" id="19_hurt_volume"]
 [ext_resource type="Resource" path="res://Data/Abilities/hit_flinch.tres" id="20_flinch"]
 [ext_resource type="Resource" path="res://Data/Abilities/hit_launch.tres" id="21_launch"]
+[ext_resource type="Resource" path="res://Data/Abilities/ground_finisher_crowd.tres" id="22_crowd"]
+[ext_resource type="Resource" path="res://Data/Abilities/slapshot.tres" id="23_slapshot"]
+[ext_resource type="Resource" path="res://Data/Abilities/slide_dash.tres" id="24_slide_dash"]
+[ext_resource type="Resource" path="res://Data/Loadouts/SoraLabLoadout.tres" id="25_loadout"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -106,15 +110,13 @@ Parameters = ExtResource("8_movement_params")
 
 [node name="AbilitySystemComponent" type="Node" parent="ActorComponents"]
 script = ExtResource("3_asc")
-InitialGrants = Array[ExtResource("7_ability_script")]([ExtResource("9_jump"), ExtResource("10_land"), ExtResource("13_slash_a"), ExtResource("14_slash_b"), ExtResource("15_finisher"), ExtResource("20_flinch"), ExtResource("21_launch")])
+InitialGrants = Array[ExtResource("7_ability_script")]([ExtResource("9_jump"), ExtResource("10_land"), ExtResource("13_slash_a"), ExtResource("14_slash_b"), ExtResource("15_finisher"), ExtResource("20_flinch"), ExtResource("21_launch"), ExtResource("22_crowd"), ExtResource("23_slapshot"), ExtResource("24_slide_dash")])
 StartingAttributes = ExtResource("11_attributes")
 
 [node name="ComboComponent" type="Node" parent="ActorComponents"]
 script = ExtResource("16_combo")
 Table = ExtResource("17_combo_table")
-MaxGroundCount = 3
-MaxFinishers = 1
-ComboMaster = false
+StartingLoadout = ExtResource("25_loadout")
 
 [node name="TargetingController" type="Node" parent="ActorComponents"]
 script = ExtResource("4_targeting")

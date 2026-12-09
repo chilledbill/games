@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Abilities/AbilityDefinition.cs" id="1_definition"]
+[ext_resource type="Script" path="res://Scripts/Abilities/ActionWindowDefinition.cs" id="2_window"]
+[ext_resource type="Script" path="res://Scripts/Combat/HitDefinition.cs" id="3_hit"]
+[ext_resource type="Script" path="res://Scripts/Combat/MeleeAttackDefinition.cs" id="4_melee"]
+
+[sub_resource type="Resource" id="Resource_hit"]
+script = ExtResource("3_hit")
+HitId = &"blade"
+StartTick = 13
+EndTickExclusive = 19
+Radius = 0.4
+PathPoints = PackedVector3Array(0.4, 1.2, -0.7, 0.0, 1.0, -1.1, -0.4, 0.9, -0.8)
+Power = 100
+Stat = 0
+Reaction = 2
+KnockbackUnits = 125.0
+LaunchUpSpeed = 0.0
+LaunchHorizontalSpeed = 0.0
+RehitIntervalTicks = 0
+AttackGroup = 0
+HitstopTicks = 3
+RequiresLineOfSight = true
+Evidence = 3
+EvidenceNotes = "Strike volume PROVISIONAL. Knockback 125, power 100: PROVISIONAL."
+
+[sub_resource type="Resource" id="Resource_window_0"]
+script = ExtResource("2_window")
+Kind = 1
+StartTick = 22
+EndTickExclusive = 28
+Evidence = 3
+EvidenceNotes = "PROVISIONAL chain window [22,28)."
+
+[sub_resource type="Resource" id="Resource_melee"]
+script = ExtResource("4_melee")
+ReferenceMotionId = 164
+RootMotionKeys = PackedVector2Array(0, 0.0, 2, 0.1, 14, 3.8, 17, 4.0)
+Hits = Array[ExtResource("3_hit")]([SubResource("Resource_hit")])
+SwordMotion = 2
+Evidence = 3
+EvidenceNotes = "Dash 4.0 m over ticks 2..17: PROVISIONAL (KH2 Slide Dash needs its own measured profile; collision truncates it at the target or a wall)."
+
+[resource]
+script = ExtResource("1_definition")
+Id = &"slide_dash"
+DisplayName = "Slide Dash (ref motion 164, reported)"
+Category = 2
+Behavior = 3
+DurationTicks = 34
+Windows = Array[ExtResource("2_window")]([SubResource("Resource_window_0")])
+RequiredTags = Array[StringName]([&"State.Grounded"])
+BlockedTags = Array[StringName]([&"State.Dead", &"State.Staggered"])
+GrantedTags = Array[StringName]([&"State.Attacking"])
+Melee = SubResource("Resource_melee")
+RecoveryTicks = 0
+Evidence = 3
+EvidenceNotes = "Distant ground approach (ability Slide Dash): a fixed low dash along the facing committed at the start, then a strike. No homing (Master v2.1 section 7). PROVISIONAL bootstrap timing from Master v2.1 section 13 (not KH2 frame data). Motion 164 from the reference's ability motion list, not verified."

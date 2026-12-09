@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AbilityLoadout" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Combat/AbilityLoadout.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+EquippedActions = Array[StringName]([])
+ComboPlus = 0
+NegativeCombo = false
+FinishingPlus = 0
+ComboMaster = false
+Evidence = 3
+EvidenceNotes = "Lab base loadout: nothing equipped (base-form Sora, three-step ground combo). Toggle abilities in the Combat Lab (key 0)."

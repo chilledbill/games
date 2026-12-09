@@ -1,7 +1,26 @@
-[gd_resource type="Resource" script_class="ComboTable" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="ComboTable" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Combat/ComboTable.cs" id="1_table"]
 [ext_resource type="Script" path="res://Scripts/Combat/ComboRule.cs" id="2_rule"]
+
+[sub_resource type="Resource" id="Resource_row_10"]
+script = ExtResource("2_rule")
+RowId = 10
+Kind = 2
+SubRowId = 10
+ComboOffset = 0
+Flags = 4
+Motion = 154
+AbilityId = &"ground_finisher_crowd"
+Near = 0.0
+Far = 300.0
+Low = -20.0
+High = -110.0
+InnerMin = -2.0
+InnerMax = 0.7071
+RequiredAbility = &""
+Evidence = 3
+EvidenceNotes = "PROVISIONAL row: crowd finisher, kind 2 over every target near: needs a foe within 300 u more than 45 degrees off the aim (the aimed foe is at 0 degrees, so a second foe beside or behind). Placed first so it wins over the single-target finisher. Angle and range constructed after the reference's notes on KH2's kind-2 rows (Vicinity Break: 3 m, about 100 degrees), not extracted."
 
 [sub_resource type="Resource" id="Resource_row_1"]
 script = ExtResource("2_rule")
@@ -21,6 +40,44 @@ InnerMax = 2.0
 RequiredAbility = &""
 Evidence = 3
 EvidenceNotes = "PROVISIONAL row: ground finisher, conditions only (count + offset >= max). Constructed to reproduce the reported sequences, not the original PTYA row."
+
+[sub_resource type="Resource" id="Resource_row_11"]
+script = ExtResource("2_rule")
+RowId = 11
+Kind = 1
+SubRowId = -1
+ComboOffset = 0
+Flags = 0
+Motion = 162
+AbilityId = &"slapshot"
+Near = 0.0
+Far = 70.0
+Low = -20.0
+High = -110.0
+InnerMin = 0.99996
+InnerMax = 1.0
+RequiredAbility = &"slapshot"
+Evidence = 3
+EvidenceNotes = "PROVISIONAL row: Slapshot against the primary target at very close range (gap 0..70 u), needs the Slapshot ability. Ahead of the base swings so it wins up close."
+
+[sub_resource type="Resource" id="Resource_row_12"]
+script = ExtResource("2_rule")
+RowId = 12
+Kind = 1
+SubRowId = -1
+ComboOffset = 0
+Flags = 0
+Motion = 164
+AbilityId = &"slide_dash"
+Near = 300.0
+Far = 650.0
+Low = -20.0
+High = -110.0
+InnerMin = 0.99996
+InnerMax = 1.0
+RequiredAbility = &"slide_dash"
+Evidence = 3
+EvidenceNotes = "PROVISIONAL row: Slide Dash against a distant primary target (gap 300..650 u), needs the Slide Dash ability. The dash itself is a fixed authored distance."
 
 [sub_resource type="Resource" id="Resource_row_2"]
 script = ExtResource("2_rule")
@@ -100,7 +157,7 @@ EvidenceNotes = "PROVISIONAL id-only row: the alternate of row 5."
 
 [resource]
 script = ExtResource("1_table")
-DisplayName = "Sora base ground (Milestone 2 subset)"
-Rows = Array[ExtResource("2_rule")]([SubResource("Resource_row_1"), SubResource("Resource_row_2"), SubResource("Resource_row_3"), SubResource("Resource_row_5"), SubResource("Resource_row_6")])
+DisplayName = "Sora base ground (Milestone 3 subset)"
+Rows = Array[ExtResource("2_rule")]([SubResource("Resource_row_10"), SubResource("Resource_row_1"), SubResource("Resource_row_11"), SubResource("Resource_row_12"), SubResource("Resource_row_2"), SubResource("Resource_row_3"), SubResource("Resource_row_5"), SubResource("Resource_row_6")])
 Evidence = 3
-EvidenceNotes = "PROVISIONAL subset. The selection algorithm is ported from the reference (REF-EXE as reported); these rows are constructed to reproduce its reported sequences (120 u: 151-153-155, 250 u: 153-151-155, no target: 151<->153). The original 37-row PTYA table is not available to this project."
+EvidenceNotes = "PROVISIONAL subset, in table order. The selection algorithm is ported from the reference (REF-EXE as reported); these rows are constructed to reproduce its reported sequences (120 u: 151-153-155, 250 u: 153-151-155, no target: 151<->153) and the Milestone 3 contexts (close: Slapshot, far: Slide Dash, surrounded: crowd finisher). The original 37-row PTYA table is not available to this project."

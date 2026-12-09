@@ -34,6 +34,7 @@ public readonly record struct ActivationResult(bool Allowed, ActivationFailure F
         ActivationFailure.NoTarget => "NO_TARGET",
         ActivationFailure.InsufficientMp => "INSUFFICIENT_MP",
         ActivationFailure.NoComboRow => "NO_COMBO_ROW",
+        ActivationFailure.ComboComplete => "COMBO_COMPLETE",
         _ => "NONE",
     };
 }
