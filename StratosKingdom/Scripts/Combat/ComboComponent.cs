@@ -7,6 +7,28 @@ using StratosKingdom.Targeting;
 
 namespace StratosKingdom.Combat;
 
+public enum ActionButtonState
+{
+    /// <summary>A press now starts Upper Slash.</summary>
+    Ready,
+
+    /// <summary>The running swing's window is still ahead: a buffered press waits for it.</summary>
+    Waiting,
+
+    /// <summary>Not possible in this swing (or not equipped, airborne, at the combo's end...).</summary>
+    Unavailable,
+}
+
+/// <summary>What the action button would do now, and why (Input Monitor, action buffer, tests).</summary>
+public sealed record ActionButtonStatus(ActionButtonState State, string Reason, ActionWindow Window, int SwingTick)
+{
+    public static ActionButtonStatus Ready(string reason, ActionWindow window, int tick) => new(ActionButtonState.Ready, reason, window, tick);
+
+    public static ActionButtonStatus Waiting(string reason, ActionWindow window, int tick) => new(ActionButtonState.Waiting, reason, window, tick);
+
+    public static ActionButtonStatus Unavailable(string reason, ActionWindow window, int tick = -1) => new(ActionButtonState.Unavailable, reason, window, tick);
+}
+
 /// <summary>The last attack-button decision, kept for the Combat Lab ("why that attack?").</summary>
 public sealed record ComboSelectionReport(
     int WorldTick,
@@ -286,11 +308,77 @@ public partial class ComboComponent : Node
     }
 
     /// <summary>
+    /// Whether the action button can start Upper Slash now, later in the running swing, or not at
+    /// all, and why. Pure read: the Input Monitor, the action buffer and the request share it, so
+    /// what the monitor says is exactly what a press would do.
+    /// <list type="bullet">
+    /// <item>Upper Slash must be equipped, the actor grounded and not in the isolation test.</item>
+    /// <item>A ground swing (not a finisher) must be running: Upper Slash stands for one step of the
+    /// ground combo, so it is there only while the count after it stays below the combo's length
+    /// (reference s177 rule for Square moves, a port choice; KH2's exact Square table is OPEN).</item>
+    /// <item>The running swing's local tick decides Ready (inside the tuned window) or Wait (before it).</item>
+    /// </list>
+    /// </summary>
+    public ActionButtonStatus EvaluateActionButton(CombatActor self, AbilitySystemComponent abilities)
+    {
+        ContextualActionTuning tuning = self.ContextualAction;
+        var window = new ActionWindow(ActionWindowKind.Chain, tuning.UpperSlashWindowStart, tuning.UpperSlashWindowEnd);
+        if (!Loadout.IsEquipped(AbilityLoadout.UpperSlash))
+        {
+            return ActionButtonStatus.Unavailable("Upper Slash is not equipped (key 0 panel)", window);
+        }
+
+        if (IsolatedAbility != null)
+        {
+            return ActionButtonStatus.Unavailable("isolation test is on", window);
+        }
+
+        if (!self.IsGrounded)
+        {
+            return ActionButtonStatus.Unavailable("airborne: Upper Slash is a ground combo move", window);
+        }
+
+        if (UpperSlashRow() == null)
+        {
+            return ActionButtonStatus.Unavailable("the combo table has no Upper Slash row", window);
+        }
+
+        AbilityExecution? active = abilities.ActiveExecution;
+        MeleeAttackState? previous = active?.Melee;
+        if (active == null || previous == null || previous.Aerial)
+        {
+            return ActionButtonStatus.Unavailable("no ground swing running: Upper Slash follows a ground combo swing", window);
+        }
+
+        if (active.Ability.Id == AbilityLoadout.UpperSlash)
+        {
+            return ActionButtonStatus.Unavailable("Upper Slash is already playing", window);
+        }
+
+        (int count, _) = ComboCounter.Next(State, true, previous.Connected, previous.IsFinisher, ComboMaster, false, MaxFinishers);
+        if (previous.IsFinisher || count >= MaxGroundCount)
+        {
+            return ActionButtonStatus.Unavailable($"the combo is at {count} of {MaxGroundCount}: its last step is the finisher (Attack)", window);
+        }
+
+        int tick = active.LocalTick;
+        if (tick < window.StartTick)
+        {
+            return ActionButtonStatus.Waiting($"window opens at t{window.StartTick} of {active.Ability.Id} (now t{tick})", window, tick);
+        }
+
+        if (tick >= window.EndTickExclusive)
+        {
+            return ActionButtonStatus.Unavailable($"too late: window closed at t{window.EndTickExclusive} of {active.Ability.Id} (now t{tick})", window, tick);
+        }
+
+        return ActionButtonStatus.Ready($"in the window t{window.StartTick}-{window.EndTickExclusive} of {active.Ability.Id} (now t{tick})", window, tick);
+    }
+
+    /// <summary>
     /// Action button (Square) during a ground combo: Upper Slash when equipped (Master v2.1 §9:
-    /// "Contextual Square, opponent launch"). It stands for one swing of the combo, so it is there
-    /// only while the count after this press is below the combo's length; at the combo's end the
-    /// Attack button's finisher is next (reference s177 rule for Square moves, a port choice; KH2's
-    /// exact Square table is OPEN). Goes through the ASC like any attack.
+    /// "Contextual Square, opponent launch"). Only when <see cref="EvaluateActionButton"/> says Ready;
+    /// the ASC checks the same window again (<see cref="AbilityContext.ContextualCancelWindow"/>).
     /// </summary>
     public ActivationResult TryStartActionButton(
         CombatActor self,
@@ -298,45 +386,17 @@ public partial class ComboComponent : Node
         IReadOnlyList<CombatActor> actors,
         in AbilityContext baseContext)
     {
-        if (!Loadout.IsEquipped(AbilityLoadout.UpperSlash))
+        ActionButtonStatus status = EvaluateActionButton(self, abilities);
+        if (status.State != ActionButtonState.Ready)
         {
-            return ActivationResult.Rejected(ActivationFailure.NotApplicable, "Upper Slash is not equipped");
+            ActivationFailure failure = status.State == ActionButtonState.Waiting ? ActivationFailure.CancelClosed : ActivationFailure.NotApplicable;
+            return ActivationResult.Rejected(failure, status.Reason);
         }
 
-        if (!self.IsGrounded || IsolatedAbility != null)
-        {
-            return ActivationResult.Rejected(ActivationFailure.NotApplicable, "Upper Slash is a ground combo move");
-        }
-
-        MeleeAttackState? previous = abilities.ActiveExecution?.Melee;
-        if (previous == null)
-        {
-            return ActivationResult.Rejected(ActivationFailure.NotApplicable, "Upper Slash only follows a ground swing in its combo window");
-        }
-
-        ComboRowData? row = null;
-        foreach (ComboRowData candidate in _rows)
-        {
-            if (candidate.Kind == 0 && candidate.RequiredAbility == AbilityLoadout.UpperSlash)
-            {
-                row = candidate;
-                break;
-            }
-        }
-
-        if (row == null)
-        {
-            return ActivationResult.Rejected(ActivationFailure.NoComboRow, "the table has no Upper Slash row");
-        }
-
+        MeleeAttackState previous = abilities.ActiveExecution!.Melee!;
+        ComboRowData row = UpperSlashRow()!;
         (int count, int finishers) = ComboCounter.Next(
             State, true, previous.Connected, previous.IsFinisher, ComboMaster, false, MaxFinishers);
-        if (previous.IsFinisher || count >= MaxGroundCount)
-        {
-            return ActivationResult.Rejected(ActivationFailure.NotApplicable,
-                $"the combo is at {count} of {MaxGroundCount}: its last step is the finisher (Attack)");
-        }
-
         ComboSituation situation = BuildSituation(self, actors, false, count, finishers, previous.MotionId);
         var choice = new ComboChoice(row, situation.Primary, ComboChoiceRoute.Contextual);
         AbilityContext context = baseContext with
@@ -344,6 +404,7 @@ public partial class ComboComponent : Node
             Combo = choice,
             AimYaw = AimFor(self, choice, actors, baseContext.Input.MoveWorld),
             Source = $"{baseContext.Source}: {choice}",
+            ContextualCancelWindow = status.Window,
         };
         ActivationResult result = abilities.RequestAbility(row.AbilityId, context);
         if (result.Allowed)
@@ -352,6 +413,19 @@ public partial class ComboComponent : Node
         }
 
         return result;
+    }
+
+    private ComboRowData? UpperSlashRow()
+    {
+        foreach (ComboRowData candidate in _rows)
+        {
+            if (candidate.Kind == 0 && candidate.RequiredAbility == AbilityLoadout.UpperSlash)
+            {
+                return candidate;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

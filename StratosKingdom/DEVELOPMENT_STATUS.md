@@ -1,11 +1,13 @@
 # Development status
 
-Last updated: **2026-12-09** · Build: 0.4.0
+Last updated: **2026-12-09** · Build: 0.4.1
 
 ## Current milestone
 
-**Milestone 4 — aerial combat: implemented and tested. Waiting for the owner's manual playtest and
-approval** (Docs/ControllerTesting.md section M) before Milestone 5 (defense) starts.
+**Milestone 4 — aerial combat: implemented and tested; 0.4.1 fixes Upper Slash's input
+responsiveness from the owner's first playtest (wider window, buffered action button). Waiting for
+the owner's manual playtest and approval** (Docs/ControllerTesting.md section M) before Milestone 5
+(defense) starts.
 
 Master v2.1 phases covered: 0 (skeleton), 1 (locomotion, camera, soft/hard lock), 2 (basic melee),
 2.5 (sparring AI, walk-in waves; owner addition), 3 (contextual ground combo), the 0.3.1 readability
@@ -66,15 +68,17 @@ progression, elevation-aware selection, return to ground, no infinite air loop).
 
 ## Test results
 
-Executed 2026-12-09 for Milestone 4 in this workspace (Linux x86_64, Godot 4.7.2 .NET headless,
+Executed 2026-12-09 for 0.4.1 in this workspace (Linux x86_64, Godot 4.7.2 .NET headless,
 .NET SDK 8.0.134):
 
 | Command | Result |
 |---|---|
 | `dotnet build` | 0 warnings, 0 errors |
-| `godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn` | **141 passed, 0 failed** (920 checks), exit code 0 |
-| `Tools/run_render_rate_check.sh` | **PASS**. Digest `1E84C16EB2AD04DC-D277E16023FBF798-0C1616D59D2A7D05` at 30, 60, 120, 144 and 240 fps. The first two parts (movement, ground combat) are unchanged from 0.3.x; the third is the new aerial scenario |
-| `godot --path . res://Tests/LabScreenshot.tscn` (virtual display) | Air combo after a launch with the Input Monitor's aerial lines, the air finisher, and the heights fixture with the aerial panel, checked visually |
+| `godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn` | **148 passed, 0 failed** (957 checks), exit code 0 |
+| `Tools/run_render_rate_check.sh` | **PASS**. Digest `1E84C16EB2AD04DC-D277E16023FBF798-0C1616D59D2A7D05` at 30, 60, 120, 144 and 240 fps (unchanged from 0.4.0) |
+| `godot --path . res://Tests/LabScreenshot.tscn` (virtual display) | Input Monitor shows the Upper Slash line, checked visually |
+
+0.4.0 the same day: 141 passed (920 checks), same digest.
 
 0.3.1 the same day: 125 passed (778 checks), digest `1E84C16EB2AD04DC-D277E16023FBF798`.
 
@@ -89,7 +93,7 @@ and **root motion into a wall**, no hit through it), T15 (target invalidation an
 mid-swing**), T19, **T20** (hitstop with a press captured during the freeze), T24 (movement and
 combat digests), T25, T26 (reset, including after combat), **T08** (Combo Plus / Negative / Finishing
 Plus / Combo Master counts, pure and in physics). Milestone 3 fixtures: M3-01..05, M3-I1..I3.
-Readability pass: RD-01..03, RD-I1..I4. Milestone 4: **T07** (air whiff: 181 -> 182 -> 183, nothing
+Readability pass: RD-01..03, RD-I1..I4. Upper Slash input: US-01..07. Milestone 4: **T07** (air whiff: 181 -> 182 -> 183, nothing
 more before landing, pure and in physics), **T16** (Upper Slash launch, jump pursuit, air combo, air
 finisher, height policy, landing; interrupted pursuit), M4-01..04, M4-I1..I7. Not yet
 executable: T17, T18,
@@ -124,6 +128,7 @@ Measured values (tests print these):
 | Air pursuit caps | hop 0.6 m, chase 3.6 m/s; jump attack rise 3.0 m, 4.8 m/s | PROVISIONAL | AerialCombat.tres |
 | Air flinch | hop 0.5 m, drift knockback × 0.048 | REF-EXE reported (decay PROVISIONAL) | AerialCombat.tres |
 | Upper Slash launch | up 30 / horizontal 6 u per frame (about 2 m on the dummy) | PROVISIONAL | upper_slash.tres |
+| Upper Slash window / action buffer | [12,30) of the running ground swing / 20 actor ticks | PROVISIONAL (D-029, responsiveness) | CombatRules.tres, G panel |
 | Jump-attack row | target bottom 1.1 m+ up within 2.6 m gap, rise 0.41..2.5 m + jump height | after reported rows 0/33/48; PROVISIONAL | SoraBaseGround.tres row 13 |
 | Airtime attack limit | air combo + finishers + 1 | PORT (safety net) | ComboComponent |
 | Slapshot / Slide Dash / crowd finisher rows | gap 0..70 u / 300..650 u / foe within 300 u, >45° off aim | PROVISIONAL (D-024) | ComboRules/SoraBaseGround.tres |

@@ -38,4 +38,10 @@ public sealed record PlayerInputMonitorSnapshot(
 
     /// <summary>Running ability, its tick, gravity policy, and the action windows open now / next.</summary>
     public string ActionLine { get; init; } = string.Empty;
+
+    /// <summary>Upper Slash: ready / waiting / unavailable and why, the buffered action press, the last refusal.</summary>
+    public string ActionButtonLine { get; init; } = string.Empty;
+
+    /// <summary>Colour hint for <see cref="ActionButtonLine"/>: the action button's state.</summary>
+    public Combat.ActionButtonState? ActionButtonState { get; init; }
 }

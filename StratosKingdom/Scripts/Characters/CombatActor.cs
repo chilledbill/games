@@ -91,6 +91,9 @@ public partial class CombatActor : CharacterBody3D
     /// <summary>Bounded attack-press buffer (actor time).</summary>
     public ActionInputBuffer AttackBuffer { get; } = new();
 
+    /// <summary>Action-button (Square) press waiting for Upper Slash's window (D-029).</summary>
+    public ActionInputBuffer ActionBuffer { get; } = new();
+
     /// <summary>Remaining hitstop ticks (0 = running).</summary>
     public int HitstopRemaining { get; private set; }
 
@@ -110,6 +113,9 @@ public partial class CombatActor : CharacterBody3D
 
     /// <summary>Live aerial combat values from the world's rules (pursuit caps, Milestone 4).</summary>
     public Combat.AerialTuning Aerial { get; set; } = new();
+
+    /// <summary>Live action-button values from the world's rules (Upper Slash window, buffer).</summary>
+    public Combat.ContextualActionTuning ContextualAction { get; set; } = new();
 
     /// <summary>Called once by <see cref="CombatWorld.RegisterActor"/> after the scene is wired.</summary>
     public void InitializeForWorld(ActorId id, TraceLog trace)
@@ -203,6 +209,11 @@ public partial class CombatActor : CharacterBody3D
                 AttackBuffer.Capture("Attack", worldTick, AttackBufferTicks);
             }
 
+            if (CurrentInput.Action.Pressed && Combo != null)
+            {
+                ActionBuffer.Capture("Action", worldTick, ContextualAction.ActionBufferTicks);
+            }
+
             return;
         }
 
@@ -259,6 +270,7 @@ public partial class CombatActor : CharacterBody3D
         {
             Abilities?.EndTick(worldTick);
             AttackBuffer.AdvanceActorTick(worldTick);
+            ActionBuffer.AdvanceActorTick(worldTick);
         }
         else
         {
@@ -299,6 +311,7 @@ public partial class CombatActor : CharacterBody3D
         IsDefeated = true;
         Abilities?.CancelActive(AbilityEndReason.Death, reason, worldTick);
         AttackBuffer.Drop(worldTick, "defeated");
+        ActionBuffer.Drop(worldTick, "defeated");
         _pendingReaction = null;
         _pendingHitstop = 0;
         HitstopRemaining = 0;
@@ -328,6 +341,7 @@ public partial class CombatActor : CharacterBody3D
         _pendingReaction = null;
         Ledger.Clear();
         AttackBuffer.Clear();
+        ActionBuffer.Clear();
         LastHitTaken = string.Empty;
         if (Presenter?.VisualRoot != null)
         {
@@ -408,6 +422,7 @@ public partial class CombatActor : CharacterBody3D
         if (Abilities.RequestAbility(abilityId, forced).Allowed)
         {
             AttackBuffer.Drop(worldTick, "interrupted by a hit reaction");
+        ActionBuffer.Drop(worldTick, "interrupted by a hit reaction");
         }
     }
 

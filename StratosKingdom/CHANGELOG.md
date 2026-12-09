@@ -2,6 +2,34 @@
 
 All dates are 2026. Versions are milestone builds of the Combat Lab prototype.
 
+## [0.4.1] - 2026-12-09 - Upper Slash input responsiveness
+
+Fix for the owner's controller playtest: Upper Slash needed button mashing. Ground and aerial
+gameplay are otherwise unchanged (render-rate digest identical to 0.4.0).
+
+### Changed
+
+- **Wider window:** Upper Slash can start from local tick 12 to the end of the ground swing it
+  follows ([12,30)), instead of only inside that swing's 6-tick chain window ([19,25) / [20,26)).
+  PROVISIONAL, chosen for responsiveness; KH2's own range is not known (D-029).
+- **Buffered action button:** an early press waits (20 actor ticks by default) and starts Upper
+  Slash on the window's first tick, so one deliberate press is enough. A press with nothing to wait
+  for (not equipped, no ground combo, airborne, at the combo's end, too late) is dropped at once
+  with its reason.
+- **Priority:** the action button is evaluated before Attack; when Upper Slash starts, an Attack press
+  buffered before it is dropped ("superseded by Upper Slash"), so it can't chain on by accident.
+- The ASC still decides: Upper Slash passes its tuned window to the ASC as a contextual cancel
+  window, checked like any other window.
+
+### Added
+
+- Input Monitor line: Upper Slash READY / waiting / no, with the reason, the buffered press and how
+  the last press ended (green / yellow / grey).
+- G panel section "Upper Slash": activation window start, end and input buffer, each with a slider
+  (0–120 ticks), numeric entry and reset; saved to user://upper_slash.json with Save Settings.
+- Tests US-01..07 (early, valid and late presses, buffer expiry, Attack priority, contextual rules,
+  Lab values, monitor line). 148 tests pass.
+
 ## [0.4.0] - 2026-12-09 - Milestone 4: aerial combat
 
 Every new value is PROVISIONAL unless marked; see Docs/KnownDifferences.md A1–A12 and DecisionLog D-028.

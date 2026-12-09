@@ -154,7 +154,32 @@ public partial class PlayerContext : Node
             PawnHitstopRemaining = hitstop,
             ComboLine = DescribeCombo(Pawn),
             ActionLine = DescribeAction(Pawn),
+            ActionButtonLine = DescribeActionButton(Pawn, out Combat.ActionButtonState? actionState),
+            ActionButtonState = actionState,
         };
+    }
+
+    /// <summary>"Upper Slash: READY (...) | buffered @t40, 12 left | last refusal ..." (read-only).</summary>
+    private static string DescribeActionButton(CombatActor? pawn, out Combat.ActionButtonState? state)
+    {
+        state = null;
+        if (pawn?.Combo is not { } combo || pawn.Abilities is not { } abilities)
+        {
+            return "action: -";
+        }
+
+        Combat.ActionButtonStatus status = combo.EvaluateActionButton(pawn, abilities);
+        state = status.State;
+        string verdict = status.State switch
+        {
+            Combat.ActionButtonState.Ready => "READY",
+            Combat.ActionButtonState.Waiting => "waiting",
+            _ => "no",
+        };
+        string buffered = pawn.ActionBuffer.Command is { } command
+            ? $" | buffered @t{command.CapturedWorldTick}, {command.RemainingTicks} left"
+            : pawn.ActionBuffer.LastOutcome is { } outcome ? $" | last press t{outcome.WorldTick} {outcome.Result}" : string.Empty;
+        return $"Upper Slash: {verdict} - {status.Reason}{buffered}";
     }
 
     /// <summary>"air combo 2/3 fin 1/1 | air budget 2/5" (read-only, Input Monitor).</summary>

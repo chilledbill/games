@@ -210,6 +210,11 @@ Combo Plus.
    (K / X / Square) in the combo window, then Attack. Expected: the dummy flies up about 2 m, Sora
    jumps after it, air combo, air finisher knocks it away, Sora falls and lands; Attack on the
    ground starts a ground combo again.
+   **Upper Slash timing (0.4.1):** one press of the action button any time during the first
+   swing should be enough; an early press waits and fires at the swing's tick 12. With F12 open,
+   the "Upper Slash:" line turns yellow (waiting / buffered) then green (READY). If it still feels
+   strict or too loose, adjust "Activation window start / end" and "Action input buffer" in the G
+   panel, then Save Settings and tell me the values.
 4. **Heights.** Pick **M4 heights**. Attack each dummy: 0 m and 1 m get ground swings, 2 m and 3 m
    the jump attack.
 5. **Airborne group.** Pick **M4 airborne group** and mash. The combo should end and Sora land.

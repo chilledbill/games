@@ -133,6 +133,10 @@ dates in DEVELOPMENT_STATUS.md.
   New action types (air rows, guard, magic, Reaction Commands) plug in by filling `Selection`, not by
   adding a second display path. Give each new attack its own `SwordMotionKind` with an entry in
   `SwordPoseLibrary`; body poses write `ImpactModel.Rotation` only (recoil owns its position).
+- Upper Slash (D-029): the action button has its own buffer (`CombatActor.ActionBuffer`) and is
+  routed before Attack; `ComboComponent.EvaluateActionButton` is the single eligibility rule (the
+  monitor, the buffer and the request use it); the tuned window reaches the ASC as
+  `AbilityContext.ContextualCancelWindow`. Keep it a ground-combo move only.
 - The Lab isolation test (`ComboComponent.SetIsolation`) must keep going through the ASC; it only
   skips combo selection. Never let it bypass tags, windows, the buffer or the resolver.
 - The Input Monitor is read-only: it reads `PlayerContext.GetInputMonitorSnapshot()` and

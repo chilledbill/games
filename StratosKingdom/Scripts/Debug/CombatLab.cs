@@ -21,7 +21,7 @@ namespace StratosKingdom.Debug;
 /// F5 reset, F6 pause, F7 single tick, F8 diagnostic export, F9 slow motion, F10 frame-rate cap,
 /// F11 camera auto-swing, F12 Input Monitor, Delete defeat the current target.
 /// Combat (Milestone 2, number row): 1 hitbox/hurtbox drawing, 2 Combo Master, 3 hitstop,
-/// 4 targets cannot die, 5 restore HP/MP, 6 feedback comparison, 7 feedback settings, 8 encounter settings, 9 enemy behavior, 0 combo abilities and isolation test (Milestone 3), G aerial combat (Milestone 4).
+/// 4 targets cannot die, 5 restore HP/MP, 6 feedback comparison, 7 feedback settings, 8 encounter settings, 9 enemy behavior, 0 combo abilities and isolation test (Milestone 3), G aerial combat and Upper Slash timing (Milestone 4).
 /// H toggles the ability readout (name, phase, combo step, reason, recent results; on by default).
 /// Controller (lab only): Back/View reset, Start/Menu pause, D-pad right step,
 /// D-pad up slow motion, D-pad down defeat the current target.
@@ -845,7 +845,7 @@ public partial class CombatLab : Node3D
         Overlay.LabStatus = $"layout: {layout} | frame mode: {FrameRateModes[_frameRateIndex].Label}{export}\n"
             + $"combat: hitstop {(rules.HitstopEnabled ? "ON" : "off")} | Combo Master {(comboMaster ? "ON" : "off")} | targets {(rules.TargetsCannotDie ? "cannot die" : "can die")} | buffer {rules.AttackBufferTicks} ticks\n"
             + $"abilities: {loadout} [0 panel]\n"
-            + $"feedback {(Feedback?.Settings.Enabled == true ? "ON" : "off")} [6 toggle, 7 settings] | 8 spawner | 9 enemy AI | 0 combo abilities | G aerial";
+            + $"feedback {(Feedback?.Settings.Enabled == true ? "ON" : "off")} [6 toggle, 7 settings] | 8 spawner | 9 enemy AI | 0 combo abilities | G aerial + Upper Slash";
     }
 }
 

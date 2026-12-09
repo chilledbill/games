@@ -29,6 +29,13 @@ public readonly record struct AbilityContext(int WorldTick, AbilityRequestKind K
 
     /// <summary>Air attacks: Lab scale on the authored no-gravity window (1 = authored).</summary>
     public float HoverWindowScale { get; init; } = 1.0f;
+
+    /// <summary>
+    /// A contextual route's own cancel window into the running attack (Upper Slash: the world's
+    /// tuned window, D-029). The ASC still decides: it lets the request in only while the running
+    /// execution is an attack and its local tick is inside this window.
+    /// </summary>
+    public ActionWindow? ContextualCancelWindow { get; init; }
 }
 
 /// <summary>A rejected request, kept for the Combat Lab's "why didn't that work?" display.</summary>
@@ -145,7 +152,8 @@ public partial class AbilitySystemComponent : Node
     /// Validates a request without side effects. <paramref name="finisherRequest"/> marks an
     /// attack chosen from a finisher row (it may also use a finisher-chain window).
     /// </summary>
-    public ActivationResult CanActivate(StringName abilityId, AbilityRequestKind kind, bool finisherRequest = false)
+    public ActivationResult CanActivate(StringName abilityId, AbilityRequestKind kind, bool finisherRequest = false,
+        ActionWindow? contextualCancelWindow = null)
     {
         if (!_grants.TryGetValue(abilityId, out AbilityDefinition? definition))
         {
@@ -175,7 +183,7 @@ public partial class AbilitySystemComponent : Node
 
         if (ActiveExecution != null && kind == AbilityRequestKind.Voluntary)
         {
-            return CheckCancelPermission(ActiveExecution, definition.Category, finisherRequest);
+            return CheckCancelPermission(ActiveExecution, definition.Category, finisherRequest, contextualCancelWindow);
         }
 
         return ActivationResult.Success();
@@ -215,7 +223,7 @@ public partial class AbilitySystemComponent : Node
     /// </summary>
     public ActivationResult RequestAbility(StringName abilityId, in AbilityContext context)
     {
-        ActivationResult result = CanActivate(abilityId, context.Kind, context.Combo?.IsFinisher ?? false);
+        ActivationResult result = CanActivate(abilityId, context.Kind, context.Combo?.IsFinisher ?? false, context.ContextualCancelWindow);
         if (!result.Allowed)
         {
             RememberRejection(new RejectedRequest(context.WorldTick, abilityId, result, context.Source));
@@ -324,10 +332,20 @@ public partial class AbilitySystemComponent : Node
         };
     }
 
-    private ActivationResult CheckCancelPermission(AbilityExecution active, AbilityCategory destination, bool finisherRequest)
+    private ActivationResult CheckCancelPermission(AbilityExecution active, AbilityCategory destination, bool finisherRequest,
+        ActionWindow? contextualCancelWindow)
     {
         int tick = active.LocalTick;
         AbilitySnapshot ability = active.Ability;
+        if (contextualCancelWindow is { } contextual && destination == AbilityCategory.Attack && active.Melee != null)
+        {
+            // A contextual route (Upper Slash) uses its own window instead of the chain window.
+            return contextual.Contains(tick)
+                ? ActivationResult.Success()
+                : ActivationResult.Rejected(ActivationFailure.CancelClosed,
+                    $"active={ability.Id} {active.Id} local_tick={tick}; contextual window {contextual}");
+        }
+
         if (ability.IsWindowOpen(ActionWindowKind.CancelByAnyAction, tick))
         {
             return ActivationResult.Success();

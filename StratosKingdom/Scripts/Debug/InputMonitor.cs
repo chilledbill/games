@@ -20,7 +20,7 @@ namespace StratosKingdom.Debug;
 public partial class InputMonitor : Control
 {
     private const float PanelWidth = 404.0f;
-    private const float PanelHeight = 294.0f;
+    private const float PanelHeight = 308.0f;
     private const float StickBoxSize = 74.0f;
     private const int FontSize = 11;
     private const float LineHeight = 14.0f;
@@ -95,6 +95,13 @@ public partial class InputMonitor : Control
 
         y = DrawButtons(font, y, snapshot);
         DrawHistory(font, y, snapshot);
+        Color actionColor = snapshot.ActionButtonState switch
+        {
+            Combat.ActionButtonState.Ready => HeldColor,
+            Combat.ActionButtonState.Waiting => PressedColor,
+            _ => DimText,
+        };
+        Text(font, 8, PanelHeight - 48.0f, snapshot.ActionButtonLine, actionColor);
         Text(font, 8, PanelHeight - 34.0f, snapshot.ComboLine, TextColor);
         Text(font, 8, PanelHeight - 20.0f, snapshot.ActionLine, TextColor);
         Text(font, 8, PanelHeight - 6.0f, DescribeBuffer(snapshot), snapshot.Buffered != null ? TextColor : DimText);

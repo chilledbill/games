@@ -292,6 +292,24 @@ port-only changes need validation, so the default is now KH2's rule, which matte
 crowd finisher. The reference's filter stays as `ComboComponent.PortLockFiltersBaseKind2Rows`
 (Lab panel), off by default.
 
+## D-029 Upper Slash input: wider window and an action-button buffer (2026-12-09)
+
+Owner's controller playtest: Upper Slash needed mashing. Cause: the press was only tried on the
+tick it was made and only inside the ground swing's 6-tick chain window; there was no buffer.
+- The reference port takes Square moves "in a combo window" (its s177 rule); KH2's exact Square
+  range is not in the reference notes. Without data, responsiveness wins: Upper Slash gets its own
+  window, [12,30) of the running ground swing by default (Lab-tunable, CombatRules), wider than
+  the chain window. PROVISIONAL.
+- The action button gets its own one-slot buffer (20 actor ticks, tunable), like Attack's (D-017):
+  an early press waits and starts on the window's first tick. Presses that cannot become valid in
+  the running swing are dropped immediately with a reason.
+- Order: action button before Attack; Upper Slash drops an Attack press buffered before it. The
+  later Attack press after Upper Slash buffers normally (jump after the launched foe).
+- Authority unchanged: ComboComponent passes the window to the ASC (`ContextualCancelWindow`), which
+  lets the request in only while an attack is running and its local tick is inside the window.
+- The contextual rules are unchanged: equipped, grounded, a ground swing running (not a finisher),
+  count below the combo length. Upper Slash is never available outside a ground combo.
+
 ## D-028 Aerial combat rules (Milestone 4, 2026-12-09)
 
 - **Domains.** Air rows live in their own table (Data/ComboRules/SoraBaseAir.tres) joined after the

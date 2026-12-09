@@ -35,6 +35,13 @@ public static class PlayerActionRouter
         var input = actor.CurrentInput;
         var context = new AbilityContext(worldTick, AbilityRequestKind.Voluntary, input, "button");
 
+        // The action button goes first: a deliberate Upper Slash press (fresh or buffered) is not
+        // overridden by an Attack press buffered in the same combo (D-029).
+        if (TryActionButton(actor, abilities, actors, context))
+        {
+            return;
+        }
+
         if (TryAttack(actor, abilities, actors, context))
         {
             return;
@@ -45,19 +52,7 @@ public static class PlayerActionRouter
             return;
         }
 
-        if (input.Action.Pressed && actor.Combo != null)
-        {
-            // Milestone 4: Upper Slash in a ground combo when equipped. Guard / roll / Quick Run
-            // (the rest of KH2's Square priority, T18) arrive in Milestone 5.
-            ActivationResult action = actor.Combo.TryStartActionButton(actor, abilities, actors, context with { Source = "action button" });
-            if (action.Allowed)
-            {
-                return;
-            }
-
-            actor.TraceEvent(worldTick, TraceCategory.Request, $"action button: {action}");
-        }
-        else if (input.Action.Pressed
+        if (input.Action.Pressed && actor.Combo == null
             && TryRequest(abilities, ActionButtonAbility, context with { Source = "action button (later milestone)" }))
         {
             return;
@@ -67,6 +62,66 @@ public static class PlayerActionRouter
         {
             TryRequest(abilities, ReactionCommandAbility, context with { Source = "reaction button (later milestone)" });
         }
+    }
+
+    /// <summary>
+    /// Action button (Milestone 4: Upper Slash in a ground combo; guard, roll and Quick Run come in
+    /// Milestone 5). A press is kept in the actor's action buffer while the running swing's Upper
+    /// Slash window is still ahead, and starts on the first tick the window is open, so one press is
+    /// enough. A press with nothing to wait for is dropped at once with its reason. Returns true when
+    /// Upper Slash started this tick.
+    /// </summary>
+    private static bool TryActionButton(CombatActor actor, AbilitySystemComponent abilities, IReadOnlyList<CombatActor> actors, in AbilityContext context)
+    {
+        if (actor.Combo == null)
+        {
+            return false;
+        }
+
+        bool pressed = actor.CurrentInput.Action.Pressed;
+        if (pressed)
+        {
+            actor.ActionBuffer.Capture("Action", context.WorldTick, actor.ContextualAction.ActionBufferTicks);
+        }
+
+        if (!actor.ActionBuffer.HasCommand)
+        {
+            return false;
+        }
+
+        Combat.ActionButtonStatus status = actor.Combo.EvaluateActionButton(actor, abilities);
+        if (status.State == Combat.ActionButtonState.Waiting)
+        {
+            if (pressed)
+            {
+                actor.TraceEvent(context.WorldTick, TraceCategory.Request, $"action button buffered: {status.Reason}");
+            }
+
+            return false;
+        }
+
+        if (status.State == Combat.ActionButtonState.Unavailable)
+        {
+            actor.TraceEvent(context.WorldTick, TraceCategory.Request, $"action button: {status.Reason}");
+            actor.ActionBuffer.Drop(context.WorldTick, status.Reason);
+            return false;
+        }
+
+        string source = pressed ? "action button" : $"buffered action button (pressed t={actor.ActionBuffer.Command!.CapturedWorldTick})";
+        ActivationResult result = actor.Combo.TryStartActionButton(actor, abilities, actors, context with { Source = source });
+        if (!result.Allowed)
+        {
+            // The ASC disagreed (a tag, death...): keep the reason visible, drop the press.
+            actor.ActionBuffer.Drop(context.WorldTick, result.ToString());
+            return false;
+        }
+
+        actor.ActionBuffer.Consume(context.WorldTick);
+
+        // An Attack press made before Upper Slash belonged to the swing it replaced: it must not
+        // chain on from Upper Slash by accident. Presses after this tick buffer normally.
+        actor.AttackBuffer.Drop(context.WorldTick, "superseded by Upper Slash");
+        return true;
     }
 
     /// <summary>Attack press or buffered attack. Returns true when an attack started this tick.</summary>

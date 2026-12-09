@@ -9,15 +9,19 @@ using StratosKingdom.Core;
 namespace StratosKingdom.Debug;
 
 /// <summary>
-/// Combat Lab panel (key G, Milestone 4): the aerial fixtures and the live aerial values
-/// (<see cref="AerialTuning"/>): pursuit caps, the air swing hang, the air flinch and the launch
-/// scale. Edits replace the world's rules (never the resource on disk); "Save Settings" keeps them
-/// in user://aerial_tuning.json for the next launch. Every value is PROVISIONAL.
+/// Combat Lab panel (key G, Milestone 4): the aerial fixtures, the live aerial values
+/// (<see cref="AerialTuning"/>: pursuit caps, the air swing hang, the air flinch, the launch scale)
+/// and Upper Slash's activation window and action-button buffer (<see cref="ContextualActionTuning"/>,
+/// D-029). Edits replace the world's rules (never the resource on disk); "Save Settings" keeps them in
+/// user://aerial_tuning.json and user://upper_slash.json for the next launch. Every value is PROVISIONAL.
 /// </summary>
 public partial class AerialTuningPanel : PanelContainer
 {
     private const string SavePath = "user://aerial_tuning.json";
+    private const string ActionSavePath = "user://upper_slash.json";
     private readonly List<Action<AerialTuning>> _refresh = new();
+    private readonly List<Action<ContextualActionTuning>> _actionRefresh = new();
+    private ContextualActionTuning _actionDefaults = new();
     private CombatWorld _world = null!;
     private AerialTuning _defaults = new();
     private Label _status = null!;
@@ -26,6 +30,13 @@ public partial class AerialTuningPanel : PanelContainer
     {
         _world = world;
         _defaults = world.Resolver.Rules.AerialDefaults?.ToTuning() ?? new AerialTuning();
+        CombatRules authored = world.Resolver.Rules;
+        _actionDefaults = new ContextualActionTuning
+        {
+            UpperSlashWindowStart = authored.UpperSlashWindowStart,
+            UpperSlashWindowEnd = authored.UpperSlashWindowEnd,
+            ActionBufferTicks = authored.ActionBufferTicks,
+        }.Clamped();
         SetAnchorsAndOffsetsPreset(LayoutPreset.RightWide);
         OffsetLeft = -380;
         OffsetRight = -12;
@@ -40,7 +51,7 @@ public partial class AerialTuningPanel : PanelContainer
         AddChild(margin);
         var content = new VBoxContainer();
         margin.AddChild(content);
-        content.AddChild(new Label { Text = "Aerial combat (Milestone 4)" });
+        content.AddChild(new Label { Text = "Aerial combat and Upper Slash" });
 
         // Long fixture names must not widen the panel past the screen edge.
         var layout = new OptionButton { FocusMode = FocusModeEnum.None, FitToLongestItem = false, ClipText = true };
@@ -65,7 +76,11 @@ public partial class AerialTuningPanel : PanelContainer
         save.Pressed += Save;
         actions.AddChild(save);
         var reset = new Button { Text = "Restore Defaults", FocusMode = FocusModeEnum.None };
-        reset.Pressed += () => Apply(_defaults, refresh: true);
+        reset.Pressed += () =>
+        {
+            Apply(_defaults, refresh: true);
+            ApplyAction(_actionDefaults, refresh: true);
+        };
         actions.AddChild(reset);
         _status = new Label { TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         content.AddChild(_status);
@@ -100,6 +115,18 @@ public partial class AerialTuningPanel : PanelContainer
             "Multiplies the up speed of every launch (Upper Slash, finishers). 1 = authored.",
             0, AerialTuning.MaxScaleLimit, 0.01, t => t.LaunchUpScale, (t, v) => t with { LaunchUpScale = v });
 
+        rows.AddChild(new HSeparator());
+        rows.AddChild(new Label { Text = "Upper Slash (action button in a ground combo)" });
+        AddActionNumeric(rows, "Activation window start", "ticks",
+            "First local tick of the running ground swing at which the action button starts Upper Slash. Earlier presses wait in the buffer.",
+            0, ContextualActionTuning.MaxTicks - 1, 1, a => a.UpperSlashWindowStart, (a, v) => a with { UpperSlashWindowStart = (int)v });
+        AddActionNumeric(rows, "Activation window end", "ticks",
+            "Local tick of the running ground swing at which the window closes (exclusive). A value past the swing's length keeps it open to the end.",
+            1, ContextualActionTuning.MaxTicks, 1, a => a.UpperSlashWindowEnd, (a, v) => a with { UpperSlashWindowEnd = (int)v });
+        AddActionNumeric(rows, "Action input buffer", "ticks",
+            "How long an early action-button press waits for the window (actor ticks; hitstop does not use it up).",
+            1, ContextualActionTuning.MaxTicks, 1, a => a.ActionBufferTicks, (a, v) => a with { ActionBufferTicks = (int)v });
+
         if (loadSaved)
         {
             Load();
@@ -120,11 +147,42 @@ public partial class AerialTuningPanel : PanelContainer
         _refresh.Add(tuning => row.Refresh(read(tuning)));
     }
 
+    private ContextualActionTuning CurrentAction => _world.Resolver.Rules.Action;
+
+    private void AddActionNumeric(VBoxContainer rows, string label, string unit, string help, double min, double max, double step,
+        Func<ContextualActionTuning, int> read, Func<ContextualActionTuning, float, ContextualActionTuning> write)
+    {
+        var row = new NumericTuningRow(rows, label, unit, help, min, max, step,
+            value => ApplyAction(write(CurrentAction, value), refresh: true),
+            () => ApplyAction(write(CurrentAction, read(_actionDefaults)), refresh: true));
+        _actionRefresh.Add(tuning => row.Refresh(read(tuning)));
+    }
+
     private void Refresh()
     {
         foreach (Action<AerialTuning> refresh in _refresh)
         {
             refresh(Current);
+        }
+
+        foreach (Action<ContextualActionTuning> refresh in _actionRefresh)
+        {
+            refresh(CurrentAction);
+        }
+    }
+
+    /// <summary>Upper Slash values: start/end keep a valid window (end > start); applies to the next press.</summary>
+    private void ApplyAction(ContextualActionTuning tuning, bool refresh = false)
+    {
+        ContextualActionTuning clamped = tuning.Clamped();
+        if (clamped != CurrentAction)
+        {
+            _world.SetRules(_world.Resolver.Rules.CopyWith(action: clamped));
+        }
+
+        if (refresh)
+        {
+            Refresh();
         }
     }
 
@@ -153,6 +211,9 @@ public partial class AerialTuningPanel : PanelContainer
             {
                 File.WriteAllText(temporary, JsonSerializer.Serialize(Current, new JsonSerializerOptions { WriteIndented = true }));
                 File.Move(temporary, path, overwrite: true);
+                string actionPath = ProjectSettings.GlobalizePath(ActionSavePath);
+                File.WriteAllText(temporary, JsonSerializer.Serialize(CurrentAction, new JsonSerializerOptions { WriteIndented = true }));
+                File.Move(temporary, actionPath, overwrite: true);
             }
             finally
             {
@@ -169,6 +230,35 @@ public partial class AerialTuningPanel : PanelContainer
     }
 
     private void Load()
+    {
+        LoadAerial();
+        LoadAction();
+    }
+
+    private void LoadAction()
+    {
+        string path = ProjectSettings.GlobalizePath(ActionSavePath);
+        if (!File.Exists(path))
+        {
+            return;
+        }
+
+        try
+        {
+            ContextualActionTuning? saved = JsonSerializer.Deserialize<ContextualActionTuning>(File.ReadAllText(path));
+            if (saved != null)
+            {
+                ApplyAction(saved);
+            }
+        }
+        catch (Exception error) when (error is IOException or JsonException or UnauthorizedAccessException)
+        {
+            _status.Text = "Saved Upper Slash settings were unreadable; using defaults.";
+            GD.PushWarning($"[AerialTuningPanel] {error.Message}");
+        }
+    }
+
+    private void LoadAerial()
     {
         string path = ProjectSettings.GlobalizePath(SavePath);
         if (!File.Exists(path))
@@ -194,4 +284,7 @@ public partial class AerialTuningPanel : PanelContainer
 
     /// <summary>Test and automation hook: the same path the sliders take.</summary>
     internal void ApplyForTest(AerialTuning tuning) => Apply(tuning.Clamped(), refresh: true);
+
+    /// <summary>Test hook for the Upper Slash values (same path as the sliders).</summary>
+    internal void ApplyActionForTest(ContextualActionTuning tuning) => ApplyAction(tuning, refresh: true);
 }
