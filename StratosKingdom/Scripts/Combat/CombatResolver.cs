@@ -15,6 +15,8 @@ public sealed record HitContact(
     CombatActor Defender,
     string HurtVolume,
     Vector3 Point,
+    Vector3 SurfacePoint,
+    Vector3 SurfaceNormal,
     int WorldTick);
 
 public enum HitOutcome
@@ -45,6 +47,12 @@ public sealed record HitResult(
     int DefenderHpAfter,
     string Detail)
 {
+    // Presentation data from the winning overlap. Point used by the LOS query stays separate.
+    public Vector3 ContactPosition { get; init; }
+    public Vector3 ContactNormal { get; init; }
+    public Vector3 ImpactDirection { get; init; }
+    public bool IsFinisher { get; init; }
+
     public override string ToString() =>
         $"t={WorldTick} {Attack} {AbilityId} -> {Defender}[{HurtVolume}] {Outcome}{(Outcome == HitOutcome.Effective ? $" {Damage} dmg, {Reaction}, hp {DefenderHpAfter}" : string.Empty)} {Detail}".TrimEnd();
 }
@@ -212,9 +220,10 @@ public sealed class CombatResolver
                     continue;
                 }
 
-                if (FirstOverlap(hit.Radius, defender, out string volume, out Vector3 point))
+                if (FirstOverlap(hit.Radius, defender, out HurtShape shape, out Vector3 point))
                 {
-                    _contacts.Add(new HitContact(attacker, execution, hit, attack, defender, volume, point, worldTick));
+                    Vector3 surface = HitShapeMath.ContactOnHurtShape(point, shape, attacker.ChestPosition, out Vector3 normal);
+                    _contacts.Add(new HitContact(attacker, execution, hit, attack, defender, shape.Name, point, surface, normal, worldTick));
                 }
             }
         }
@@ -227,7 +236,7 @@ public sealed class CombatResolver
         && defender.Hurtbox is { Enabled: true };
 
     /// <summary>Samples in order (new centre first), hurt volumes in list order: the first overlap registers.</summary>
-    private bool FirstOverlap(float radius, CombatActor defender, out string volume, out Vector3 point)
+    private bool FirstOverlap(float radius, CombatActor defender, out HurtShape overlap, out Vector3 point)
     {
         _shapes.Clear();
         defender.Hurtbox!.CollectShapes(_shapes);
@@ -237,14 +246,14 @@ public sealed class CombatResolver
             {
                 if (HitShapeMath.Overlaps(sample, radius, shape))
                 {
-                    volume = shape.Name;
+                    overlap = shape;
                     point = sample;
                     return true;
                 }
             }
         }
 
-        volume = string.Empty;
+        overlap = default;
         point = Vector3.Zero;
         return false;
     }
@@ -301,14 +310,21 @@ public sealed class CombatResolver
                 hit.Reaction, attacker.Id, push, hit.KnockbackUnits, hit.LaunchUpSpeed, hit.LaunchHorizontalSpeed, worldTick));
         }
 
-        if (Rules.HitstopEnabled && hit.HitstopTicks > 0)
+        int hitstop = Rules.GetHitstopTicks(hit.HitstopTicks);
+        if (hitstop > 0)
         {
-            attacker.RequestHitstop(hit.HitstopTicks);
-            defender.RequestHitstop(hit.HitstopTicks);
+            attacker.RequestHitstop(hitstop);
+            defender.RequestHitstop(hitstop);
         }
 
         defender.LastHitTaken = $"t={worldTick} {damage} dmg from {attacker.DisplayName} {abilityId}, {hit.Reaction}";
-        return Result(worldTick, contact, abilityId, HitOutcome.Effective, damage, hit.Reaction, $"group {group:x}");
+        return Result(worldTick, contact, abilityId, HitOutcome.Effective, damage, hit.Reaction, $"group {group:x}") with
+        {
+            ContactPosition = contact.SurfacePoint,
+            ContactNormal = contact.SurfaceNormal,
+            ImpactDirection = new Vector3(push.X, 0.0f, push.Y),
+            IsFinisher = melee.IsFinisher,
+        };
     }
 
     private HitResult Result(int worldTick, HitContact contact, StringName abilityId, HitOutcome outcome, int damage, HitReactionKind reaction, string detail)

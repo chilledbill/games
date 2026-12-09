@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Godot;
 using StratosKingdom.Abilities;
 using StratosKingdom.Characters;
@@ -20,7 +21,19 @@ public partial class ActorPresenter : Node
 {
     private Vector3 _weaponRestPosition;
     private Vector3 _weaponRestRotation;
-    private CombatActor? _actor;
+    private SwordTrail? _trail;
+    private ExecutionId _lastWhoosh;
+    private Vector3 _impactRestPosition;
+    private Vector3 _impactLocalOffset;
+    private int _recoilTicks;
+    private int _recoilDuration;
+    private int _flashTicks;
+    private readonly List<(MeshInstance3D Mesh, Material? Original)> _flashMeshes = new();
+    private readonly StandardMaterial3D _flashMaterial = new()
+    {
+        AlbedoColor = Colors.White,
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+    };
 
     [Export]
     public Node3D? VisualRoot { get; set; }
@@ -30,6 +43,13 @@ public partial class ActorPresenter : Node
 
     [Export]
     public MeshInstance3D? GroundShadow { get; set; }
+
+    /// <summary>Mesh-only subtree. Excludes shadows, reticles and collision geometry.</summary>
+    [Export]
+    public Node3D? ImpactModel { get; set; }
+
+    [Export] public Vector3 BladeBase { get; set; } = new(0.0f, 0.095f, 0.0f);
+    [Export] public Vector3 BladeTip { get; set; } = new(0.0f, 0.945f, 0.0f);
 
     /// <summary>Sword hover amplitude, meters (cosmetic).</summary>
     [Export]
@@ -45,11 +65,132 @@ public partial class ActorPresenter : Node
 
     public void Initialize(CombatActor actor)
     {
-        _actor = actor;
         if (WeaponPivot != null)
         {
             _weaponRestPosition = WeaponPivot.Position;
             _weaponRestRotation = WeaponPivot.Rotation;
+        }
+
+        if (ImpactModel != null)
+        {
+            _impactRestPosition = ImpactModel.Position;
+            foreach (Node child in ImpactModel.FindChildren("*", nameof(MeshInstance3D), true, false))
+            {
+                var mesh = (MeshInstance3D)child;
+                _flashMeshes.Add((mesh, mesh.MaterialOverride));
+            }
+        }
+    }
+
+    /// <summary>Called after the actual sword pose is sampled. Returns one whoosh cue per swing.</summary>
+    public bool SampleSwing(CombatActor actor, bool showTrail, out bool finisher)
+    {
+        finisher = false;
+        if (WeaponPivot == null || actor.IsFrozenThisTick || actor.IsDefeated
+            || actor.Abilities?.ActiveExecution is not { Melee: { Attack.Hits.Count: > 0 } melee } execution)
+        {
+            _trail?.EndSampling();
+            return false;
+        }
+
+        // The pose uses the post-advance local tick, so sample the end of wind-up as well.
+        int start = melee.Attack.Hits[0].StartTick;
+        int end = melee.Attack.Hits[^1].EndTickExclusive;
+        int tick = execution.LocalTick;
+        finisher = melee.IsFinisher;
+        if (showTrail && tick >= start - 2 && tick <= end + 2)
+        {
+            if (_trail == null)
+            {
+                _trail = new SwordTrail { Name = "SwordTrail" };
+                AddChild(_trail);
+            }
+
+            _trail.Sample(WeaponPivot, BladeBase, BladeTip, finisher);
+        }
+        else
+        {
+            _trail?.EndSampling();
+        }
+
+        if (tick < start - 1 || tick >= end || _lastWhoosh == execution.Id)
+        {
+            return false;
+        }
+
+        _lastWhoosh = execution.Id;
+        return true;
+    }
+
+    public void StartImpact(Vector3 direction, bool finisher, bool flash)
+    {
+        if (ImpactModel == null)
+        {
+            return;
+        }
+
+        // PROVISIONAL. This offset is independent of gameplay knockback and hitstop.
+        _impactLocalOffset = ImpactModel.GetParentNode3D().GlobalBasis.Inverse() * direction
+            * (finisher ? 0.15f : 0.085f);
+        _recoilDuration = finisher ? 9 : 6;
+        _recoilTicks = _recoilDuration;
+        if (flash)
+        {
+            _flashTicks = finisher ? 4 : 3;
+            SetFlash(true);
+        }
+    }
+
+    public void AdvanceImpact()
+    {
+        if (_recoilTicks > 0 && ImpactModel != null)
+        {
+            float weight = _recoilTicks / (float)_recoilDuration;
+            ImpactModel.Position = _impactRestPosition + _impactLocalOffset * weight * weight;
+            _recoilTicks--;
+        }
+        else if (ImpactModel != null && ImpactModel.Position != _impactRestPosition)
+        {
+            ImpactModel.Position = _impactRestPosition;
+        }
+
+        if (_flashTicks > 0 && --_flashTicks == 0)
+        {
+            SetFlash(false);
+        }
+    }
+
+    public void ClearTrail() => _trail?.Clear();
+
+    public void ClearFlash()
+    {
+        _flashTicks = 0;
+        SetFlash(false);
+    }
+
+    public void ClearImpact()
+    {
+        ClearFlash();
+        _recoilTicks = 0;
+        if (ImpactModel != null)
+        {
+            ImpactModel.Position = _impactRestPosition;
+            ImpactModel.ResetPhysicsInterpolation();
+        }
+    }
+
+    public void ResetFeedback()
+    {
+        _lastWhoosh = default;
+        ClearTrail();
+        ClearImpact();
+    }
+
+    private void SetFlash(bool active)
+    {
+        foreach ((MeshInstance3D mesh, Material? original) in _flashMeshes)
+        {
+            mesh.MaterialOverride = active ? _flashMaterial : original;
         }
     }
 

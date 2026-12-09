@@ -64,8 +64,9 @@ Status labels: **OPEN** = unknown, needs evidence; **APPROX** = deliberate appro
 | C4 | Wall contact | DIFFERENT | KH2 base swings recoil off walls (BG-hit flag, motion 41/43); we refuse contacts blocked by walls and do not recoil (D-016). |
 | C5 | Hit reactions | APPROX | Hit-back push and launch flight follow reported formulas; flinch hold (30 ticks) and down time (40 ticks) are PROVISIONAL; no front/back flinch distinction. |
 | C6 | Damage | PARTIAL | KH2 steps 1–4 (stat − defense, clamp, weaknesses × power, round up). Difficulty, boosts, low-HP rules not applied. Lab stats PROVISIONAL (Strength 10, power 100). |
-| C7 | Hitstop | OPEN | Off by default; 3 / 5 ticks when enabled are PROVISIONAL. KH2 behavior to be measured. |
+| C7 | Hitstop | OPEN | Off by default. The 1× setting uses the PROVISIONAL authored 3 / 5 ticks. The Lab can scale requests from 0× to 2×. KH2 behavior to be measured. |
 | C8 | Input buffer | OPEN | One slot, 20 actor ticks, PROVISIONAL (D-017). |
 | C9 | Attack facing | APPROX | The swing turns instantly to its target (else the stick) at its start and keeps that facing; KH2's exact turn rule is not extracted. No combo direction lock (reference PORT-ONLY). |
 | C10 | Body push | DIFFERENT | KH2 pushes overlapping bodies apart by weight; here bodies simply block each other (a lunge stops at the target). |
+| C11 | Impact presentation | PROVISIONAL | Blade trails, hurt-surface sparks, white flash, mesh recoil, camera impulse and synthesized audio are original tuning for the capsule prototype. |
 

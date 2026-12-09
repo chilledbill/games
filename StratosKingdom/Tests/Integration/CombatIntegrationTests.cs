@@ -9,6 +9,7 @@ using StratosKingdom.Combat;
 using StratosKingdom.Core;
 using StratosKingdom.Debug;
 using StratosKingdom.InputSystem;
+using StratosKingdom.Presentation;
 using StratosKingdom.Tests.Framework;
 
 namespace StratosKingdom.Tests.Integration;
@@ -66,8 +67,13 @@ public static class CombatIntegrationTests
         yield return new IntegrationTestCase("T14-b", "Root motion into a wall is truncated; no hit through the wall", RootMotionIntoWall);
         yield return new IntegrationTestCase("T15-b", "Target defeated mid-swing: swing finishes cleanly, no stale target, next swing has none", TargetDefeatedMidSwing);
         yield return new IntegrationTestCase("T20-a", "Hitstop: both freeze 3 ticks, one hit event, buffered press survives and lands late", HitstopWithBufferedPress);
+        yield return new IntegrationTestCase("T20-b", "Hitstop scale preserves authored normal/finisher difference and works with cosmetics off", ScaledHitstop);
         yield return new IntegrationTestCase("T26-b", "Reset after combat restores HP, ledgers, combo state and buffer", ResetAfterCombat);
         yield return new IntegrationTestCase("T24-b", "Combat scenario digest is identical on repeated runs", RepeatableCombatScenario);
+        yield return new IntegrationTestCase("T24-c", "Cosmetic feedback leaves camera-relative combat simulation identical", FeedbackDoesNotChangeCombat);
+        yield return new IntegrationTestCase("FX-01", "Effective contact flashes and recoils the mesh, renders sparks and offsets the camera", ConfirmedHitFeedback);
+        yield return new IntegrationTestCase("FX-02", "A whiff shows a blade trail without any impact spark, flash or camera kick", WhiffFeedback);
+        yield return new IntegrationTestCase("FX-03", "Feedback panel clicks never queue a sword swing", FeedbackPanelInput);
     }
 
     /// <summary>A press every 6 ticks (2 held, 4 released) until <paramref name="untilTick"/>.</summary>
@@ -319,6 +325,104 @@ public static class CombatIntegrationTests
         t.True(dummy.Abilities.ActiveExecution == null, "dummy reaction ended");
         t.Near(-1.2, dummy.GlobalPosition.Z, 0.001, "dummy back at its spawn (not pushed out of the player's old position)");
         t.Near(0.0, lab.Player.GlobalPosition.Z, 0.001, "player back at its spawn");
+        await h.Unload(lab);
+    }
+
+    private static async Task ScaledHitstop(IntegrationHarness h, TestContext t)
+    {
+        foreach (float scale in new[] { 0.0f, 2.0f })
+        {
+            LabInstance lab = await LoadWithLayout(h, CombatLab.Fixture120LayoutIndex, tick => Mash(tick, 70));
+            lab.Lab.Feedback!.Settings.Enabled = false;
+            lab.Lab.Feedback.ApplySettings();
+            lab.World.SetRules(lab.World.Resolver.Rules.CopyWith(hitstop: true, hitstopScale: scale));
+            using var recorder = new CombatRecorder(lab);
+            await h.RunTicks(lab.World, 110);
+            var hits = recorder.Hits.Where(hit => hit.Outcome == HitOutcome.Effective).ToArray();
+            t.Equal(3, hits.Length, $"three connected attacks at {scale}x");
+            t.Equal(1, hits.Count(hit => hit.IsFinisher), "one finisher");
+            t.Equal((int)(11 * scale), lab.Player.FrozenTicksTotal, "attacker freezes for (3 + 3 + 5) × scale");
+            t.Equal(lab.Player.FrozenTicksTotal, lab.Dummy(0).FrozenTicksTotal, "same for defender");
+            t.Equal(0, lab.Dummy(1).FrozenTicksTotal, "uninvolved actor never freezes");
+            await h.Unload(lab);
+        }
+    }
+
+    private static async Task FeedbackDoesNotChangeCombat(IntegrationHarness h, TestContext t)
+    {
+        string withFeedback = await CombatScenario.RunAndDigest(h, t, feedbackEnabled: true);
+        string withoutFeedback = await CombatScenario.RunAndDigest(h, t, feedbackEnabled: false);
+        t.Equal(withoutFeedback, withFeedback, "same hit ticks, actions, HP, positions, targeting and logical camera yaw");
+    }
+
+    private static async Task ConfirmedHitFeedback(IntegrationHarness h, TestContext t)
+    {
+        LabInstance lab = await LoadWithLayout(h, CombatLab.Fixture120LayoutIndex, tick => new ScriptedPad { Attack = tick == 0 });
+        CombatActor dummy = lab.Dummy(0);
+        Node3D model = dummy.Presenter!.ImpactModel!;
+        MeshInstance3D body = model.GetNode<MeshInstance3D>("Body");
+        MeshInstance3D sparks = lab.Lab.Feedback!.GetNode<MeshInstance3D>("HitSparks");
+        Camera3D camera = lab.Context.CameraRig!.Camera!;
+        HurtShape shapeAtHit = default;
+        void SampleHurtShape(HitResult result)
+        {
+            shapeAtHit = dummy.Hurtbox!.Volumes.Single(volume => volume.Name.ToString() == result.HurtVolume).ToShape();
+        }
+
+        lab.World.Resolver.HitResolved += SampleHurtShape;
+        await h.RunTicks(lab.World, 10);
+        lab.World.Resolver.HitResolved -= SampleHurtShape;
+        HitResult hit = lab.World.Resolver.RecentResults.Single(result => result.Outcome == HitOutcome.Effective);
+        Vector3 offset = hit.ContactPosition - shapeAtHit.Center;
+        float radial = new Vector2(offset.X, offset.Z).Length();
+        float height = Mathf.Abs(offset.Y);
+        bool onSurface = shapeAtHit.Kind == HurtShapeKind.Sphere
+            ? Mathf.Abs(offset.Length() - shapeAtHit.Radius) < 0.001f
+            : (radial <= shapeAtHit.Radius + 0.001f && Mathf.Abs(height - shapeAtHit.HalfHeight) < 0.001f)
+                || (height <= shapeAtHit.HalfHeight + 0.001f && Mathf.Abs(radial - shapeAtHit.Radius) < 0.001f);
+        t.True(onSurface, "spark origin is on the winning hurt surface at the time of contact");
+        t.Near(1.0, hit.ContactNormal.Length(), 0.001, "contact normal is normalized");
+        t.True(hit.ImpactDirection.Dot(Vector3.Forward) > 0.99f, "impact direction matches the forward strike");
+        t.True(body.MaterialOverride is StandardMaterial3D { AlbedoColor: var color } && color == Colors.White, "white flash");
+        t.True((model.GlobalPosition - dummy.GlobalPosition).Dot(hit.ImpactDirection) > 0.01f, "model recoils independently of its body");
+        t.True(sparks.Visible, "spark burst is drawing");
+        t.True(Mathf.Abs(camera.HOffset) + Mathf.Abs(camera.VOffset) > 0.001f, "rendered view receives an impulse");
+        lab.Lab.Feedback.Settings.Enabled = false;
+        lab.Lab.Feedback.ApplySettings();
+        t.True(body.MaterialOverride == null && model.Position == Vector3.Zero, "master toggle restores the mesh");
+        t.False(sparks.Visible, "master toggle clears the burst");
+        t.True(camera.HOffset == 0.0f && camera.VOffset == 0.0f, "master toggle clears the render offset");
+        await h.Unload(lab);
+    }
+
+    private static async Task WhiffFeedback(IntegrationHarness h, TestContext t)
+    {
+        LabInstance lab = await LoadWithLayout(h, 3, tick => new ScriptedPad { Attack = tick == 0 });
+        await h.RunTicks(lab.World, 10);
+        var trail = lab.Player.Presenter!.GetNodeOrNull<SwordTrail>("SwordTrail");
+        t.True(trail?.Visible == true, "blade trail draws on a whiff");
+        t.Equal(0, lab.World.Resolver.RecentResults.Count, "whiff has no contact");
+        t.False(lab.Lab.Feedback!.GetNode<MeshInstance3D>("HitSparks").Visible, "no impact sparks");
+        t.True(lab.Dummy(0).Presenter!.ImpactModel!.GetNode<MeshInstance3D>("Body").MaterialOverride == null, "no flash");
+        Camera3D camera = lab.Context.CameraRig!.Camera!;
+        t.True(camera.HOffset == 0.0f && camera.VOffset == 0.0f, "no impact impulse");
+        await h.Unload(lab);
+    }
+
+    private static async Task FeedbackPanelInput(IntegrationHarness h, TestContext t)
+    {
+        LabInstance lab = h.LoadLab();
+        var input = lab.Context.DeviceInput!;
+        lab.Lab._UnhandledInput(new InputEventKey { Pressed = true, PhysicalKeycode = Key.Key7 });
+        var panel = lab.Lab.DebugUi!.GetChildren().OfType<CombatFeedbackPanel>().Single();
+        t.True(panel.Visible, "7 opens the settings");
+        Vector2 cursor = panel.GetGlobalRect().GetCenter();
+        input._Input(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = cursor });
+        input._Input(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Position = cursor });
+        t.False(input.CaptureFrame(0).Attack.Pressed, "panel click does not reach combat");
+        lab.Lab._UnhandledInput(new InputEventKey { Pressed = true, PhysicalKeycode = Key.Key7 });
+        input._Input(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = cursor });
+        t.True(input.CaptureFrame(1).Attack.Pressed, "the same click can attack while the panel is closed");
         await h.Unload(lab);
     }
 

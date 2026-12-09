@@ -27,9 +27,20 @@ public static class CombatScenario
         Jump = tick is >= 235 and < 250,
     };
 
-    public static async Task<string> RunAndDigest(IntegrationHarness harness, TestContext context)
+    public static async Task<string> RunAndDigest(IntegrationHarness harness, TestContext context, bool? feedbackEnabled = null)
     {
         LabInstance lab = await CombatIntegrationTests.LoadWithLayout(harness, CombatLab.Fixture120LayoutIndex, Script);
+        if (feedbackEnabled is { } enabled)
+        {
+            lab.Lab.Feedback!.Settings.Enabled = enabled;
+            lab.Lab.Feedback.ApplySettings();
+            harness.SetScript(lab, tick => Script(tick) with
+            {
+                LockOn = tick is 1 or 191,
+                Stick = tick == 9 ? new Vector2(0.45f, -0.8f) : Script(tick).Stick,
+            }, worldSpaceStick: false);
+        }
+
         var builder = new StringBuilder();
         CombatActor dummy = lab.Dummy(0);
         void Sample(int tick)
@@ -40,6 +51,10 @@ public static class CombatScenario
             var target = dummy.Abilities!.ActiveExecution;
             builder.Append($"{tick}:{p.X:0.0000},{p.Y:0.0000},{p.Z:0.0000}:{lab.Player.FacingYaw:0.0000}:{player?.Ability.Id}@{player?.LocalTick}");
             builder.Append($"|{d.X:0.0000},{d.Y:0.0000},{d.Z:0.0000}:{target?.Ability.Id}@{target?.LocalTick}:{dummy.Abilities.Attributes.Hp}\n");
+            if (feedbackEnabled.HasValue)
+            {
+                builder.Append($"view {lab.Context.CameraRig!.LogicalViewForward} target {lab.Player.Targeting!.PrimaryTarget} frozen {lab.Player.FrozenTicksTotal}\n");
+            }
         }
 
         void Hit(HitResult result) => builder.Append($"hit {result}\n");

@@ -51,6 +51,35 @@ public static class HitShapeMath
         _ => SphereColumn(sphereCenter, sphereRadius, shape.Center, shape.Radius, shape.HalfHeight),
     };
 
+    /// <summary>Surface nearest the winning attack sample, for presentation only.</summary>
+    public static Vector3 ContactOnHurtShape(Vector3 sample, in HurtShape shape, Vector3 attacker, out Vector3 normal)
+    {
+        Vector3 towardSample = sample - shape.Center;
+        if (shape.Kind == HurtShapeKind.Sphere)
+        {
+            Vector3 direction = towardSample.IsZeroApprox() ? attacker - shape.Center : towardSample;
+            normal = direction.IsZeroApprox() ? Vector3.Forward : direction.Normalized();
+            return shape.Center + normal * shape.Radius;
+        }
+
+        float height = Mathf.Clamp(towardSample.Y, -shape.HalfHeight, shape.HalfHeight);
+        Vector3 radial = new(towardSample.X, 0.0f, towardSample.Z);
+        // At the top or bottom cap the winning sample can be inside the radius.
+        if (Mathf.Abs(towardSample.Y) >= shape.HalfHeight && radial.LengthSquared() <= shape.Radius * shape.Radius)
+        {
+            normal = Vector3.Up * Mathf.Sign(towardSample.Y);
+            return shape.Center + radial + Vector3.Up * height;
+        }
+
+        if (radial.IsZeroApprox())
+        {
+            radial = new Vector3(attacker.X - shape.Center.X, 0.0f, attacker.Z - shape.Center.Z);
+        }
+
+        normal = radial.IsZeroApprox() ? Vector3.Forward : radial.Normalized();
+        return shape.Center + normal * shape.Radius + Vector3.Up * height;
+    }
+
     /// <summary>|d| &lt; r1 + r2.</summary>
     public static bool SphereSphere(Vector3 a, float ra, Vector3 b, float rb)
     {

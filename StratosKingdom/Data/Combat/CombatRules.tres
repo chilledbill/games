@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_script")
 HitstopEnabled = false
+HitstopScale = 1.0
 AttackBufferTicks = 20
 TargetsCannotDie = false
 Evidence = 3

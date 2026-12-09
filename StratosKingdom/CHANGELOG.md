@@ -2,6 +2,16 @@
 
 All dates are 2026. Versions are milestone builds of the Combat Lab prototype.
 
+## [0.2.1] - 2026-12-09 - Milestone 2 combat impact
+
+- Sword trails follow the posed blade. Confirmed impacts create directional sparks on the hurt
+  surface, a short white flash, mesh-only recoil, and a directional camera bump.
+- Finishers use a gold trail, a larger spark fan, a stronger recoil and camera bump, and a deeper
+  impact sound. Normal swings and finishers have their own synthesized whoosh and impact cues.
+- Press **6** to compare feedback on and off. Press **7** for individual effects, camera intensity,
+  sound volume, and the separate hitstop toggle and duration scale. Hitstop remains off by default.
+- Added regression coverage for confirmed-hit cues, whiffs, cosmetic equivalence and hitstop scaling.
+
 ## [0.2.0] — 2026-12-09 — Milestone 2: basic ground combat
 
 ### Added

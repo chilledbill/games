@@ -15,6 +15,13 @@ public partial class CombatRules : Resource
     [Export]
     public bool HitstopEnabled { get; set; }
 
+    /// <summary>Scales authored hitstop at resolution time. PROVISIONAL lab tuning.</summary>
+    [Export(PropertyHint.Range, "0,2,0.25")]
+    public float HitstopScale { get; set; } = 1.0f;
+
+    public int GetHitstopTicks(int authoredTicks) =>
+        HitstopEnabled ? Mathf.RoundToInt(authoredTicks * Mathf.Clamp(HitstopScale, 0.0f, 2.0f)) : 0;
+
     /// <summary>Lifetime of a buffered attack press, in actor ticks. PROVISIONAL (DecisionLog D-017).</summary>
     [Export(PropertyHint.Range, "1,60,1")]
     public int AttackBufferTicks { get; set; } = 20;
@@ -29,11 +36,12 @@ public partial class CombatRules : Resource
     [Export(PropertyHint.MultilineText)]
     public string EvidenceNotes { get; set; } = string.Empty;
 
-    public CombatRules CopyWith(bool? hitstop = null, bool? cannotDie = null, int? bufferTicks = null)
+    public CombatRules CopyWith(bool? hitstop = null, bool? cannotDie = null, int? bufferTicks = null, float? hitstopScale = null)
     {
         return new CombatRules
         {
             HitstopEnabled = hitstop ?? HitstopEnabled,
+            HitstopScale = hitstopScale ?? HitstopScale,
             AttackBufferTicks = bufferTicks ?? AttackBufferTicks,
             TargetsCannotDie = cannotDie ?? TargetsCannotDie,
             Evidence = Evidence,

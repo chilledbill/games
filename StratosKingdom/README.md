@@ -5,7 +5,7 @@ A third-person 3D action-combat prototype that recreates the **gameplay behavior
 fidelity, not visual fidelity: a capsule and a floating sword stand in for Sora and the
 Keyblade, and no original game files are needed or included.
 
-**Current state: Milestone 2 (basic ground combat) finished and waiting for your approval.**
+**Current state: Milestone 2 ground combat and impact feedback are ready for manual playtesting.**
 Milestone 1 (movement, camera, targeting) is in place underneath. Contextual ground moves
 (Milestone 3) are not started. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
@@ -76,8 +76,12 @@ Combat Lab tools:
 | Hitstop on/off (off by default) | 3 | — |
 | Targets cannot die on/off | 4 | — |
 | Restore HP/MP | 5 | — |
+| Toggle combat feedback for an A/B comparison | 6 | - |
+| Open feedback settings (trails, sparks, flashes, camera, sound, hitstop duration) | 7 | - |
 
-A step-by-step controller test plan is in [Docs/ControllerTesting.md](Docs/ControllerTesting.md).
+For a hit comparison, select the **120 u combo fixture** with F3 and reset with F5 between runs.
+The feedback switch controls cosmetics. Hitstop starts off and has its own switch and duration
+scale. See the [controller test plan](Docs/ControllerTesting.md).
 
 ## Tests
 

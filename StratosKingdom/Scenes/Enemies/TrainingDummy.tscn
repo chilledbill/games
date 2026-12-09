@@ -115,10 +115,11 @@ script = ExtResource("2_asc")
 InitialGrants = Array[ExtResource("9_ability_script")]([ExtResource("10_flinch"), ExtResource("11_launch")])
 StartingAttributes = ExtResource("6_attributes")
 
-[node name="ActorPresenter" type="Node" parent="ActorComponents" node_paths=PackedStringArray("VisualRoot", "GroundShadow")]
+[node name="ActorPresenter" type="Node" parent="ActorComponents" node_paths=PackedStringArray("VisualRoot", "GroundShadow", "ImpactModel")]
 script = ExtResource("4_presenter")
 VisualRoot = NodePath("../../VisualRoot")
 GroundShadow = NodePath("../../VisualRoot/GroundShadow")
+ImpactModel = NodePath("../../VisualRoot/Model")
 
 [node name="Hurtbox" type="Node3D" parent="."]
 script = ExtResource("12_hurtbox")
@@ -195,15 +196,17 @@ mesh = SubResource("BoxMesh_hard_tick")
 
 [node name="VisualRoot" type="Node3D" parent="."]
 
-[node name="Body" type="MeshInstance3D" parent="VisualRoot"]
+[node name="Model" type="Node3D" parent="VisualRoot"]
+
+[node name="Body" type="MeshInstance3D" parent="VisualRoot/Model"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.675, 0)
 mesh = SubResource("CylinderMesh_body")
 
-[node name="Head" type="MeshInstance3D" parent="VisualRoot"]
+[node name="Head" type="MeshInstance3D" parent="VisualRoot/Model"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.58, 0)
 mesh = SubResource("SphereMesh_head")
 
-[node name="FrontMarker" type="MeshInstance3D" parent="VisualRoot"]
+[node name="FrontMarker" type="MeshInstance3D" parent="VisualRoot/Model"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -0.22)
 mesh = SubResource("BoxMesh_front")
 

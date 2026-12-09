@@ -110,8 +110,30 @@ public partial class PlayerInputSource : Node, ICommandSource
         Input.JoyConnectionChanged -= OnJoyConnectionChanged;
     }
 
+    private readonly HashSet<MouseButton> _uiMouseButtons = new();
+
+    /// <summary>Optional screen-space UI filter. A click stays with whoever received its press.</summary>
+    public System.Func<Vector2, bool>? IgnoreMousePressAt { get; set; }
+
     public override void _Input(InputEvent inputEvent)
     {
+        if (inputEvent is InputEventMouseButton mouse)
+        {
+            if (mouse.Pressed && IgnoreMousePressAt?.Invoke(mouse.Position) == true)
+            {
+                _uiMouseButtons.Add(mouse.ButtonIndex);
+                return;
+            }
+
+            if (!mouse.Pressed && _uiMouseButtons.Remove(mouse.ButtonIndex))
+            {
+                return;
+            }
+
+            // A fresh gameplay press supersedes a UI press if focus was lost before release.
+            _uiMouseButtons.Remove(mouse.ButtonIndex);
+        }
+
         HandleInputEvent(inputEvent);
     }
 

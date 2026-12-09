@@ -1,11 +1,11 @@
 # Development status
 
-Last updated: **2026-12-09** · Build: 0.2.0
+Last updated: **2026-12-09** · Build: 0.2.1
 
 ## Current milestone
 
-**Milestone 2 — basic ground combat: implemented and tested. Waiting for the owner's approval**
-(controller feel test, Docs/ControllerTesting.md section G) before Milestone 3 starts.
+**Milestone 2 — ground combat and impact feedback are ready for manual playtesting.**
+See sections G and H in Docs/ControllerTesting.md. Milestone 3 requires the owner's approval.
 
 Master v2.1 phases covered: 0 (skeleton), 1 (locomotion, camera, soft/hard lock) and 2 (basic
 melee: two normals + finisher, data timelines, root motion, hit ledger, contact count, three
@@ -25,11 +25,11 @@ targets).
 | Attacks | Vertical Slash (151), Horizontal Slash (153), finisher (155) as ASC abilities with root-motion curves, hit windows, chain windows; facing committed at the swing's start |
 | Hits | Explicit hit spheres on authored paths with KH2 sweep; explicit hurt columns/spheres with KH2 overlap; CombatResolver in stable order; line of sight; per-target ledger (once per live attack, re-hit interval, groups, cleared at attack end); KH2 damage steps 1–4; strongest reaction per tick |
 | Reactions | Flinch with KH2 hit-back push; launch with KH2 blow flight and down time; defeat at 0 HP |
-| Hitstop | Per actor, off by default, from the next tick, max of overlapping requests; input captured during it |
+| Hitstop | Per actor, off by default, from the next tick, max of overlapping requests; input captured during it. Lab duration scale 0×–2×, independent of cosmetics |
 | Buffer | One-slot attack buffer, actor-time expiry, replace/consume/drop/expire explicit |
-| Presentation | Procedural sword following the hit path (wind-up, swing, recovery) |
+| Presentation | Procedural sword and blade trails, confirmed-contact sparks, mesh-only white flash and recoil, camera render impulses, synthesized swing and hit sounds, stronger finisher cues |
 | Lab | Arena, player, sword, three dummies, overlay (compact/full, combo counter, row verdicts, hits, target HP), Input Monitor (F12, buffer footer), hit/hurt drawing (1), Combo Master (2), hitstop (3), targets cannot die (4), restore HP/MP (5), combo fixtures 120 u / 250 u, reload tuning (incl. combo table, rules), export, frame-rate modes |
-| Tests | 86 automated tests + render-rate digest script (movement and combat) |
+| Tests | 91 automated tests + render-rate digest script (movement and combat) |
 
 ## Unfinished (by plan)
 
@@ -56,16 +56,16 @@ targets).
 
 ## Test results
 
-Executed 2026-12-09 in this workspace (Linux x86_64, Godot 4.7.2 .NET headless, .NET SDK 8.0.134):
+Executed 2026-12-09 for the impact pass (Windows x64, Godot 4.7.2 .NET, .NET SDK 10.0.405,
+target framework net8.0). Tests used a writable temporary Godot user-data profile and disabled the
+NuGet audit for this offline run.
 
 | Command | Result |
 |---|---|
-| `dotnet build` | 0 warnings, 0 errors |
-| `Tools/run_tests.sh` (`godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn`) | **86 passed, 0 failed** (454 checks), exit code 0, clean shutdown, ~2.1 s of tests |
-| `Tools/run_render_rate_check.sh` (T24) | **PASS**: digest `1E84C16EB2AD04DC-D277E16023FBF798` (movement-combat) identical at 30, 60, 120, 144, 240 fps; movement half unchanged since 0.1.0 |
-| `godot --path . res://Tests/LabScreenshot.tscn` (virtual display, software GL) | Scene renders; combo hit frame, finisher launch, hit/hurt drawing, overlay and monitor buffer footer checked visually |
-| `Tools/*.ps1` (Windows PowerShell) | Not executed here (no Windows host); same commands as the .sh scripts |
-| Reference cross-check: `cargo test -p character-core --test sim` (jump/landing subset) on the pinned commit | 12/12 passed (0.1.0); used to confirm frame-level landing behavior |
+| `dotnet build` | 0 warnings, 0 errors with audit disabled |
+| `Tools/run_tests.ps1 -Godot <console-exe>` | **91 passed, 0 failed** (483 checks), including effective-hit cues, whiff, UI input isolation, separate hitstop scaling and simulation equivalence with cosmetics on/off |
+| `Tools/run_render_rate_check.ps1 -Godot <console-exe>` | **PASS**. Digest `1E84C16EB2AD04DC-D277E16023FBF798` matches 0.2.0 at 30, 60, 120, 144 and 240 fps |
+| `godot --path . --fixed-fps 60 res://Tests/LabScreenshot.tscn` and a scripted impact capture | Normal and finisher frames and the settings panel rendered with Compatibility/OpenGL on Windows. Audio balance and controller feel await manual playtesting. |
 
 Spec acceptance tests covered so far: T01, T02, T03, **T04** (120 u: 151→153→155, pure and in
 physics), **T05** (250 u: 153→151→155), **T06** (whiff alternation, count stays 1; Combo Master
@@ -109,7 +109,7 @@ Measured values (tests print these):
 | Knockback normals / finisher launch | 125 u / up 4, horizontal 45 | REF-EXE reported (first swing, finishers) | ground_*.tres |
 | Damage | Strength 10, power 100, dummy Defense 0, HP 100 | PROVISIONAL (lab) | Data/Attributes, ground_*.tres |
 | Flinch hold / launch down time | 30 / 40 ticks | PROVISIONAL | hit_flinch.tres, hit_launch.tres |
-| Hitstop | off; 3 normals / 5 finisher when on | PROVISIONAL | CombatRules.tres, ground_*.tres |
+| Hitstop | Off by default. At 1×, 3 normal / 5 finisher ticks. | PROVISIONAL | CombatRules.tres, ground_*.tres |
 | Attack buffer | 20 actor ticks, one slot | PROVISIONAL | CombatRules.tres |
 | Unit mapping | 100 u = 1 m | PROVISIONAL | Kh2Units.cs |
 

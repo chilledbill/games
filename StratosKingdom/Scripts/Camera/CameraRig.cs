@@ -18,6 +18,11 @@ public partial class CameraRig : Node3D
     private Vector3 _currentEye;
     private Vector3 _currentLook;
     private CombatActor? _subject;
+    private Vector3 _impactDirection;
+    private float _impactStrength;
+    private float _impactAge;
+    private float _impactDuration;
+    private Vector2 _baseCameraOffset;
 
     [Export]
     public Camera3D? Camera { get; set; }
@@ -48,6 +53,7 @@ public partial class CameraRig : Node3D
         if (Camera != null)
         {
             Camera.PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
+            _baseCameraOffset = new Vector2(Camera.HOffset, Camera.VOffset);
         }
     }
 
@@ -107,6 +113,37 @@ public partial class CameraRig : Node3D
 
         Model.SnapBehind(BuildSubject(_subject));
         SnapToModel();
+        ClearImpactImpulse();
+    }
+
+    /// <summary>PROVISIONAL, in-view offsets in meters. The camera model never receives them.</summary>
+    public void AddImpactImpulse(Vector3 direction, float intensity, bool finisher)
+    {
+        if (intensity <= 0.0f)
+        {
+            return;
+        }
+
+        float strength = Mathf.Clamp(intensity, 0.0f, 1.0f) * (finisher ? 0.09f : 0.045f);
+        if (_impactAge < _impactDuration * 0.25f && strength < _impactStrength)
+        {
+            return;
+        }
+
+        _impactDirection = direction;
+        _impactStrength = strength;
+        _impactDuration = finisher ? 0.18f : 0.12f;
+        _impactAge = 0.0f;
+    }
+
+    public void ClearImpactImpulse()
+    {
+        _impactStrength = 0.0f;
+        if (Camera != null)
+        {
+            Camera.HOffset = _baseCameraOffset.X;
+            Camera.VOffset = _baseCameraOffset.Y;
+        }
     }
 
     public override void _Process(double delta)
@@ -125,6 +162,28 @@ public partial class CameraRig : Node3D
         }
 
         Camera.LookAtFromPosition(eye, look, Vector3.Up);
+        UpdateImpactImpulse((float)delta);
+    }
+
+    private void UpdateImpactImpulse(float delta)
+    {
+        if (Camera == null || _impactStrength <= 0.0f)
+        {
+            return;
+        }
+
+        float progress = _impactAge / _impactDuration;
+        if (progress >= 1.0f)
+        {
+            ClearImpactImpulse();
+            return;
+        }
+
+        Basis view = Camera.GlobalBasis;
+        float magnitude = _impactStrength * (1.0f - progress) * (1.0f - progress) * Mathf.Cos(progress * 5.0f);
+        Camera.HOffset = _baseCameraOffset.X + _impactDirection.Dot(view.X) * magnitude;
+        Camera.VOffset = _baseCameraOffset.Y + (_impactDirection.Dot(view.Y) + 0.32f) * magnitude;
+        _impactAge += delta;
     }
 
     private void SnapToModel()

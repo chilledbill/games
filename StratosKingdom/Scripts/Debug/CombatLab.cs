@@ -6,6 +6,7 @@ using StratosKingdom.Characters;
 using StratosKingdom.Combat;
 using StratosKingdom.Core;
 using StratosKingdom.InputSystem;
+using StratosKingdom.Presentation;
 using StratosKingdom.Targeting;
 
 namespace StratosKingdom.Debug;
@@ -18,7 +19,7 @@ namespace StratosKingdom.Debug;
 /// F5 reset, F6 pause, F7 single tick, F8 diagnostic export, F9 slow motion, F10 frame-rate cap,
 /// F11 camera auto-swing, F12 Input Monitor, Delete defeat the current target.
 /// Combat (Milestone 2, number row): 1 hitbox/hurtbox drawing, 2 Combo Master, 3 hitstop,
-/// 4 targets cannot die, 5 restore HP/MP.
+/// 4 targets cannot die, 5 restore HP/MP, 6 feedback comparison, 7 feedback settings.
 /// Controller (lab only): Back/View reset, Start/Menu pause, D-pad right step,
 /// D-pad up slow motion, D-pad down defeat the current target.
 /// </summary>
@@ -43,6 +44,7 @@ public partial class CombatLab : Node3D
     private int _slowMotionIndex;
     private int _frameRateIndex;
     private string _lastExportPath = string.Empty;
+    private CombatFeedbackPanel? _feedbackPanel;
 
     [Export]
     public CombatWorld? World { get; set; }
@@ -66,6 +68,9 @@ public partial class CombatLab : Node3D
     /// <summary>Hit and hurt volume drawing (key 1).</summary>
     [Export]
     public HitboxVisualizer? Hitboxes { get; set; }
+
+    [Export] public CombatFeedback? Feedback { get; set; }
+    [Export] public CanvasLayer? DebugUi { get; set; }
 
     public IReadOnlyList<CombatActor> Dummies => _dummies;
 
@@ -114,6 +119,18 @@ public partial class CombatLab : Node3D
         }
 
         World.RegisterPlayer(PlayerOne);
+        Feedback?.ConnectWorld(World);
+        if (Feedback != null && DebugUi != null)
+        {
+            _feedbackPanel = new CombatFeedbackPanel();
+            DebugUi.AddChild(_feedbackPanel);
+            _feedbackPanel.Initialize(Feedback, World, UpdateLabStatus);
+            if (PlayerOne.DeviceInput != null)
+            {
+                PlayerOne.DeviceInput.IgnoreMousePressAt = position =>
+                    _feedbackPanel.Visible && _feedbackPanel.GetGlobalRect().HasPoint(position);
+            }
+        }
         if (Overlay != null)
         {
             Overlay.World = World;
@@ -281,6 +298,15 @@ public partial class CombatLab : Node3D
             case Key.Key5:
                 RestoreAttributes();
                 break;
+            case Key.Key6:
+                _feedbackPanel?.ToggleMaster();
+                break;
+            case Key.Key7:
+                if (_feedbackPanel != null)
+                {
+                    _feedbackPanel.Visible = !_feedbackPanel.Visible;
+                }
+                break;
         }
 
         UpdateLabStatus();
@@ -311,6 +337,7 @@ public partial class CombatLab : Node3D
         World.SetRules(hitstop
             ? current.CopyWith(hitstop: !current.HitstopEnabled)
             : current.CopyWith(cannotDie: !current.TargetsCannotDie));
+        _feedbackPanel?.SyncHitstop();
     }
 
     /// <summary>Lab: refill HP and MP of every actor that is still standing (reset revives defeated ones).</summary>
@@ -427,6 +454,7 @@ public partial class CombatLab : Node3D
         if (World.Rules is { ResourcePath: { Length: > 0 } rulesPath } && Reload<CombatRules>(rulesPath) is { } rules)
         {
             World.SetRules(rules);
+            _feedbackPanel?.SyncHitstop();
             reloaded.Add("combat rules");
         }
 
@@ -462,7 +490,8 @@ public partial class CombatLab : Node3D
         CombatRules rules = World.Resolver.Rules;
         bool comboMaster = PlayerOne?.Pawn?.Combo?.ComboMaster ?? false;
         Overlay.LabStatus = $"layout: {Layouts[_layoutIndex].Name} | frame mode: {FrameRateModes[_frameRateIndex].Label}{export}\n"
-            + $"combat: hitstop {(rules.HitstopEnabled ? "ON" : "off")} | Combo Master {(comboMaster ? "ON" : "off")} | targets {(rules.TargetsCannotDie ? "cannot die" : "can die")} | buffer {rules.AttackBufferTicks} ticks";
+            + $"combat: hitstop {(rules.HitstopEnabled ? "ON" : "off")} | Combo Master {(comboMaster ? "ON" : "off")} | targets {(rules.TargetsCannotDie ? "cannot die" : "can die")} | buffer {rules.AttackBufferTicks} ticks\n"
+            + $"feedback {(Feedback?.Settings.Enabled == true ? "ON" : "off")} [6 toggle, 7 settings]";
     }
 }
 

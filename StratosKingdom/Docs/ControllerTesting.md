@@ -109,6 +109,19 @@ rows.
 **4** makes targets unable to die (they stop at 1 HP), **5** refills HP. **F5** reset revives
 defeated dummies.
 
+## H. Combat impact comparison
+
+1. Use **F3** to select the **120 u combo fixture**. Leave hitstop off for the first comparison.
+   Play the three-hit combo, press **6** to turn feedback off, then **F5** to reset and repeat it.
+2. With feedback on, swing away from the dummy. Expect a sword trail and a whoosh on the swing.
+   Close in and land a hit, then look for the short white flash, recoil and contact sparks.
+   The finisher should read heavier, with a gold trail and a lower impact sound.
+3. Press **7** for the feedback panel. Try each switch and slider. Try looking sideways at a hit
+   while locked on, and check whether the camera bump feels proportional to the swing.
+4. Enable hitstop with **3** and compare **0×**, **1×** and **2×** in the panel. At **1×**, normal
+   hits freeze both participants for three ticks and finishers for five. The master feedback toggle
+   leaves this setting independent so you can compare the freeze by itself.
+
 ## Report back
 
 For each ✗ please note: what you did, what you expected from KH2FM, and what happened. A short

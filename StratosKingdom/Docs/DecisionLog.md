@@ -176,3 +176,25 @@ MoveAndSlide pushed it 0.35 m out. The reset now happens on a physics frame of i
 tick runs on the next frame. Runtime §6 reset rules are unchanged (no engine restart); T26-b checks
 exact spawn positions after a reset mid-combo.
 
+## D-019 Milestone 2 combat feedback (2026-12-09)
+
+`CombatFeedback` connects to the current world's `HitResolved` event and plays impact cues for
+effective results. The cue position projects the winning sweep sample onto the confirmed hurt
+surface. The original sample stays in the line-of-sight check. The result also carries the
+attacker's horizontal push direction, the surface normal for sparks and the execution's finisher
+flag. `ActorPresenter` samples the actual weapon pivot and blade endpoints for the ribbon and
+updates a separate mesh subtree for recoil and white flash. The render camera uses local
+`Camera3D.HOffset` and `VOffset`; input and targeting keep reading the logical camera model.
+
+All presentation tuning is PROVISIONAL. The Lab defaults are in
+`Data/Presentation/DefaultCombatFeedback.tres` and each feedback node edits a runtime copy.
+Trails and sparks decay in render time. Flash and mesh recoil advance on world ticks, including
+while an actor is in hitstop, so the mesh offset interpolates and both effects can be inspected by
+single-stepping. Normal/finisher flash stays bright for 3/4 ticks, recoil starts at 0.085/0.15 m
+and falls back over 6/9 ticks, and sparks use 7/12 streaks. Reset clears all active cues. Audio is
+synthesized from noise and oscillators in `CombatFeedbackAudio`; it uses zero external samples.
+
+Hitstop remains a resolver rule and starts off. At 1×, requests use the existing per-hit
+3/5-tick defaults. The Lab can scale future requests in 0.25 steps from 0× to 2×, rounded to
+whole ticks. The master cosmetics switch can therefore isolate presentation for an A/B comparison.
+

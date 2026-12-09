@@ -70,7 +70,7 @@ Scripts/  Core/       CombatWorld (tick phases), PlayerContext (+ PlayerInputMon
                       HitShapeMath, HitLedger (+DamageCalculator), KnockbackMotion, CombatResolver (phases 5/6), CombatRules
           Targeting/  TargetingController, TargetSelector (pure), TargetableComponent, TargetingSettings
           Camera/     CameraRig (presentation), Kh2CameraModel (pure), CameraParameters
-          Presentation/ ActorPresenter, Billboard
+          Presentation/ ActorPresenter, CombatFeedback (+ settings, sword trail, generated audio), Billboard
           Debug/      CombatLab, DebugOverlay, InputMonitor (F12, read-only), RangeVisualizer, HitboxVisualizer (key 1), DiagnosticExporter
           Enemies/    reserved (EnemyBrain, Milestone 7)
 Data/     Movement/ Camera/ Targeting/ Abilities/ Attributes/ ComboRules/ Combat/  (+ reserved Loadouts/ Enemies/ Spells/)
@@ -127,5 +127,7 @@ dates in DEVELOPMENT_STATUS.md.
   do not add Area3D damage callbacks.
 - A hit must never be applied twice for one live attack and target: use the defender's
   `HitLedger` (re-hit only through an authored interval).
+- CombatFeedback reads effective `HitResolved` results and the posed blade. Keep render impulses
+  on `Camera3D` only. Hitstop tuning lives in `CombatRules`, independently of the cosmetics toggle.
 - Do not require or bundle original Kingdom Hearts files, models, animations, textures or audio.
 - Do not copy PORT-ONLY behavior from the reference as KH2 behavior without evidence.
