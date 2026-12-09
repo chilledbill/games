@@ -131,9 +131,9 @@ public readonly record struct ComboRowVerdict(int RowId, int Motion, bool Passed
 /// (REF-EXE as reported). Pure: no nodes, no randomness, no score. Rules:
 /// <list type="number">
 /// <item>Row conditions: motion set, required ability equipped, air flag matches, finisher rows
-/// need count + offset ≥ max, normal rows need finishers ≤ 1.</item>
-/// <item>Range by kind: 1 primary target, 2 any candidate (locked on: only the lock, for rows
-/// with no ability), 3 conditions only, 0 never directly.</item>
+/// need count + offset â‰¥ max, normal rows need finishers â‰¤ 1.</item>
+/// <item>Range by kind: 1 primary target, 2 any candidate (the optional port filter narrows base rows
+/// to the locked target), 3 conditions only, 0 never directly.</item>
 /// <item>Walk passing rows in table order; take the first whose motion is not playing (or whose
 /// sub is itself). Remember the first repeated row's sub as the answer if nothing else wins.</item>
 /// <item>Nothing at all: the fallback row (5 ground, 9 air) joins the walk in its table place.</item>
@@ -175,7 +175,7 @@ public static class ComboResolver
             return $"{gap:0} u away (needs {row.Near:0}..{row.Far:0})";
         }
 
-        // Original y-down convention: valid when high' < −dy ≤ low'.
+        // Original y-down convention: valid when high' < âˆ’dy â‰¤ low'.
         float dyDown = -target.Dy;
         float low = row.Low;
         float high = row.High;
@@ -194,7 +194,7 @@ public static class ComboResolver
         if (!(row.InnerMin < target.FacingDot && target.FacingDot <= row.InnerMax))
         {
             float degrees = Mathf.RadToDeg(Mathf.Acos(Mathf.Clamp(target.FacingDot, -1.0f, 1.0f)));
-            return $"{degrees:0}° from the aim (needs dot {row.InnerMin:0.###}..{row.InnerMax:0.###})";
+            return $"{degrees:0}Â° from the aim (needs dot {row.InnerMin:0.###}..{row.InnerMax:0.###})";
         }
 
         return null;
@@ -341,8 +341,8 @@ public static class ComboResolver
         }
 
         // The fallback row joins the marked rows at its table place and the walk runs again.
-        int before = valid.Count(choice => IndexOf(rows, choice.Row.RowId) < fallbackIndex);
-        valid.Insert(before, new ComboChoice(rows[fallbackIndex], situation.Primary, ComboChoiceRoute.Fallback));
+        int fallbackInsertionIndex = valid.Count(choice => IndexOf(rows, choice.Row.RowId) < fallbackIndex);
+        valid.Insert(fallbackInsertionIndex, new ComboChoice(rows[fallbackIndex], situation.Primary, ComboChoiceRoute.Fallback));
         return Walk(rows, valid, situation);
     }
 

@@ -31,7 +31,7 @@ public enum LedgerOutcome
 /// Per-defender hit record (reference <c>combat_core::HitRecord</c>, REF-EXE as reported):
 /// <list type="bullet">
 /// <item>A live attack's mark must be clear before it can hit; marking happens on every registered hit.</item>
-/// <item>Effective if it comes from the defender's last group, its group is 0xff, or the group timer is ≤ 0.</item>
+/// <item>Effective if it comes from the defender's last group, its group is 0xff, or the group timer is â‰¤ 0.</item>
 /// <item>Effective hits count up within the same group, or remember a new group and restart at 0.</item>
 /// <item>Defenders with the timer flag (the player in KH2) set the group timer to 30 on each hit.</item>
 /// <item>A nonzero re-hit interval clears the mark again after that many ticks.</item>
@@ -44,8 +44,11 @@ public sealed class HitLedger
     public const int AnyGroup = 0xff;
     public const int PlayerGroupTimerTicks = 30;
 
+    private const int MarkUntilExecutionEnds = int.MaxValue;
+
     private readonly Dictionary<LiveAttackId, int> _marks = new();
-    private readonly List<LiveAttackId> _expired = new();
+    // Collect keys before changing the dictionary during countdown or execution cleanup.
+    private readonly List<LiveAttackId> _marksToUpdate = new();
 
     public HitLedger(bool usesGroupTimer)
     {
@@ -94,7 +97,7 @@ public sealed class HitLedger
         }
 
         // A zero interval keeps the mark until the attack ends; a positive one counts down.
-        _marks[attack] = rehitIntervalTicks > 0 ? rehitIntervalTicks : int.MaxValue;
+        _marks[attack] = rehitIntervalTicks > 0 ? rehitIntervalTicks : MarkUntilExecutionEnds;
         return effective ? LedgerOutcome.Effective : LedgerOutcome.Ineffective;
     }
 
@@ -107,16 +110,16 @@ public sealed class HitLedger
         }
 
         // Re-hit slots: count down; a slot that runs out clears the mark so the attack can hit again.
-        _expired.Clear();
+        _marksToUpdate.Clear();
         foreach ((LiveAttackId attack, int remaining) in _marks)
         {
-            if (remaining != int.MaxValue)
+            if (remaining != MarkUntilExecutionEnds)
             {
-                _expired.Add(attack);
+                _marksToUpdate.Add(attack);
             }
         }
 
-        foreach (LiveAttackId attack in _expired)
+        foreach (LiveAttackId attack in _marksToUpdate)
         {
             int remaining = _marks[attack] - 1;
             if (remaining <= 0)
@@ -133,16 +136,16 @@ public sealed class HitLedger
     /// <summary>The attack ended: clear its marks (all hit indices of that execution).</summary>
     public void ForgetExecution(ActorId attacker, ExecutionId execution)
     {
-        _expired.Clear();
+        _marksToUpdate.Clear();
         foreach (LiveAttackId attack in _marks.Keys)
         {
             if (attack.Attacker == attacker && attack.Execution == execution)
             {
-                _expired.Add(attack);
+                _marksToUpdate.Add(attack);
             }
         }
 
-        foreach (LiveAttackId attack in _expired)
+        foreach (LiveAttackId attack in _marksToUpdate)
         {
             _marks.Remove(attack);
         }
@@ -158,8 +161,8 @@ public sealed class HitLedger
 }
 
 /// <summary>
-/// KH2 damage routine, steps 1–4 (reference <c>combat-model.md</c> "Damage pipeline", REF-EXE as
-/// reported): stat − defense, clamp the base term, multiply by weaknesses and power, round up.
+/// KH2 damage routine, steps 1â€“4 (reference <c>combat-model.md</c> "Damage pipeline", REF-EXE as
+/// reported): stat âˆ’ defense, clamp the base term, multiply by weaknesses and power, round up.
 /// No minimum of 1 after weaknesses. Difficulty, boosts and low-HP rules are later milestones.
 /// </summary>
 public static class DamageCalculator
@@ -180,7 +183,9 @@ public static class DamageCalculator
         baseTerm = Math.Min(baseTerm, Math.Min(attacker.MaxStrength, defender.MaxDamage));
         baseTerm = Math.Max(baseTerm, Math.Max(attacker.MinStrength, defender.MinDamage));
         long numerator = (long)defender.ElementWeakness * defender.GeneralWeakness * power * baseTerm;
-        return (int)CeilDivide(numerator, 1_000_000);
+        // Each weakness and attack power is a percentage. Round once, after all three factors.
+        const int percentageDivisor = 100 * 100 * 100;
+        return (int)CeilDivide(numerator, percentageDivisor);
     }
 
     private static long CeilDivide(long numerator, long denominator)
