@@ -68,7 +68,7 @@ public partial class TestRunner : Node
         {
             var harness = new IntegrationHarness(this);
             IEnumerable<IntegrationTestCase> integration = IntegrationTests.All()
-                .Concat(CombatIntegrationTests.All()).Concat(EnemySpawnerTests.All()).Concat(EnemyBehaviorTests.All()).Concat(Milestone3IntegrationTests.All()).Concat(ReadabilityIntegrationTests.All()).Concat(AerialIntegrationTests.All()).Concat(UpperSlashInputTests.All());
+                .Concat(CombatIntegrationTests.All()).Concat(EnemySpawnerTests.All()).Concat(EnemyBehaviorTests.All()).Concat(Milestone3IntegrationTests.All()).Concat(ReadabilityIntegrationTests.All()).Concat(AerialIntegrationTests.All()).Concat(UpperSlashInputTests.All()).Concat(DefenseTests.All());
             foreach (IntegrationTestCase test in integration.Where(test => Matches(filter, test.Id, test.Name)))
             {
                 await RunIntegration(harness, test);
@@ -93,7 +93,17 @@ public partial class TestRunner : Node
         string movement = await RenderRateScenario.RunAndDigest(harness, context);
         string combat = await CombatScenario.RunAndDigest(harness, context);
         string aerial = await AerialScenario.RunAndDigest(harness, context);
-        string digest = $"{movement}-{combat}-{aerial}";
+        string defense = await RenderRateScenario.RunAndDigest(harness, context, lab =>
+        {
+            harness.SetScript(lab, tick => new InputSystem.ScriptedPad
+            {
+                Action = tick < 2 || tick is >= 32 and < 47 || tick == 91,
+                Stick = tick is >= 32 and < 55 ? Vector2.Right : Vector2.Zero,
+                Jump = tick is >= 80 and < 88,
+            });
+            return null;
+        });
+        string digest = $"{movement}-{combat}-{aerial}-{defense}";
         GD.Print($"DIGEST {digest} fixed_fps={Engine.GetFramesPerSecond():0} physics={Engine.PhysicsTicksPerSecond}");
         foreach (string note in context.Notes)
         {

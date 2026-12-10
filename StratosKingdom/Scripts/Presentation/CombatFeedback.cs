@@ -15,6 +15,7 @@ public partial class CombatFeedback : Node3D
     private readonly List<FeedbackVoice> _voices = new();
     private readonly ImmediateMesh _sparkMesh = new();
     private MeshInstance3D _sparks = null!;
+    private AudioStreamWav? _guardRing;
     private AudioStreamWav? _whoosh;
     private AudioStreamWav? _finisherWhoosh;
     private AudioStreamWav? _impact;
@@ -55,6 +56,7 @@ public partial class CombatFeedback : Node3D
             return;
         }
 
+        _guardRing = CombatFeedbackAudio.Create(true, false, guard: true);
         _whoosh = CombatFeedbackAudio.Create(impact: false, finisher: false);
         _finisherWhoosh = CombatFeedbackAudio.Create(impact: false, finisher: true);
         _impact = CombatFeedbackAudio.Create(impact: true, finisher: false);
@@ -176,6 +178,16 @@ public partial class CombatFeedback : Node3D
 
     private void OnHitResolved(HitResult hit)
     {
+        if (Settings.Enabled && hit.Outcome == HitOutcome.Guarded)
+        {
+            var profile = ImpactSettings(_world!.FindActor(hit.Defender)!.Team);
+            if (profile.Enabled)
+            {
+                Play(_guardRing, hit.ContactPosition, profile, impact: true, finisher: false);
+                if (SparksEnabled(profile)) AddBurst(hit, profile);
+            }
+            return;
+        }
         if (!Settings.Enabled || hit.Outcome != HitOutcome.Effective)
         {
             return;
@@ -241,7 +253,7 @@ public partial class CombatFeedback : Node3D
                 * (hit.IsFinisher ? 1.45f : 1.0f);
         }
 
-        _bursts.Add(new Burst(hit.ContactPosition, hit.IsFinisher, velocities, settings));
+        _bursts.Add(new Burst(hit.ContactPosition, hit.IsFinisher, velocities, settings, hit.Outcome == HitOutcome.Guarded));
         SetProcess(true);
     }
 
@@ -265,7 +277,8 @@ public partial class CombatFeedback : Node3D
             float brightness = settings.VisualScale(settings.SparkBrightness, burst.Finisher);
             float speedScale = settings.VisualScale(settings.SparkSpeed, burst.Finisher);
             Color tailColor = new(burst.Finisher ? new Color(1.0f, 0.48f, 0.12f) : new Color(1.0f, 0.76f, 0.34f), 0.0f);
-            Color tipColor = new(1.0f, 0.88f, 0.56f, Mathf.Clamp((1.0f - t) * brightness, 0.0f, 1.0f));
+            Color tipColor = burst.Guarded ? new Color(0.35f, 0.9f, 1f) : new Color(1f, 0.88f, 0.56f);
+            tipColor.A = Mathf.Clamp((1.0f - t) * brightness, 0.0f, 1.0f);
             int count = Mathf.Min(burst.Velocities.Length, Mathf.RoundToInt(settings.SparkCount
                 * (burst.Finisher ? 12.0f / 7.0f : 1.0f) * settings.VisualScale(1.0f, burst.Finisher)));
             if (count > 0 && !drewStreaks)
@@ -359,8 +372,9 @@ public partial class CombatFeedback : Node3D
         SetProcess(false);
     }
 
-    private sealed class Burst(Vector3 position, bool finisher, Vector3[] velocities, CombatFeedbackSettings settings)
+    private sealed class Burst(Vector3 position, bool finisher, Vector3[] velocities, CombatFeedbackSettings settings, bool guarded)
     {
+        public bool Guarded { get; } = guarded;
         public Vector3 Position { get; } = position;
         public bool Finisher { get; } = finisher;
         public Vector3[] Velocities { get; } = velocities;

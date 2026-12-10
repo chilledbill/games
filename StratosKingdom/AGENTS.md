@@ -125,8 +125,8 @@ dates in DEVELOPMENT_STATUS.md.
 
 - Work milestone by milestone (Master v2.1 §15). **Stop at each milestone boundary for the owner's
   approval.** Milestone 4 (aerial combat: air rows, Air Combo Plus, pursuit, launch, Upper Slash,
-  air flinch) is done; Milestone 5 (defense) needs approval.
-- Do not implement future-milestone systems early (guard, Dodge Roll, Aerial Dodge, Glide, Quick Run,
+  air flinch) is approved. Milestone 5 is ready for owner playtesting. Milestone 6 requires approval.
+- Do not implement future-milestone systems early (remaining advanced physical attacks, Glide,
   magic, advanced enemy AI, Reaction Commands, Revenge Value, Drive, summons, party, multiplayer).
 - Aerial rules (DecisionLog D-028): air rows in `SoraBaseAir.tres`; air whiffs advance the count; an
   air swing ending in the air carries its combo until landing; pursuit is fixed at the start
@@ -171,3 +171,5 @@ dates in DEVELOPMENT_STATUS.md.
   reset. Use broad experimental ranges with limits for physics, memory and rendering.
 - Do not require or bundle original Kingdom Hearts files, models, animations, textures or audio.
 - Do not copy PORT-ONLY behavior from the reference as KH2 behavior without evidence.
+
+Defenses use execution windows and equipment checks in the ASC. Preserve D-030 and the contextual priority table in Docs/Developer/11_Defensive_Abilities.md. V opens defensive practice and tuning.

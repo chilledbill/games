@@ -358,3 +358,6 @@ buffer", `ComboComponent` refuses any attack after a finisher unless the finishe
 (the finisher connected and another is allowed): reason `COMBO_COMPLETE`, and the buffer drops the
 press. Reference: "after the combo's last finisher nothing new starts until that animation ended".
 
+## D-030 Defensive follow-ups and interception (2026-12-10)
+
+Master sections 6 and 10 govern the conditional Square routes and the roll hold check. Guard recoil follows a guarded contact on the next phase 2, with damaging reactions first. Counterguard and Aerial Recovery validate their specific predecessor and window inside the ASC. Movement is committed at activation. Motion, shield and immunity never survive execution cleanup. Windows are half-open actor ticks. Newly appended enum IDs preserve serialized assets. The six defensive actions start equipped in the Lab; existing custom combo loadouts keep their own equipment. See [the decision table](Developer/11_Defensive_Abilities.md).

@@ -17,7 +17,10 @@ public sealed record HitContact(
     Vector3 Point,
     Vector3 SurfacePoint,
     Vector3 SurfaceNormal,
-    int WorldTick);
+    int WorldTick)
+{
+    public bool GuardVolume { get; init; }
+}
 
 public enum HitOutcome
 {
@@ -32,6 +35,8 @@ public enum HitOutcome
 
     /// <summary>The defender was already defeated before this tick's resolution.</summary>
     TargetGone,
+    Guarded,
+    Invulnerable,
 }
 
 /// <summary>What one contact did (GAS-Lite §4 HitResult). Kept for the overlay and tests.</summary>
@@ -227,10 +232,10 @@ public sealed class CombatResolver
                     continue;
                 }
 
-                if (FirstOverlap(hit.Radius, defender, out HurtShape shape, out Vector3 point))
+                if (FirstOverlap(attacker, hit, defender, out HurtShape shape, out Vector3 point, out bool guardVolume))
                 {
                     Vector3 surface = HitShapeMath.ContactOnHurtShape(point, shape, attacker.ChestPosition, out Vector3 normal);
-                    _contacts.Add(new HitContact(attacker, execution, hit, attack, defender, shape.Name, point, surface, normal, worldTick));
+                    _contacts.Add(new HitContact(attacker, execution, hit, attack, defender, shape.Name, point, surface, normal, worldTick) { GuardVolume = guardVolume });
                 }
             }
         }
@@ -243,16 +248,32 @@ public sealed class CombatResolver
         && defender.Hurtbox is { Enabled: true };
 
     /// <summary>Samples in order (new centre first), hurt volumes in list order: the first overlap registers.</summary>
-    private bool FirstOverlap(float radius, CombatActor defender, out HurtShape overlap, out Vector3 point)
+    private bool FirstOverlap(CombatActor attacker, HitSnapshot hit, CombatActor defender, out HurtShape overlap, out Vector3 point, out bool guardVolume)
     {
+        guardVolume = false;
+        HurtShape? shield = null;
         _shapes.Clear();
         defender.Hurtbox!.CollectShapes(_shapes);
+        var active = defender.Abilities?.ActiveExecution;
+        if (!hit.PiercesGuard && active != null && active.Ability.IsWindowOpen(ActionWindowKind.Guard, active.LocalTick))
+        {
+            Vector2 facing = AngleMath.DirectionFromYaw(defender.FacingYaw);
+            Vector2 incoming = AngleMath.ToPlanar(attacker.GlobalPosition - defender.GlobalPosition).Normalized();
+            if (facing.Dot(incoming) >= Mathf.Cos(Mathf.DegToRad(active.Ability.GuardHalfAngleDegrees)))
+            {
+                // PROVISIONAL shield at chest height, in front of the ordinary body hurt volumes.
+                var center = defender.ChestPosition + AngleMath.FromPlanar(facing * 0.35f);
+                shield = new HurtShape("Guard", HurtShapeKind.Sphere, center, 0.8f, 0);
+                _shapes.Insert(0, shield.Value);
+            }
+        }
         foreach (Vector3 sample in _samples)
         {
             foreach (HurtShape shape in _shapes)
             {
-                if (HitShapeMath.Overlaps(sample, radius, shape))
+                if (HitShapeMath.Overlaps(sample, hit.Radius, shape))
                 {
+                    guardVolume = shield == shape;
                     overlap = shape;
                     point = sample;
                     return true;
@@ -289,6 +310,20 @@ public sealed class CombatResolver
         if (ledger != LedgerOutcome.Effective)
         {
             return Result(worldTick, contact, abilityId, HitOutcome.Ineffective, 0, HitReactionKind.None, $"ledger: {ledger}");
+        }
+
+        AbilityExecution? defense = defender.Abilities?.ActiveExecution;
+        if (defense != null)
+        {
+            if (defense.Ability.IsWindowOpen(ActionWindowKind.Invulnerable, defense.LocalTick))
+                return Result(worldTick, contact, abilityId, HitOutcome.Invulnerable, 0, HitReactionKind.None, "evasion window");
+
+            if (contact.GuardVolume)
+            {
+                defense.GuardIntercepted = true;
+                return Result(worldTick, contact, abilityId, HitOutcome.Guarded, 0, HitReactionKind.None, "frontal guard")
+                    with { ContactPosition = contact.SurfacePoint, ContactNormal = contact.SurfaceNormal, ImpactDirection = contact.SurfaceNormal };
+            }
         }
 
         AttributeSet attackerStats = attacker.Abilities!.Attributes;

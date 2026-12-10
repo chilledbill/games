@@ -347,11 +347,11 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.92, 0.95, 0.98, 1)
 theme_override_constants/line_spacing = 0
 theme_override_font_sizes/font_size = 13
-text = "Keyboard | WASD move · Shift walk · J / left click attack · K action (Upper Slash) · Space jump · Arrows turn / zoom · F recenter · Tab lock · Z / C switch target
-Pad | Left stick move · Right stick turn / zoom · A / Cross attack · X / Square action · B / Circle jump · R3 recenter · RB / R1 lock · RT / R2 + right stick switch target
+text = "Keyboard | WASD move · Shift walk · J / left click attack · K defense / Upper Slash · Space jump · Arrows turn / zoom · F recenter · Tab lock · Z / C switch target
+Pad | Left stick move · Right stick turn / zoom · A / Cross attack · X / Square defense or Upper Slash · B / Circle jump · R3 recenter · RB / R1 lock · RT / R2 + right stick switch target
 Lab | F1 overlay · F2 ranges · F3 layout · F4 reload · F5 reset · F6 pause · F7 step · F8 export · F9 slow · F10 FPS · F11 auto-cam · F12 input
 Combat | Del defeat target · 1 hit / hurt volumes · 2 Combo Master · 3 hitstop · 4 targets cannot die · 5 restore HP / MP · 6 toggle feedback
-Tuning | 7 hit feedback · 8 spawner · 9 enemy AI · 0 combo abilities + isolation · G aerial + Upper Slash · H ability readout
+Tuning | 7 hit feedback · 8 spawner · 9 enemy AI · 0 combo abilities + isolation · V defense practice / tuning | G aerial + Upper Slash · H ability readout
 Pad lab | View / Share reset · Menu / Options pause · D-pad Right step · D-pad Up slow · D-pad Down defeat target"
 autowrap_mode = 3
 

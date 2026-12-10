@@ -4,10 +4,10 @@
 
 [resource]
 script = ExtResource("1_script")
-EquippedActions = Array[StringName]([])
+EquippedActions = Array[StringName]([&"guard", &"dodge_roll", &"quick_run", &"aerial_dodge", &"aerial_recovery", &"counterguard"])
 ComboPlus = 0
 NegativeCombo = false
 FinishingPlus = 0
 ComboMaster = false
 Evidence = 3
-EvidenceNotes = "Lab base loadout: nothing equipped (base-form Sora, three-step ground combo). Toggle abilities in the Combat Lab (key 0)."
+EvidenceNotes = "Lab base loadout: base ground combo and six defensive abilities. Edit combo abilities with 0 and defense with V."

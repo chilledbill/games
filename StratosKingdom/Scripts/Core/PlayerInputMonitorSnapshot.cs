@@ -37,6 +37,9 @@ public sealed record PlayerInputMonitorSnapshot(
     public string ComboLine { get; init; } = string.Empty;
 
     /// <summary>Running ability, its tick, gravity policy, and the action windows open now / next.</summary>
+    public string DefenseDecision { get; init; } = "";
+    public string DefenseWindows { get; init; } = "";
+    public string DefensePermissions { get; init; } = "";
     public string ActionLine { get; init; } = string.Empty;
 
     /// <summary>Upper Slash: ready / waiting / unavailable and why, the buffered action press, the last refusal.</summary>

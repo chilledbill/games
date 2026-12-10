@@ -37,6 +37,9 @@ public static class SwordPoseLibrary
 
     public static SwordPose Get(SwordMotionKind kind) => kind switch
     {
+        SwordMotionKind.Counterguard => new SwordPose(new(0, 1.5f, -0.4f), new(-1, 1.2f, 0),
+            new(0, -0.5f, 0), new(0, 0.6f, 0), SpinTurns: 1),
+
         // Overhead chop: sword raised high behind the head, body arches back, then pitches forward.
         SwordMotionKind.Vertical => new SwordPose(
             new Vector3(0.15f, 2.1f, 0.35f), new Vector3(-0.1f, 0.35f, -0.75f),

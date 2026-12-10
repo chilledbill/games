@@ -55,6 +55,10 @@ public partial class AbilityDefinition : Resource
     [Export]
     public int RecoveryTicks { get; set; }
 
+    [Export] public float DistanceMeters { get; set; }
+    [Export] public float RiseMeters { get; set; }
+    [Export] public float GuardHalfAngleDegrees { get; set; } = 65;
+
     [Export]
     public EvidenceLabel Evidence { get; set; } = EvidenceLabel.Provisional;
 

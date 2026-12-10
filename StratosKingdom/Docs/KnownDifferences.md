@@ -15,7 +15,7 @@ Status labels: **OPEN** = unknown, needs evidence; **APPROX** = deliberate appro
 | M6 | Collision body | APPROX | Capsule r 0.35 m / h 1.7 m instead of KH2's r 0.9 m sphere + lower wall sphere. Wall standoff and step behavior differ. Stairs/slopes not modeled (flat arena). |
 | M7 | Ceilings | APPROX | Rising into a ceiling switches to a fall from rest. KH2's "<49% of intended rise" test and 16-frame air-command lock are not implemented. |
 | M8 | Landing button acceptance | OPEN | Buttons other than jump accepted from landing tick 8 (reference hypothesis). |
-| M9 | Ledge grab, High Jump, Aerial Dodge, Glide, Quick Run, Dodge Roll | SCOPE | Later milestones. Airborne jump is refused with MISSING_TAG. |
+| M9 | Ledge grab, High Jump, Glide | SCOPE | Later milestones. Airborne Jump can recover an eligible launch. |
 | M10 | Air target speed | OPEN | Air steering targets the walk/run speed of the current tilt (reference hypothesis). |
 
 ## Input
@@ -52,7 +52,7 @@ Status labels: **OPEN** = unknown, needs evidence; **APPROX** = deliberate appro
 | # | Topic | Status | Detail |
 |---|---|---|---|
 | L1 | Determinism | APPROX | Same build + same inputs gives identical traces in our tests at 30–240 render FPS. Cross-machine determinism is not promised. |
-| L2 | Combat scope | SCOPE | Ground and air combos, Upper Slash, and one enemy sparring swing. Guard, dodge, Aerial Dodge, Glide, magic and the rest of the Square moves remain later milestones. |
+| L2 | Combat scope | SCOPE | Ground and air combos, Upper Slash, and one enemy sparring swing. Milestone 5 adds physical defense. Glide, magic and later combo-specific Square moves remain deferred. |
 | L3 | Encounter Lab | PROVISIONAL | The spawner places authored training enemies at validated player-relative points. Fixed rosters, timed replacements and repeating waves are Lab tools. |
 | L4 | Sparring AI | PROVISIONAL | Direct pursuit, circling and one interruptible swing are original Lab behaviors. They use simple local steering. |
 | L5 | Default playtest | PROVISIONAL | Walk-in waves each contain three basic attackers. The player uses the common flinch/launch abilities and a separate cosmetic feedback profile. |
@@ -93,3 +93,6 @@ Status labels: **OPEN** = unknown, needs evidence; **APPROX** = deliberate appro
 | A11 | Landing during an air swing | APPROX | The forced landing action replaces the swing at once. KH2's exact landing-cancel rule for air attacks is OPEN. |
 | A12 | Wall recoil in the air | SCOPE | KH2's air wall recoil (motion 43, 50-unit hop) is not implemented (see C4). |
 
+## Defensive combat
+
+Guard [2,14) of 24 ticks, the 65-degree half-angle and shield geometry are PROVISIONAL. Roll travel of 435 reference units is REF-DATA as reported. Its 4.35 m conversion, constant-speed travel, immunity timebase, Quick Run profile, counter timings, and aerial movement and protection are PROVISIONAL. The Lab uses a single tunable roll level. Counterguard uses an original radial hit path. Feedback uses procedural shapes and audio. Slapshot's low visual readability remains an open playtest note.

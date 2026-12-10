@@ -16,6 +16,7 @@ Open `StratosKingdom/project.godot` with Godot 4.7.2 **.NET**. Open `StratosKing
 | Which component owns this decision? | [Architecture](01_Architecture.md) |
 | Where does a button press become damage? | [Combat flow](02_Combat_Flow.md) |
 | How do I make a move or select it in a combo? | [Adding abilities](03_Adding_Abilities.md) |
+| How do I change guard timing or add a dodge? | [Defensive abilities and button priority](11_Defensive_Abilities.md) |
 | How do I populate the arena or change an enemy swing? | [Adding enemies](04_Adding_Enemies.md) |
 | How do speed, jumps and camera framing fit together? | [Movement and camera](05_Movement_and_Camera.md) |
 | Where do hit sparks and tuning controls belong? | [Combat feedback](06_Combat_Feedback.md) |

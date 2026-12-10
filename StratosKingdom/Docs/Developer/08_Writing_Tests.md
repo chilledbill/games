@@ -33,4 +33,4 @@ From the StratosKingdom folder:
 .\Tools\run_render_rate_check.ps1 -Godot 'C:\Godot\godot_console.exe'
 ```
 
-Substitute the installed executable. On Linux use `Tools/run_tests.sh` and `Tools/run_render_rate_check.sh`. The suite runs unit and integration cases. The second command repeats a scripted movement/ground/air scenario at five render rates. Compare each of the three digest components against the intended baseline as well as across rates. Record the command, count, failures and digest in `DEVELOPMENT_STATUS.md`.
+Substitute the installed executable. On Linux use `Tools/run_tests.sh` and `Tools/run_render_rate_check.sh`. The suite runs unit and integration cases. The second command repeats a scripted movement/ground/air and defensive scenarios at five render rates. Compare each of the four digest components against the intended baseline as well as across rates. Record the command, count, failures and digest in `DEVELOPMENT_STATUS.md`.

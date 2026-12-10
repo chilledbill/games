@@ -7,8 +7,7 @@ A third-person 3D action-combat prototype that recreates the **gameplay behavior
 fidelity, not visual fidelity: a capsule and a floating sword stand in for Sora and the
 Keyblade, and no original game files are needed or included.
 
-**Current state: Milestone 4 (aerial combat) is ready for manual playtesting.** Defense
-(Milestone 5) has not started. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+**0.5.0 is ready for the defensive combat playtest.** Press V for practice fixtures and tuning. See [controller checklist N](Docs/ControllerTesting.md) and [development status](DEVELOPMENT_STATUS.md).
 
 ## Where it lives
 
@@ -55,7 +54,7 @@ Controller first (the first connected pad is player 1). Buttons follow the Engli
 | Switch locked target | RT + right stick left/right | R2 + right stick | Z / C |
 | Camera reset (behind) | R3 | R3 | F |
 | Attack (ground combo: two slashes and a finisher) | A | Cross | J or left mouse |
-| Action / Square *(later milestone)* | X | Square | K |
+| Contextual defense / Upper Slash | X | Square | K |
 | Reaction Command *(later milestone)* | Y | Triangle | L |
 
 Combat Lab tools:
@@ -82,6 +81,7 @@ Combat Lab tools:
 | Restore HP/MP | 5 | — |
 | Combo abilities panel (Slapshot, Slide Dash, Combo Plus, Negative Combo, Finishing Plus, Combo Master), Milestone 3 fixtures and the ability isolation test | 0 | — |
 | Ability readout: current ability, phase, combo step, finishers, reason, recent hits / misses / interruptions (on by default) | H | — |
+| Defense fixtures, equipment and tuning | V | - |
 | Aerial combat panel: Milestone 4 fixtures and aerial values (pursuit caps, hang, air flinch, launch height) | G | — |
 | Action button: Upper Slash during a ground combo (when equipped) | K | X / Square |
 | Toggle combat feedback for an A/B comparison | 6 | - |

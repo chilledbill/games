@@ -51,6 +51,7 @@ public partial class CombatLab : Node3D
     private EnemySpawnerPanel? _spawnerPanel;
     private AbilityLoadoutPanel? _loadoutPanel;
     private AbilityReadout? _abilityReadout;
+    private DefensePanel? _defensePanel;
     private AerialTuningPanel? _aerialPanel;
     private EnemyBehaviorPanel? _enemyPanel;
     private bool _usingEncounter;
@@ -115,6 +116,12 @@ public partial class CombatLab : Node3D
         new DummyLayout("one basic attacker", new[] { new Vector3(0, 0, -4) }, new[] { "attacker" }),
         new DummyLayout("three moving enemies", new[] { new Vector3(-2.5f, 0, -4), new Vector3(2.5f, 0, -4), new Vector3(0, 0, -5.5f) },
             new[] { "pursuer", "circling", "attacker" }),
+        new DummyLayout("Guard practice: front", new[] { new Vector3(0, 0, -2) }, new[] { "attacker" }),
+        new DummyLayout("Guard practice: side", new[] { new Vector3(2, 0, 0) }, new[] { "attacker" }),
+        new DummyLayout("Guard practice: rear", new[] { new Vector3(0, 0, 2) }, new[] { "attacker" }),
+        new DummyLayout("Guard practice: three attackers", new[] { new Vector3(0,0,-2), new Vector3(2,0,0), new Vector3(0,0,2) },
+            new[] { "attacker", "attacker", "attacker" }),
+        new DummyLayout("Aerial Recovery: launcher", new[] { new Vector3(0,0,-2) }, new[] { "attacker" }, Launches: true),
         new DummyLayout("automatic waves of three attackers", System.Array.Empty<Vector3>(), AutomaticWaves: true),
     };
 
@@ -198,6 +205,12 @@ public partial class CombatLab : Node3D
             _aerialPanel = new AerialTuningPanel { Name = "AerialTuningPanel" };
             DebugUi.AddChild(_aerialPanel);
             _aerialPanel.Initialize(World, ApplyLayout, LoadSavedAerial);
+            if (PlayerOne.Pawn is { } pawn)
+            {
+                _defensePanel = new DefensePanel();
+                DebugUi.AddChild(_defensePanel);
+                _defensePanel.Initialize(pawn, ApplyLayout, LoadSavedAerial);
+            }
         }
 
         if (DebugUi != null)
@@ -389,6 +402,7 @@ public partial class CombatLab : Node3D
                 dummy.DisplayName = $"Dummy {(char)('A' + index)}";
             }
 
+            if (dummy.Brain != null) dummy.Brain.LaunchingFixture = layout.Launches;
             dummy.Transform = DummiesRoot.GlobalTransform.AffineInverse() * LayoutTransform(position);
             DummiesRoot.AddChild(dummy, forceReadableName: true);
             SetHover(dummy, position);
@@ -501,6 +515,13 @@ public partial class CombatLab : Node3D
             case Key.H:
                 _abilityReadout?.Toggle();
                 break;
+            case Key.V:
+                if (_defensePanel != null)
+                {
+                    _defensePanel.Visible = !_defensePanel.Visible;
+                    if (_defensePanel.Visible) HideRightPanels(_defensePanel);
+                }
+                break;
             case Key.G:
                 if (_aerialPanel != null)
                 {
@@ -547,6 +568,7 @@ public partial class CombatLab : Node3D
                         _spawnerPanel?.Hide();
                         _enemyPanel?.Hide();
                         _aerialPanel?.Hide();
+                        _defensePanel?.Hide();
                     }
                 }
                 break;
@@ -560,6 +582,7 @@ public partial class CombatLab : Node3D
                         _feedbackPanel?.Hide();
                         _enemyPanel?.Hide();
                         _aerialPanel?.Hide();
+                        _defensePanel?.Hide();
                     }
                 }
                 break;
@@ -574,6 +597,7 @@ public partial class CombatLab : Node3D
                         _spawnerPanel?.Hide();
                         _enemyPanel?.Hide();
                         _aerialPanel?.Hide();
+                        _defensePanel?.Hide();
                     }
                 }
 
@@ -588,6 +612,7 @@ public partial class CombatLab : Node3D
                         _feedbackPanel?.Hide();
                         _spawnerPanel?.Hide();
                         _aerialPanel?.Hide();
+                        _defensePanel?.Hide();
                     }
                 }
                 break;
@@ -599,7 +624,7 @@ public partial class CombatLab : Node3D
     /// <summary>Lab: shows the combo abilities panel (key 0) and hides the other panels.</summary>
     private void HideRightPanels(Control except)
     {
-        foreach (Control? panel in new Control?[] { _feedbackPanel, _spawnerPanel, _enemyPanel, _loadoutPanel, _aerialPanel })
+        foreach (Control? panel in new Control?[] { _feedbackPanel, _spawnerPanel, _enemyPanel, _loadoutPanel, _aerialPanel, _defensePanel })
         {
             if (panel != null && panel != except)
             {
@@ -640,7 +665,7 @@ public partial class CombatLab : Node3D
     /// <summary>Closes every right-side Lab panel (screenshots).</summary>
     public void HideLabPanels()
     {
-        foreach (Control? panel in new Control?[] { _feedbackPanel, _spawnerPanel, _enemyPanel, _loadoutPanel, _aerialPanel })
+        foreach (Control? panel in new Control?[] { _feedbackPanel, _spawnerPanel, _enemyPanel, _loadoutPanel, _aerialPanel, _defensePanel })
         {
             panel?.Hide();
         }
@@ -845,9 +870,9 @@ public partial class CombatLab : Node3D
         Overlay.LabStatus = $"layout: {layout} | frame mode: {FrameRateModes[_frameRateIndex].Label}{export}\n"
             + $"combat: hitstop {(rules.HitstopEnabled ? "ON" : "off")} | Combo Master {(comboMaster ? "ON" : "off")} | targets {(rules.TargetsCannotDie ? "cannot die" : "can die")} | buffer {rules.AttackBufferTicks} ticks\n"
             + $"abilities: {loadout} [0 panel]\n"
-            + $"feedback {(Feedback?.Settings.Enabled == true ? "ON" : "off")} [6 toggle, 7 settings] | 8 spawner | 9 enemy AI | 0 combo abilities | G aerial + Upper Slash";
+            + $"feedback {(Feedback?.Settings.Enabled == true ? "ON" : "off")} [6 toggle, 7 settings] | 8 spawner | 9 enemy AI | 0 combo abilities | G aerial + Upper Slash | V defense";
     }
 }
 
 /// <summary>Named positions for the three lab dummies.</summary>
-public sealed record DummyLayout(string Name, Vector3[] Positions, string[]? EnemyTypes = null, bool AutomaticWaves = false);
+public sealed record DummyLayout(string Name, Vector3[] Positions, string[]? EnemyTypes = null, bool AutomaticWaves = false, bool Launches = false);

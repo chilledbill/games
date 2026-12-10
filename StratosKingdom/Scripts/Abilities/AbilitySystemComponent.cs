@@ -61,6 +61,10 @@ public partial class AbilitySystemComponent : Node
     private readonly Queue<RejectedRequest> _recentRejections = new();
     private IActorMotion? _motion;
     private TraceLog? _trace;
+    public bool AerialDodgeAvailable { get; private set; }
+    public string LastDefenseDecision { get; internal set; } = "No defensive input";
+    public CombatActor? Actor { get; internal set; }
+
     private int _nextExecutionNumber = 1;
 
     /// <summary>Abilities granted at initialization (shared, read-only resources).</summary>
@@ -143,6 +147,7 @@ public partial class AbilitySystemComponent : Node
     /// </summary>
     public void SyncPhysicalTags(bool grounded)
     {
+        if (grounded) AerialDodgeAvailable = false;
         Tags.SetOwnedTag(GameplayTags.Grounded, TagOwner.Movement, grounded);
         Tags.SetOwnedTag(GameplayTags.Airborne, TagOwner.Movement, !grounded);
         Tags.SetOwnedTag(GameplayTags.Dead, TagOwner.Attributes, Attributes.IsDepleted);
@@ -180,6 +185,26 @@ public partial class AbilitySystemComponent : Node
                 return ActivationResult.Rejected(ActivationFailure.BlockedTag, $"blocked by {tag}");
             }
         }
+
+        // Follow-ups need their own predecessor and window even when the ordinary action slot is free.
+        bool defensive = definition.Behavior == AbilityBehaviorKind.DefensiveMotion || abilityId == "counterguard";
+        if (defensive && abilityId != "guard_recoil" && Actor?.Combo?.Loadout.IsEquipped(abilityId) != true)
+            return ActivationResult.Rejected(ActivationFailure.NotGranted, $"{definition.DisplayName} unequipped");
+
+        var active = ActiveExecution;
+        if (abilityId == "guard_recoil")
+            return active?.GuardIntercepted == true && kind == AbilityRequestKind.Forced
+                ? ActivationResult.Success() : ActivationResult.Rejected(ActivationFailure.NotApplicable, "requires intercepted hit");
+        if (abilityId == "counterguard")
+            return RequireFollowup(active, "guard_recoil", ActionWindowKind.Counter);
+        if (abilityId == "aerial_recovery")
+            return RequireFollowup(active, "hit_launch", ActionWindowKind.Recovery);
+        if (abilityId == "aerial_dodge" && !AerialDodgeAvailable)
+            return ActivationResult.Rejected(ActivationFailure.NotApplicable, "requires unused button jump");
+        if (abilityId == "quick_run" && active?.Ability.Id == "dodge_roll")
+            return active.RollButtonReleased || Actor?.CurrentInput.Action.Held != true || Actor.CurrentInput.Action.Pressed
+                ? ActivationResult.Rejected(ActivationFailure.NotApplicable, "hold continuously through roll check")
+                : RequireFollowup(active, "dodge_roll", ActionWindowKind.RollToDash);
 
         if (ActiveExecution != null && kind == AbilityRequestKind.Voluntary)
         {
@@ -275,7 +300,7 @@ public partial class AbilitySystemComponent : Node
         }
 
         execution.LocalTick++;
-        if (execution.LocalTick >= execution.Ability.DurationTicks)
+        if (execution.LocalTick >= execution.Ability.DurationTicks && !execution.GuardIntercepted)
         {
             EndExecution(execution, AbilityEndReason.TimelineFinished, "timeline finished", worldTick);
         }
@@ -294,6 +319,8 @@ public partial class AbilitySystemComponent : Node
     public void ResetRuntimeState(int worldTick)
     {
         CancelActive(AbilityEndReason.Reset, "arena reset", worldTick);
+        AerialDodgeAvailable = false;
+        LastDefenseDecision = "No defensive input";
         Tags.Clear();
         _recentRejections.Clear();
         LastEndedExecution = null;
@@ -330,6 +357,14 @@ public partial class AbilitySystemComponent : Node
             ["granted"] = string.Join(",", _grants.Keys.Select(id => id.ToString())),
             ["recent_rejections"] = rejections,
         };
+    }
+
+    private static ActivationResult RequireFollowup(AbilityExecution? active, string predecessor, ActionWindowKind window)
+    {
+        if (active?.Ability.Id != predecessor || active == null)
+            return ActivationResult.Rejected(ActivationFailure.NotApplicable, $"requires {predecessor}");
+        return active.Ability.IsWindowOpen(window, active.LocalTick) ? ActivationResult.Success()
+            : ActivationResult.Rejected(ActivationFailure.CancelClosed, $"{window} closed at tick {active.LocalTick}");
     }
 
     private ActivationResult CheckCancelPermission(AbilityExecution active, AbilityCategory destination, bool finisherRequest,
@@ -405,6 +440,11 @@ public partial class AbilitySystemComponent : Node
             };
         }
 
+        if (snapshot.Id == "aerial_dodge" || snapshot.Category == AbilityCategory.HitReaction)
+            AerialDodgeAvailable = false;
+        if (snapshot.Category == AbilityCategory.Defense || snapshot.Id == "counterguard")
+            execution.Selection = new AbilitySelectionInfo("Defense", context.Source);
+
         ActiveExecution = execution;
 
         foreach (StringName tag in snapshot.GrantedTags)
@@ -426,6 +466,9 @@ public partial class AbilitySystemComponent : Node
         {
             return;
         }
+
+        if (execution.Ability.Behavior == AbilityBehaviorKind.JumpTakeoff && reason == AbilityEndReason.BehaviorCompleted)
+            AerialDodgeAvailable = true;
 
         execution.Status = reason is AbilityEndReason.TimelineFinished or AbilityEndReason.BehaviorCompleted
             ? ExecutionStatus.Completed

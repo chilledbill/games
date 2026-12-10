@@ -10,8 +10,7 @@ namespace StratosKingdom.Characters;
 /// asks for; the ASC alone decides whether it may start. The attack button goes through the
 /// actor's <see cref="Combat.ComboComponent"/> (contextual KH2 row selection).
 ///
-/// Order follows the reference control step: Attack, then Jump, then the action button. The
-/// first request the ASC accepts wins; a rejected one lets the next button be tried.
+/// Contextual follow-ups and the action button precede ordinary attack and jump requests.
 ///
 /// Attack buffering (Master v2.1 T12): a press refused because the current action's window is
 /// not open yet is kept in the actor's <see cref="InputSystem.ActionInputBuffer"/> and retried
@@ -37,6 +36,14 @@ public static class PlayerActionRouter
 
         // The action button goes first: a deliberate Upper Slash press (fresh or buffered) is not
         // overridden by an Attack press buffered in the same combo (D-029).
+        var active = abilities.ActiveExecution;
+        if (active?.Ability.Id == "dodge_roll" && input.Action.Held && !input.Action.Pressed && !active.RollButtonReleased
+            && active.Ability.IsWindowOpen(ActionWindowKind.RollToDash, active.LocalTick)
+            && RequestDefense(abilities, "quick_run", context, "held through roll transition")) return;
+
+        if (input.Jump.Pressed && active?.Ability.Id == "hit_launch" &&
+            RequestDefense(abilities, "aerial_recovery", context, "jump during launch")) return;
+
         if (TryActionButton(actor, abilities, actors, context))
         {
             return;
@@ -65,11 +72,8 @@ public static class PlayerActionRouter
     }
 
     /// <summary>
-    /// Action button (Milestone 4: Upper Slash in a ground combo; guard, roll and Quick Run come in
-    /// Milestone 5). A press is kept in the actor's action buffer while the running swing's Upper
-    /// Slash window is still ahead, and starts on the first tick the window is open, so one press is
-    /// enough. A press with nothing to wait for is dropped at once with its reason. Returns true when
-    /// Upper Slash started this tick.
+    /// Keep a single Square press for the eligible ground combo window. Outside that route,
+    /// select the airborne or ground defense from the current stick and loadout.
     /// </summary>
     private static bool TryActionButton(CombatActor actor, AbilitySystemComponent abilities, IReadOnlyList<CombatActor> actors, in AbilityContext context)
     {
@@ -92,6 +96,7 @@ public static class PlayerActionRouter
         Combat.ActionButtonStatus status = actor.Combo.EvaluateActionButton(actor, abilities);
         if (status.State == Combat.ActionButtonState.Waiting)
         {
+            abilities.LastDefenseDecision = $"Upper Slash buffered: {status.Reason}";
             if (pressed)
             {
                 actor.TraceEvent(context.WorldTick, TraceCategory.Request, $"action button buffered: {status.Reason}");
@@ -102,8 +107,25 @@ public static class PlayerActionRouter
 
         if (status.State == Combat.ActionButtonState.Unavailable)
         {
-            actor.TraceEvent(context.WorldTick, TraceCategory.Request, $"action button: {status.Reason}");
-            actor.ActionBuffer.Drop(context.WorldTick, status.Reason);
+            string? defense = SelectDefense(actor);
+            if (defense != null)
+            {
+                bool moving = actor.Movement?.HasMovementIntent(actor.CurrentInput.MoveWorld) == true;
+                string reason = !actor.IsGrounded ? "airborne Square" : moving ? "directional Square" : "neutral Square";
+                if (RequestDefense(abilities, defense, context, reason))
+                {
+                    actor.ActionBuffer.Consume(context.WorldTick);
+                    return true;
+                }
+
+                if (abilities.HasWindowAheadFor(AbilityCategory.Defense)) return false;
+            }
+            else
+            {
+                abilities.LastDefenseDecision = status.Reason;
+            }
+            actor.TraceEvent(context.WorldTick, TraceCategory.Request, $"action button: {abilities.LastDefenseDecision}");
+            actor.ActionBuffer.Drop(context.WorldTick, abilities.LastDefenseDecision);
             return false;
         }
 
@@ -116,12 +138,32 @@ public static class PlayerActionRouter
             return false;
         }
 
+        abilities.LastDefenseDecision = $"Upper Slash: {status.Reason}";
         actor.ActionBuffer.Consume(context.WorldTick);
 
         // An Attack press made before Upper Slash belonged to the swing it replaced: it must not
         // chain on from Upper Slash by accident. Presses after this tick buffer normally.
         actor.AttackBuffer.Drop(context.WorldTick, "superseded by Upper Slash");
         return true;
+    }
+
+    public static string? SelectDefense(CombatActor actor)
+    {
+        var loadout = actor.Combo?.Loadout;
+        if (loadout == null) return null;
+        if (!actor.IsGrounded) return loadout.IsEquipped("aerial_dodge") ? "aerial_dodge" : null;
+        bool moving = actor.Movement?.HasMovementIntent(actor.CurrentInput.MoveWorld) == true;
+        if (!moving && loadout.IsEquipped("guard")) return "guard";
+        if (loadout.IsEquipped("dodge_roll")) return "dodge_roll";
+        if (loadout.IsEquipped("quick_run")) return "quick_run";
+        return loadout.IsEquipped("guard") ? "guard" : null;
+    }
+
+    private static bool RequestDefense(AbilitySystemComponent abilities, string id, in AbilityContext context, string reason)
+    {
+        var result = abilities.RequestAbility(id, context with { Source = reason });
+        abilities.LastDefenseDecision = $"{id}: {(result.Allowed ? reason : result.Detail)}";
+        return result.Allowed;
     }
 
     /// <summary>Attack press or buffered attack. Returns true when an attack started this tick.</summary>
@@ -141,6 +183,19 @@ public static class PlayerActionRouter
 
         if (!actor.AttackBuffer.HasCommand)
         {
+            return false;
+        }
+
+        var active = abilities.ActiveExecution;
+        if (active?.Ability.Id == "guard_recoil" && actor.Combo.Loadout.IsEquipped("counterguard"))
+        {
+            if (RequestDefense(abilities, "counterguard", context, "attack during guard recoil"))
+            {
+                actor.AttackBuffer.Consume(context.WorldTick);
+                return true;
+            }
+            if (active.Ability.NextWindowStart(ActionWindowKind.Counter, active.LocalTick) == null)
+                actor.AttackBuffer.Drop(context.WorldTick, "counter window closed");
             return false;
         }
 

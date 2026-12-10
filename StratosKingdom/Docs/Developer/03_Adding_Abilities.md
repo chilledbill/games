@@ -16,3 +16,5 @@
 4. Restart the Lab. With isolation off, test inside and outside the range, with the ability equipped and unequipped. Check H for the selected row and why. Extend `Tests/Unit/Milestone3Tests.cs` with competing rows and exact boundaries, then exercise the real grant in an integration fixture.
 
 Kind 2 may find a qualifying secondary foe even under lock. Kind 3 checks conditions alone. Kind 0 is reserved for explicitly requested moves such as Upper Slash. Preserve the existing AirStepLimit, action buffer and ASC checks for any air or alternate-button route.
+
+For a defense or contextual follow-up, use the [defensive ability walkthrough](11_Defensive_Abilities.md).

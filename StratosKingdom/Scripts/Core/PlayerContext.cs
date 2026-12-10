@@ -146,8 +146,20 @@ public partial class PlayerContext : Node
             : null;
         BufferedCommand? buffered = Pawn?.AttackBuffer.Command;
         int hitstop = Pawn?.HitstopRemaining ?? 0;
+        var asc = Pawn?.Abilities;
+        var active = asc?.ActiveExecution;
+        int immunity = 0;
+        if (active != null)
+            foreach (var window in active.Ability.Windows)
+                if (window.Kind == Abilities.ActionWindowKind.Invulnerable && window.Contains(active.LocalTick))
+                    immunity = window.EndTickExclusive - active.LocalTick;
+        bool Legal(string id) => asc?.CanActivate(id, Abilities.AbilityRequestKind.Voluntary).Allowed == true;
+
         return new PlayerInputMonitorSnapshot(PlayerIndex, CommandSourceDescription, LastFrameTick, LastFrame, device, edges)
         {
+            DefenseDecision = asc?.LastDefenseDecision ?? "-",
+            DefenseWindows = $"Guard {Legal("guard")} | counter {Legal("counterguard")} | immunity {immunity} ticks",
+            DefensePermissions = $"Air dodge {Legal("aerial_dodge")} | cancel: jump {Legal("jump")} / dodge {Legal("dodge_roll")}",
             Buffered = buffered,
             BufferExpiresAtWorldTick = buffered != null ? LastFrameTick + buffered.RemainingTicks + hitstop : null,
             LastBufferOutcome = Pawn?.AttackBuffer.LastOutcome,

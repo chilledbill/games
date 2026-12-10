@@ -1,6 +1,20 @@
 # Development status
 
-Last updated: **2026-12-09** · Build: 0.4.1
+Last updated **2026-12-10**. Build **0.5.0**.
+
+## Milestone 5 playtest build
+
+Guard and recoil, Counterguard, Dodge Roll, Quick Run, Aerial Dodge and Aerial Recovery are implemented. The default walk-in encounter still starts waves of three attackers. Press V for practice and tuning. The owner's controller playtest is pending. See section N of Docs/ControllerTesting.md.
+
+Windows verification on Godot 4.7.2 .NET, 2026-12-10. Commands below abbreviate the installed console executable as `godot`.
+
+| Command | Observed result |
+|---|---|
+| Baseline `dotnet build` and headless TestRunner at 60 Hz | Build clean. With writable APPDATA, 148 passed, 0 failed, 957 checks. The first run in the restricted profile failed I-07 writing diagnostic JSON. |
+| `dotnet build -p:NuGetAudit=false -v:q` | 0 errors, 0 warnings. Offline NuGet audit disabled for the verification build. |
+| `godot --headless --path . --import` | Exit 0. Godot logged a Windows certificate-store error and an editor hot-reload timer error during import. |
+| `godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn` | 154 passed, 0 failed, 1028 checks. Includes defense contacts, input routes, cleanup and Lab tuning/save/load. |
+| Same scene with `--fixed-fps` 30, 60, 120, 144, 240 and `-- --digest` | All five exited 0. Identical digest `1E84C16EB2AD04DC-D277E16023FBF798-0C1616D59D2A7D05-432D61CF2F727981`. The first three components match 0.4.1. |
 
 ## Milestone 4.5 owner review — 2026-12-09
 
@@ -15,18 +29,6 @@ Verification used a clean project copy of the tracked GitHub files, Godot 4.7.2 
 | `godot --headless --path . --fixed-fps 60 res://Tests/TestRunner.tscn` | 148 passed, 0 failed, 957 checks | 148 passed, 0 failed, 957 checks |
 
 After the edits, ran `godot --headless --path . --fixed-fps <rate> res://Tests/TestRunner.tscn -- --digest` for 30, 60, 120, 144 and 240. All five exited 0 and returned `1E84C16EB2AD04DC-D277E16023FBF798-0C1616D59D2A7D05`, matching [the archived 0.4.0 record](https://github.com/chilledbill/games/blob/8109c523ea9d6378322bda9dc43274c06fe76973/StratosKingdom/DEVELOPMENT_STATUS.md). The additional seven tests on main cover the 0.4.1 Upper Slash input changes.
-
-## Current gameplay milestone
-
-**Milestone 4 — aerial combat: implemented and tested; 0.4.1 fixes Upper Slash's input
-responsiveness from the owner's first playtest (wider window, buffered action button). Waiting for
-the owner's manual playtest and approval** (Docs/ControllerTesting.md section M) before Milestone 5
-(defense) starts.
-
-Master v2.1 phases covered: 0 (skeleton), 1 (locomotion, camera, soft/hard lock), 2 (basic melee),
-2.5 (sparring AI, walk-in waves; owner addition), 3 (contextual ground combo), the 0.3.1 readability
-pass, and 4 (launch, jump pursuit, normal air chain and air finisher, Air Combo Plus, air whiff
-progression, elevation-aware selection, return to ground, no infinite air loop).
 
 ## Completed features
 
@@ -58,7 +60,7 @@ progression, elevation-aware selection, return to ground, no infinite air loop).
 
 - More contextual ground rows (Vicinity Break, Guard Break, Explosion, Dodge Slash...) and KH2
   wall recoil for swings (KnownDifferences C4, C12).
-- Later: defense (M5: guard, Dodge Roll, Aerial Dodge, Glide, Square priority), specialized encounter roles (M7), magic/RC (M8).
+- Later: Glide, specialized encounter roles (M7), magic/RC (M8).
 - Aerial contextual moves (Aerial Sweep, Aerial Dive, Aerial Spiral, Aerial Finish, Magnet Burst) and air wall recoil (KnownDifferences A1, A12).
 - Lab items still open: in-game attack-data tuning UI (edit .tres + F4 works today) and
   input record/replay.
@@ -163,7 +165,4 @@ All camera parameters are REF-EXE values from the reference camera notes (Kh2Fie
 
 ## Next development task
 
-After owner review of Milestones 4 and 4.5: **Milestone 5 — defense** (Guard, guard recoil, Counterguard, Dodge
-Roll, recovery; then Quick Run / Aerial Dodge; Square priority T18; guard tests T17). Feedback on
-the aerial hang, pursuit and launch values (G panel) may come first; air attack timings still want
-footage (Docs/MeasurementLog.md).
+Owner controller playtest of 0.5.0. Milestone 6 requires separate approval.

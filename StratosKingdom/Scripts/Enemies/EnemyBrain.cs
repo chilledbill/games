@@ -215,7 +215,9 @@ public partial class EnemyBrain : Node
         return closest;
     }
 
-    private static AbilityDefinition CreateSwing(EnemyBehaviorTuning settings)
+    internal bool LaunchingFixture { get; set; }
+
+    private AbilityDefinition CreateSwing(EnemyBehaviorTuning settings)
     {
         float reach = Mathf.Max(0.30f, settings.AttackRange - 0.28f);
         int end = settings.WindupTicks + LiveTicks;
@@ -224,7 +226,8 @@ public partial class EnemyBrain : Node
             StartTick = settings.WindupTicks, EndTickExclusive = end, Radius = 0.46f,
             PathPoints = new[] { new Vector3(-0.45f, 1.12f, -reach), new Vector3(0.0f, 1.05f, -reach),
                 new Vector3(0.45f, 1.0f, -reach) },
-            Power = settings.Damage * 10, KnockbackUnits = 35.0f, Reaction = HitReactionKind.Flinch,
+            Power = settings.Damage * 10, KnockbackUnits = 35.0f, Reaction = LaunchingFixture ? HitReactionKind.Launch : HitReactionKind.Flinch,
+            LaunchUpSpeed = LaunchingFixture ? 30 : 0, LaunchHorizontalSpeed = LaunchingFixture ? 4 : 0,
         };
         return new AbilityDefinition
         {

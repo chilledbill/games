@@ -13,6 +13,7 @@ public static class AbilityBehaviorFactory
         AbilityBehaviorKind.MeleeAttack => new MeleeAttackBehavior(),
         AbilityBehaviorKind.HitFlinch => new HitFlinchBehavior(),
         AbilityBehaviorKind.HitLaunch => new HitLaunchBehavior(),
+        AbilityBehaviorKind.DefensiveMotion => new DefensiveMotionBehavior(),
         _ => new NoBehavior(),
     };
 }

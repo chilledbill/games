@@ -224,6 +224,18 @@ Combo Plus.
    air flinch, falls and lands; the combo restarts on the ground.
 8. **Feel.** Is the hang too long or short? The pursuit too eager? Note values from the G panel.
 
+## N. Defensive combat (0.5.0)
+
+1. Open **V**, select **Guard practice: front**, then close V. Keep the left stick neutral and tap Xbox X / PlayStation Square just before the telegraphed swing lands. Look for the cyan sparks, ring and recoil. Check HP. Try an early tap and a late one.
+2. Tap A / Cross once as recoil begins. H should show Counterguard. Repeat after a missed guard. Compare the side and rear fixtures, then the three-attacker fixture.
+3. Hold a direction and tap X / Square for Dodge Roll. Roll into the inner wall. Hold the button through the roll for Quick Run, then release. In V disable Roll to start the dash directly. Disable Guard to try neutral rolls along facing.
+4. Jump with B / Circle. In the air, press X / Square with a direction, then try again before landing. Repeat after another jump. Try a neutral airborne dodge.
+5. Select **Aerial Recovery: launcher**. After the enemy launches you, press B / Circle. Check the recovery pose, landing and subsequent ability to attack.
+6. Open V, change a duration or protection window, save, then relaunch and confirm the value. F12 shows the last defensive choice, guard/counter eligibility, immunity ticks and cancellation permissions.
+7. Re-equip the defenses you want, then use the walk-in encounter to judge the inputs against three attackers. In 0, equip Upper Slash and repeat the single early Square press during a ground swing.
+
+Manual controller feel, timing preferences and visual readability await the owner's playtest.
+
 ## Report back
 
 For each ✗ please note: what you did, what you expected from KH2FM, and what happened. A short

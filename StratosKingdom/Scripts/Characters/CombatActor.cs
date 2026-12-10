@@ -128,6 +128,7 @@ public partial class CombatActor : CharacterBody3D
 
         Movement?.Initialize(this, id, trace);
         Abilities?.Initialize(id, Movement, trace);
+        if (Abilities != null) Abilities.Actor = this;
         Brain?.Initialize(this);
         Targeting?.Initialize(this, trace);
         Combo?.Initialize(id, trace);
@@ -220,6 +221,14 @@ public partial class CombatActor : CharacterBody3D
         if (_pendingReaction != null)
         {
             StartPendingReaction(worldTick);
+        }
+
+        else if (Abilities.ActiveExecution?.GuardIntercepted == true)
+        {
+            var recoil = new AbilityContext(worldTick, AbilityRequestKind.Forced, CurrentInput, "guard intercepted hit");
+            var guard = Abilities.ActiveExecution;
+            if (!Abilities.RequestAbility("guard_recoil", recoil).Allowed)
+                guard.GuardIntercepted = false;
         }
 
         if (Movement != null && Movement.ConsumeLandedEvent()

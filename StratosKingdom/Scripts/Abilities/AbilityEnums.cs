@@ -26,6 +26,9 @@ public enum ActionWindowKind
 
     /// <summary>Stick input ends this action and hands control to locomotion (landing hold).</summary>
     ExitOnStickInput = 12,
+    Counter = 13,
+    Recovery = 14,
+    RollToDash = 15,
 }
 
 /// <summary>One-shot timeline events. Serialized as integers: append only.</summary>
@@ -64,6 +67,7 @@ public enum AbilityBehaviorKind
 
     /// <summary>Defender launch: KH2 blow flight until touchdown, then <c>RecoveryTicks</c> down.</summary>
     HitLaunch = 5,
+    DefensiveMotion = 6,
 }
 
 /// <summary>Voluntary requests come from input or AI; forced ones from game rules (landing, reactions, reset).</summary>

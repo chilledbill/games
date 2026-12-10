@@ -1,4 +1,4 @@
-[gd_scene load_steps=46 format=3]
+[gd_scene load_steps=53 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Characters/CombatActor.cs" id="1_actor"]
 [ext_resource type="Script" path="res://Scripts/Characters/MovementController.cs" id="2_movement"]
@@ -31,6 +31,14 @@
 [ext_resource type="Resource" path="res://Data/Abilities/jump_slash.tres" id="29_jump_slash"]
 [ext_resource type="Resource" path="res://Data/Abilities/upper_slash.tres" id="30_upper_slash"]
 [ext_resource type="Resource" path="res://Data/ComboRules/SoraBaseAir.tres" id="31_air_table"]
+
+[ext_resource type="Resource" path="res://Data/Abilities/guard.tres" id="def_guard"]
+[ext_resource type="Resource" path="res://Data/Abilities/guard_recoil.tres" id="def_guard_recoil"]
+[ext_resource type="Resource" path="res://Data/Abilities/dodge_roll.tres" id="def_dodge_roll"]
+[ext_resource type="Resource" path="res://Data/Abilities/quick_run.tres" id="def_quick_run"]
+[ext_resource type="Resource" path="res://Data/Abilities/aerial_dodge.tres" id="def_aerial_dodge"]
+[ext_resource type="Resource" path="res://Data/Abilities/aerial_recovery.tres" id="def_aerial_recovery"]
+[ext_resource type="Resource" path="res://Data/Abilities/counterguard.tres" id="def_counterguard"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -116,7 +124,7 @@ Parameters = ExtResource("8_movement_params")
 
 [node name="AbilitySystemComponent" type="Node" parent="ActorComponents"]
 script = ExtResource("3_asc")
-InitialGrants = Array[ExtResource("7_ability_script")]([ExtResource("9_jump"), ExtResource("10_land"), ExtResource("13_slash_a"), ExtResource("14_slash_b"), ExtResource("15_finisher"), ExtResource("20_flinch"), ExtResource("21_launch"), ExtResource("22_crowd"), ExtResource("23_slapshot"), ExtResource("24_slide_dash"), ExtResource("26_air_a"), ExtResource("27_air_b"), ExtResource("28_air_finisher"), ExtResource("29_jump_slash"), ExtResource("30_upper_slash")])
+InitialGrants = Array[ExtResource("7_ability_script")]([ExtResource("9_jump"), ExtResource("10_land"), ExtResource("13_slash_a"), ExtResource("14_slash_b"), ExtResource("15_finisher"), ExtResource("20_flinch"), ExtResource("21_launch"), ExtResource("22_crowd"), ExtResource("23_slapshot"), ExtResource("24_slide_dash"), ExtResource("26_air_a"), ExtResource("27_air_b"), ExtResource("28_air_finisher"), ExtResource("29_jump_slash"), ExtResource("30_upper_slash"), ExtResource("def_guard"), ExtResource("def_guard_recoil"), ExtResource("def_dodge_roll"), ExtResource("def_quick_run"), ExtResource("def_aerial_dodge"), ExtResource("def_aerial_recovery"), ExtResource("def_counterguard")])
 StartingAttributes = ExtResource("11_attributes")
 
 [node name="ComboComponent" type="Node" parent="ActorComponents"]

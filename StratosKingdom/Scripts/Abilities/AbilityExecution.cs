@@ -47,6 +47,10 @@ public sealed class AbilityExecution
     public int StartWorldTick { get; }
 
     /// <summary>Action-local tick evaluated this world tick. Tick 0 is the activation tick.</summary>
+    public bool RollButtonReleased { get; internal set; }
+
+    public bool GuardIntercepted { get; internal set; }
+
     public int LocalTick { get; internal set; }
 
     public ExecutionStatus Status { get; internal set; } = ExecutionStatus.Active;

@@ -45,6 +45,9 @@ public sealed class AbilitySnapshot
         RequiredTags = definition.RequiredTags.ToArray();
         BlockedTags = definition.BlockedTags.ToArray();
         GrantedTags = definition.GrantedTags.ToArray();
+        DistanceMeters = definition.DistanceMeters;
+        RiseMeters = definition.RiseMeters;
+        GuardHalfAngleDegrees = definition.GuardHalfAngleDegrees;
         RecoveryTicks = System.Math.Max(0, definition.RecoveryTicks);
         Melee = definition.Melee != null ? MeleeAttackSnapshot.From(definition.Melee, DurationTicks) : null;
     }
@@ -69,6 +72,9 @@ public sealed class AbilitySnapshot
 
     public IReadOnlyList<StringName> GrantedTags { get; }
 
+    public float DistanceMeters { get; }
+    public float RiseMeters { get; }
+    public float GuardHalfAngleDegrees { get; }
     public int RecoveryTicks { get; }
 
     /// <summary>Melee data copied at activation (null for non-attacks).</summary>

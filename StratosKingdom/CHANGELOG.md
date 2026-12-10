@@ -2,6 +2,12 @@
 
 All dates are 2026. Versions are milestone builds of the Combat Lab prototype.
 
+## 0.5.0 - Defensive combat - 2026-12-10
+
+- Guard intercepts frontal, blockable attacks. Its recoil opens the buffered Counterguard route. Dodge Roll, Quick Run, Aerial Dodge and Aerial Recovery share the fixed-tick ASC.
+- V opens five defense practice fixtures, equipment switches and persistent per-player tuning. F12 reports defensive selection and permissions. Original procedural feedback distinguishes blocks and evasions.
+- T17/T18/T19 fixtures exercise real contacts and input routes. The render-rate digest adds a fourth defensive replay component. See DEVELOPMENT_STATUS.md for executed results.
+
 ## Milestone 4.5 — 2026-12-09 — developer readability and documentation
 
 Game build 0.4.1. Complete C# change inventory:

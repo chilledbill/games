@@ -256,6 +256,22 @@ public partial class ActorPresenter : Node
         RestBody();
         SetFinisherGlow(false, 0.0f);
         UpdateWeaponHover(actor, worldTick);
+        if (execution?.Ability.Category == AbilityCategory.Defense && ImpactModel != null)
+        {
+            float phase = (execution.LocalTick + 1f) / execution.Ability.DurationTicks;
+            ImpactModel.Rotation = _impactRestRotation + (execution.Ability.Id.ToString() switch
+            {
+                "guard" => new Vector3(0.12f, -0.4f, 0),
+                "guard_recoil" => new Vector3(-0.55f * (1-phase), 0.35f, 0),
+                "dodge_roll" => new Vector3(-Mathf.Tau * phase, 0, 0),
+                "quick_run" => new Vector3(-0.55f, 0, 0),
+                "aerial_dodge" => new Vector3(0, 0, Mathf.Tau * phase),
+                "aerial_recovery" => new Vector3(Mathf.Tau * phase, 0, 0),
+                _ => Vector3.Zero
+            });
+            if (WeaponPivot != null && (execution.Ability.Id == "guard" || execution.Ability.Id == "guard_recoil"))
+                WeaponPivot.Rotation = _weaponRestRotation + new Vector3(-0.4f, 0, -1.1f);
+        }
     }
 
     /// <summary>

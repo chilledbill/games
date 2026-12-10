@@ -93,6 +93,8 @@ public partial class HitDefinition : Resource
     [Export]
     public bool RequiresLineOfSight { get; set; } = true;
 
+    [Export] public bool PiercesGuard { get; set; }
+
     [Export]
     public EvidenceLabel Evidence { get; set; } = EvidenceLabel.Provisional;
 

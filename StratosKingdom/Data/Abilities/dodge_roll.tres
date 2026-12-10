@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Abilities/AbilityDefinition.cs" id="1_definition"]
+[ext_resource type="Script" path="res://Scripts/Abilities/ActionWindowDefinition.cs" id="2_window"]
+
+[sub_resource type="Resource" id="w0"]
+script = ExtResource("2_window")
+Kind = 6
+StartTick = 0
+EndTickExclusive = 10
+
+[sub_resource type="Resource" id="w1"]
+script = ExtResource("2_window")
+Kind = 15
+StartTick = 10
+EndTickExclusive = 11
+
+[resource]
+script = ExtResource("1_definition")
+Id = &"dodge_roll"
+DisplayName = "Dodge Roll"
+Category = 3
+Behavior = 6
+DurationTicks = 30
+RecoveryTicks = 6
+DistanceMeters = 4.35
+RiseMeters = 0
+Windows = Array[ExtResource("2_window")]([SubResource("w0"), SubResource("w1")])
+RequiredTags = Array[StringName]([&"State.Grounded"])
+Evidence = 3
+EvidenceNotes = "PROVISIONAL timing and movement profile. Roll total 435 units REF-DATA; conversion and window timebase provisional."

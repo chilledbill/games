@@ -28,8 +28,10 @@ public enum SwordMotionKind
     /// <summary>Upward launching cut from a low crouch (Upper Slash).</summary>
     Launcher = 9,
 
+
     /// <summary>Leaping diagonal cut that carries the attacker up (ground-to-air jump attack).</summary>
     Leap = 10,
+    Counterguard = 11,
 }
 
 /// <summary>
@@ -91,7 +93,7 @@ public sealed record HitSnapshot(
     int RehitIntervalTicks,
     int AttackGroup,
     int HitstopTicks,
-    bool RequiresLineOfSight)
+    bool RequiresLineOfSight, bool PiercesGuard = false)
 {
     public bool IsLive(int localTick) => localTick >= StartTick && localTick < EndTickExclusive;
 
@@ -132,7 +134,7 @@ public sealed class MeleeAttackSnapshot
             .Select((hit, index) => new HitSnapshot(
                 index, hit.HitId, hit.StartTick, hit.EndTickExclusive, hit.Radius, hit.PathPoints.ToArray(),
                 hit.Power, hit.Stat, hit.Reaction, hit.KnockbackUnits, hit.LaunchUpSpeed, hit.LaunchHorizontalSpeed,
-                hit.RehitIntervalTicks, hit.AttackGroup, hit.HitstopTicks, hit.RequiresLineOfSight))
+                hit.RehitIntervalTicks, hit.AttackGroup, hit.HitstopTicks, hit.RequiresLineOfSight, hit.PiercesGuard))
             .ToArray();
         _cumulativeForward = SampleRootMotion(definition.RootMotionKeys, durationTicks);
     }
