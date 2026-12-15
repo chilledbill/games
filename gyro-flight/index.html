@@ -1,12 +1,20 @@
-<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>Gyro Flight — v0.3.0</title><style>
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>Gyro Flight — v0.4.0</title><style>
 *{box-sizing:border-box}body{margin:0;background:#080d1b;color:#e7f5ff;font:14px system-ui;overflow:hidden;touch-action:none}canvas{display:block;width:100vw;height:100dvh;image-rendering:pixelated}#top{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}#top>div{pointer-events:auto}button{background:#172a40e8;color:white;border:1px solid #647b96;border-radius:6px;padding:9px 12px;font:600 12px system-ui;cursor:pointer}#status{font:11px monospace;color:#b3d4eb;margin-top:5px}#panel{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#0c192ce8;border:1px solid #54718d;border-radius:9px;padding:12px;width:min(390px,90vw);text-align:center}#panel p{margin:6px 0 10px;color:#bfcedd;font-size:12px}#panel h2{margin:0;font-size:18px}#settings{position:fixed;top:62px;right:12px;background:#0c192cf5;border:1px solid #54718d;border-radius:8px;padding:12px;max-width:250px}#settings label{display:block;margin:9px 0}input[type=range]{width:130px;vertical-align:middle}small{color:#b3c6db} [hidden]{display:none!important}
 #weapon{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(220px,48vw);text-align:center;pointer-events:none;font:11px monospace;letter-spacing:1px;color:#c4e7ff;text-shadow:0 1px 3px #000}#chargeTrack{height:5px;background:#192b40;border:1px solid #65829b;border-radius:4px;margin-top:5px;overflow:hidden}#chargeFill{width:0%;height:100%;background:#57e2ff}#chargeFill.ready{background:#ffdc79}
 #version{display:inline-block;padding:3px 6px;background:#192c43;border:1px solid #81bbdc;border-radius:4px;color:#e5f7ff;font:bold 12px monospace;white-space:nowrap;vertical-align:middle}
 #rangeStats{font:11px monospace;color:#e7f5ff;margin-top:5px;text-shadow:0 1px 3px #000;line-height:1.5;pointer-events:none}#rangeStats b{color:#7ce9c4}
-</style><canvas id="view"></canvas><div id="top"><div><strong>GYRO FLIGHT</strong> <span id="version">v0.3.0</span><div id="status">STANDBY</div><div id="rangeStats" hidden></div></div><div><button id="cal">Center</button> <button id="opt">⚙</button> <button id="full">Full screen</button></div></div><div id="panel"><h2>Target practice</h2><p>Hold your phone sideways at a comfortable angle, then enable tilt. Bank left/right and tip up/down to steer. Tap to fire; hold and release for a charged shot. Blue targets take one hit; orange targets take three or one full charge.</p><button id="enable">Enable gyro</button> <button id="touch">Touch test</button></div><div id="weapon" hidden><span id="weaponText">TAP FIRE · HOLD CHARGE</span><div id="chargeTrack"><div id="chargeFill"></div></div></div><div id="settings" hidden><label>Sensitivity <input id="sens" type="range" min="0.5" max="2.5" step="0.1" value="1"></label><label><input id="ix" type="checkbox"> Reverse horizontal</label><label><input id="iy" type="checkbox"> Reverse vertical</label><small>Arrow keys also work. Space fires or charges. In touch mode drag to steer, tap or hold without dragging to shoot. Center resets neutral tilt.</small></div><script>
+#top>div:first-child{min-width:0}#top>div:last-child{display:flex;gap:5px;justify-content:flex-end;flex-wrap:nowrap;flex-shrink:0}#settings{top:max(68px,calc(env(safe-area-inset-top) + 68px));width:min(290px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 140px);overflow:auto;touch-action:pan-y}#settings select{background:#172a40;color:white;border:1px solid #647b96;border-radius:4px;padding:5px}#settings label{white-space:normal}
+@media(max-width:550px) and (orientation:portrait){#top{display:grid;grid-template-columns:1fr;gap:6px}#top>div:last-child{justify-content:flex-start}#top button{padding:6px 10px}#rangeStats{font-size:10px}#settings{top:max(144px,calc(env(safe-area-inset-top) + 144px))}}
+</style><canvas id="view"></canvas><div id="top"><div><strong>GYRO FLIGHT</strong> <span id="version">v0.4.0</span><div id="status">STANDBY</div><div id="rangeStats" hidden></div></div><div><button id="cal">Center</button> <button id="opt">⚙</button> <button id="full">Full screen</button></div></div><div id="panel"><h2>Moving drone practice</h2><p>Hold your phone sideways at a comfortable angle, then enable tilt. Bank left/right and tip up/down to steer. Tap to fire; hold and release for a charged shot. Blue drones sweep or climb; orange armored drones weave and take three hits or one full charge.</p><button id="enable">Enable gyro</button> <button id="touch">Touch test</button></div><div id="weapon" hidden><span id="weaponText">TAP FIRE · HOLD CHARGE</span><div id="chargeTrack"><div id="chargeFill"></div></div></div><div id="settings" hidden><label>Graphics <select id="graphics"><option value="sharp" selected>Sharp</option><option value="retro">Retro</option><option value="smooth">Smooth</option></select></label><label>Sensitivity <input id="sens" type="range" min="0.5" max="2.5" step="0.1" value="1"></label><label><input id="ix" type="checkbox"> Reverse horizontal</label><label><input id="iy" type="checkbox"> Reverse vertical</label><small>Arrow keys also work. Space fires or charges. In touch mode drag to steer, tap or hold without dragging to shoot. Center resets neutral tilt.</small></div><script>
 'use strict';
 const $=id=>document.getElementById(id),c=$('view'),g=c.getContext('2d');let W=0,H=0,mode='idle',raw=null,neutral=null,lastSensor=0,enableTime=0,x=0,y=0,bank=0,pitch=0,tx=0,ty=0,drag=false,prev=performance.now(),phase=0,angle0=null;const keys=new Set(),clamp=(a,l,h)=>Math.max(l,Math.min(h,a));
-function resize(){let s=Math.min(1,720/innerWidth,440/innerHeight);W=c.width=Math.round(innerWidth*s);H=c.height=Math.round(innerHeight*s);neutral=null;angle0=null;}window.addEventListener('resize',resize);resize();
+// Preserve the original logical playfield; scale only the canvas backing store.
+let graphicMode='sharp';
+try{const pref=JSON.parse(localStorage.getItem('gyro-flight-settings')||'{}');if(['sharp','retro','smooth'].includes(pref.graphics))graphicMode=pref.graphics;if(typeof pref.sens==='number')$('sens').value=clamp(pref.sens,.5,2.5);$('ix').checked=pref.ix===true;$('iy').checked=pref.iy===true;}catch{}
+$('graphics').value=graphicMode;
+function saveSettings(){try{localStorage.setItem('gyro-flight-settings',JSON.stringify({graphics:graphicMode,sens:Number($('sens').value),ix:$('ix').checked,iy:$('iy').checked}));}catch{}}
+function resize(reset=true){let w=Math.max(1,innerWidth),h=Math.max(1,innerHeight),s=Math.min(1,720/w,440/h);W=Math.max(1,Math.round(w*s));H=Math.max(1,Math.round(h*s));let dpr=Math.max(1,window.devicePixelRatio||1),quality=graphicMode==='retro'?s:graphicMode==='smooth'?Math.min(dpr*1.25,3.5):Math.min(dpr,3);c.width=graphicMode==='retro'?W:Math.round(w*quality);c.height=graphicMode==='retro'?H:Math.round(h*quality);c.style.imageRendering=graphicMode==='retro'?'pixelated':'auto';g.setTransform(c.width/W,0,0,c.height/H,0,0);if(reset){neutral=null;angle0=null;}}
+window.addEventListener('resize',()=>resize());$('graphics').onchange=()=>{graphicMode=$('graphics').value;resize(false);saveSettings();};for(const id of ['sens','ix','iy'])$(id).addEventListener('change',saveSettings);resize();
 // Gravity direction in device coordinates, projected onto the current screen axes.
 function axes(e){const b=e.beta*Math.PI/180,a=e.gamma*Math.PI/180;let dx=-Math.cos(b)*Math.sin(a),dy=Math.sin(b),z=Math.cos(b)*Math.cos(a);let angle=(screen.orientation?.angle??window.orientation??0)*Math.PI/180;return {x:dx*Math.cos(angle)+dy*Math.sin(angle),y:dy*Math.cos(angle)-dx*Math.sin(angle),z,angle};}
 window.addEventListener('deviceorientation',e=>{if(e.beta==null||e.gamma==null)return;raw=axes(e);lastSensor=performance.now();if(mode==='gyro'&&(!neutral||angle0!==raw.angle)){neutral={...raw};angle0=raw.angle;}},true);
@@ -24,7 +32,7 @@ const heavy=held>=HOLD_MS;const startX=.5+x*.36,startY=.57+y*.28;const power=hea
 function drawWeapons(dt){for(let i=shots.length-1;i>=0;i--){const p=shots[i];p.age+=dt;if(p.age>1.15){shots.splice(i,1);range.resolved++;continue;}const depth=1+p.age*11;const tailDepth=1+Math.max(0,p.age-(p.heavy?.075:.045))*11;const project=d=>[W*(.5+(p.x-.5)/d),H*(.4+(p.y-.4)/d)];const a=project(depth),b=project(tailDepth);g.save();g.globalAlpha=Math.min(1,(1.15-p.age)*4);g.lineCap='round';if(p.heavy){g.strokeStyle='#ffb843';g.lineWidth=Math.max(2,18*(.5+p.power*.5)/depth);g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();g.fillStyle='#fff1a3';g.beginPath();g.arc(a[0],a[1],Math.max(1.5,9*(.5+p.power*.5)/depth),0,Math.PI*2);g.fill();}else{g.strokeStyle='#53ffbd';g.lineWidth=Math.max(1,4/depth);for(const side of [-1,1]){let off=side*Math.min(W*.035,H*.08);g.beginPath();g.moveTo(a[0]+off/depth,a[1]);g.lineTo(b[0]+off/tailDepth,b[1]);g.stroke();}}g.restore();}
 if(flash){flash.age+=dt;if(flash.age>.12)flash=null;else{g.save();g.globalAlpha=1-flash.age/.12;g.fillStyle=flash.heavy?'#ffdb7a':'#b6ffe1';g.beginPath();g.arc(W*flash.x,H*flash.y-Math.min(W*.047,H*.11)*.45,Math.max(2,(flash.heavy?11:5)*(1-flash.age/.12)),0,Math.PI*2);g.fill();g.restore();}}
 const held=press&&!press.moved?performance.now()-press.time:0,ratio=clamp(held/FULL_MS,0,1);$('weapon').hidden=mode==='idle';$('chargeFill').style.width=(ratio*100)+'%';$('chargeFill').classList.toggle('ready',ratio>=1);$('weaponText').textContent=ratio>=1?'CHARGE READY — RELEASE':held>=HOLD_MS?'CHARGING…':'TAP FIRE · HOLD CHARGE';if(held>=HOLD_MS){g.save();g.strokeStyle=ratio>=1?'#ffdb7a':'#64e9ff';g.lineWidth=2;g.beginPath();g.arc(W*(.5+x*.36),H*(.57+y*.28),Math.min(W*.047,H*.11)*(1.1+ratio*.45),-Math.PI/2,-Math.PI/2+ratio*Math.PI*2);g.stroke();g.restore();}}
-// Target range: targets occupy fixed lateral positions and approach along depth.
+// Target range: drones follow predictable motion while approaching along depth.
 const targets=[],bursts=[],range={fired:0,hits:0,resolved:0,kills:0,passed:0,spawn:0,serial:0};
 const TARGET_SPEED=.78,SHOT_SPEED=11;
 function addTarget(){
@@ -32,7 +40,16 @@ function addTarget(){
  const lanes=[0,-.27,.27,-.14,.14];
  const u=n===0?.5:.5+lanes[n%lanes.length]+(Math.random()-.5)*.075;
  const v=n===0?.57:.57+(Math.random()-.5)*.38;
- targets.push({u,v,z:n===0?3.2:5.1,hp:armor?3:1,maxHp:armor?3:1,r:armor?.125:.105,flash:0});
+ const pattern=armor?'weave':n%2===0?'sweep':'climb';
+ const t={u,v,baseU:clamp(u,.23,.77),baseV:clamp(v,.40,.74),age:0,phase:n*1.37,pattern,z:n===0?3.2:5.1,hp:armor?3:1,maxHp:armor?3:1,r:armor?.125:.105,flash:0};
+ Object.assign(t,motionAt(t,0));targets.push(t);
+}
+function motionAt(t,age){
+ if(!t.pattern)return {u:t.u,v:t.v};
+ const a=t.phase+age*(t.pattern==='weave'?1.05:1.40);
+ const ax=t.pattern==='climb'?.025:t.pattern==='weave'?.13:.17;
+ const ay=t.pattern==='sweep'?.025:t.pattern==='weave'?.085:.15;
+ return {u:clamp(t.baseU+Math.sin(a)*ax,.15,.85),v:clamp(t.baseV+Math.sin(a*(t.pattern==='weave'?1.65:1)+.5)*ay,.30,.84)};
 }
 function projected(u,v,z){return [W*(.5+(u-.5)/z),H*(.4+(v-.4)/z)];}
 function explode(t,dead){
@@ -44,7 +61,7 @@ function updateRange(dt){
  if(mode==='idle')return;
  range.spawn-=dt;
  if(range.spawn<=0&&targets.length<4){addTarget();range.spawn=1.65;}
- for(const t of targets){t.oldZ=t.z;t.z-=TARGET_SPEED*dt;t.flash=Math.max(0,t.flash-dt);}
+ for(const t of targets){t.oldZ=t.z;t.oldU=t.u;t.oldV=t.v;t.z-=TARGET_SPEED*dt;t.age=(t.age||0)+dt;Object.assign(t,motionAt(t,t.age));t.flash=Math.max(0,t.flash-dt);}
  // Sweep the projectile and target depth across this frame, then check their lateral separation.
  for(let i=shots.length-1;i>=0;i--){
   const p=shots[i],z0=1+p.age*SHOT_SPEED,z1=1+(p.age+dt)*SHOT_SPEED;
@@ -52,10 +69,11 @@ function updateRange(dt){
   for(const t of targets){
    if(t.hp<=0||t.z<1)continue;
    const before=t.oldZ-z0,after=t.z-z1;if(before<0||after>0)continue;
-   const aspect=W/H,dx=(p.x-t.u)*aspect,dy=p.y-t.v,offset=Math.min(W*.035,H*.08)/H;
+   const fraction=before/Math.max(.000001,before-after);
+   const tu=t.oldU+(t.u-t.oldU)*fraction,tv=t.oldV+(t.v-t.oldV)*fraction;
+   const aspect=W/H,dx=(p.x-tu)*aspect,dy=p.y-tv,offset=Math.min(W*.035,H*.08)/H;
    const lateral=p.heavy?Math.abs(dx):Math.min(Math.abs(dx-offset),Math.abs(dx+offset));
    if(Math.hypot(lateral,dy)>t.r+(p.heavy?.035:.012))continue;
-   const fraction=before/Math.max(.000001,before-after);
    if(fraction<bestTime){best=t;bestTime=fraction;}
   }
   if(best){best.hp-=p.damage;best.flash=.16;range.hits++;range.resolved++;shots.splice(i,1);if(best.hp<=0)range.kills++;explode(best,best.hp<=0);}
@@ -69,6 +87,10 @@ function drawRange(){
  for(const t of targets.slice().sort((a,b)=>b.z-a.z)){
   const [cx,cy]=projected(t.u,t.v,t.z),r=Math.max(4,t.r*H/t.z),armor=t.maxHp===3;
   g.save();g.translate(cx,cy);g.strokeStyle=t.flash?'#ffffff':armor?'#ffb45e':'#72deff';g.fillStyle=t.flash?'#ffffff':armor?'#783b26':'#184b6b';g.lineWidth=Math.max(1,r*.13);
+  // Small wing panels and a central core distinguish these drones from static targets.
+  g.fillStyle=armor?'#9f6643':'#39718d';
+  for(const side of [-1,1]){g.beginPath();g.moveTo(side*r*.72,-r*.35);g.lineTo(side*r*1.38,-r*.57);g.lineTo(side*r*1.22,r*.28);g.lineTo(side*r*.72,r*.38);g.closePath();g.fill();g.stroke();}
+  g.fillStyle=t.flash?'#ffffff':armor?'#783b26':'#184b6b';
   g.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3,px=Math.cos(a)*r,py=Math.sin(a)*r;i?g.lineTo(px,py):g.moveTo(px,py);}g.closePath();g.fill();g.stroke();
   g.beginPath();g.arc(0,0,r*.46,0,Math.PI*2);g.stroke();g.fillStyle=armor?'#ffc773':'#b5f5ff';g.fillRect(-r*.14,-r*.14,r*.28,r*.28);
   if(armor){for(let i=0;i<3;i++){g.fillStyle=i<t.hp?'#ffcd83':'#452d30';g.fillRect(-r+i*r*.7,r+3,r*.56,Math.max(2,r*.18));}}
@@ -77,8 +99,10 @@ function drawRange(){
  for(const p of bursts){g.save();g.globalAlpha=p.life/p.max;g.fillStyle=p.color;const size=2+3*p.life/p.max;g.fillRect(p.x*W-size/2,p.y*H-size/2,size,size);g.restore();}
  // Lead reticle at the nearest target's predicted interception depth.
  if(targets.length){const t=targets.reduce((a,b)=>a.z<b.z?a:b),z=1+(t.z-1)*SHOT_SPEED/(SHOT_SPEED+TARGET_SPEED);
- const [a,b]=projected(.5+x*.36,.57+y*.28,z);const dx=(.5+x*.36-t.u)*W/H,dy=.57+y*.28-t.v,off=Math.min(W*.035,H*.08)/H;
- const aligned=Math.hypot(Math.min(Math.abs(dx-off),Math.abs(dx+off)),dy)<=t.r+.012;
+ const lead=motionAt(t,t.age+Math.max(0,t.z-1)/(SHOT_SPEED+TARGET_SPEED));
+ const [a,b]=projected(.5+x*.36,.57+y*.28,z);const dx=(.5+x*.36-lead.u)*W/H,dy=.57+y*.28-lead.v,off=Math.min(W*.035,H*.08)/H;
+ const charging=press&&!press.moved&&performance.now()-press.time>=HOLD_MS;
+ const aligned=Math.hypot(charging?Math.abs(dx):Math.min(Math.abs(dx-off),Math.abs(dx+off)),dy)<=t.r+(charging?.035:.012);
  const r=Math.max(6,Math.min(13,H*.035));g.save();g.strokeStyle=aligned?'#a8ff84':'#d6e5ec';g.globalAlpha=.92;g.lineWidth=1.3;g.beginPath();g.arc(a,b,r,0,Math.PI*2);g.moveTo(a-r-4,b);g.lineTo(a-r+2,b);g.moveTo(a+r-2,b);g.lineTo(a+r+4,b);g.moveTo(a,b-r-4);g.lineTo(a,b-r+2);g.moveTo(a,b+r-2);g.lineTo(a,b+r+4);g.stroke();g.restore();}
 }
 function pointer(e){const r=c.getBoundingClientRect();tx=clamp(((e.clientX-r.left)/r.width-.5)/.36,-1,1);ty=clamp(((e.clientY-r.top)/r.height-.55)/.33,-1,1);}
