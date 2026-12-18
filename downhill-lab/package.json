@@ -1,6 +1,6 @@
 {
   "name": "downhill-lab",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Mobile-first arcade downhill longboarding handling lab",
   "main": "index.js",
   "scripts": {

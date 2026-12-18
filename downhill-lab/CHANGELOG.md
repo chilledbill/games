@@ -1,4 +1,9 @@
 # Changelog
+## 0.1.1
+- High-speed cornering is now traction-limited; removed road-curvature auto-follow.
+- Sliding provides stronger turning and speed reduction. Added a normal turning grip slider and tight-turn warning.
+- Barrier impacts add 1.5 seconds and lose more speed. New balance profile starts with fresh tuning and best times.
+- Added a regression test showing clean slide-assisted driving beats full-speed steering-only through the same course.
 ## 0.1.0
 - Mobile simultaneous touch controls from day one.
 - 1.68 km downhill road with straights, sweepers, tight turns and slope changes.
