@@ -1,4 +1,8 @@
 # Changelog
+## 0.1.2
+- Replaced the original sweeping course with Switchback Ridge: 17 corners, eight near-180-degree hairpins, short straights and linked opposite-direction curves.
+- Adjusted roadside terrain and guardrails for tighter bends; added direction chevrons.
+- Kept handling and saved tuning unchanged; new track has its own best time.
 ## 0.1.1
 - High-speed cornering is now traction-limited; removed road-curvature auto-follow.
 - Sliding provides stronger turning and speed reduction. Added a normal turning grip slider and tight-turn warning.

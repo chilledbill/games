@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {clamp,mix,wrap,defaults,roadWidth,length,track,sample,newRun,tick} from './physics.mjs';
+import {clamp,mix,wrap,defaults,roadWidth,length,track,turns,sample,newRun,tick} from './physics.mjs';
 const $=id=>document.getElementById(id), storageKey='downhill-lab-v011';
 let cfg={...defaults};try{const saved=JSON.parse(localStorage.getItem(storageKey));for(const k in defaults) if(saved&&typeof saved[k]===typeof defaults[k])cfg[k]=saved[k];}catch{}
 const canvas=$('view'), loading=$('loading'), start=$('start'), hint=$('hint');
@@ -22,19 +22,33 @@ ribbon(-roadWidth/2+.12,-roadWidth/2+.23,.018,0xdfe7dc);ribbon(roadWidth/2-.23,r
 // Center dashes are collected into one mesh for mobile performance.
 const dashPos=[],dashIndex=[];for(let s=2;s<length-2;s+=9){const a=sample(s),b=sample(s+3.5),k=dashPos.length/3;for(const p of [a,b])for(const d of [-.065,.065])dashPos.push(p.x+Math.cos(p.heading)*d,p.y+.025,p.z+Math.sin(p.heading)*d);dashIndex.push(k,k+1,k+2,k+1,k+3,k+2);}
 const dashGeo=new THREE.BufferGeometry();dashGeo.setAttribute('position',new THREE.Float32BufferAttribute(dashPos,3));dashGeo.setIndex(dashIndex);dashGeo.computeVertexNormals();let dashes=mesh(dashGeo,0xf4c76b);dashes.material.side=THREE.DoubleSide;scene.add(dashes);
-function land(side){const pos=[],ix=[],widths=[5.4,9,17,35,65,120];for(let i=0;i<track.length;i++){const p=track[i],nx=Math.cos(p.heading),nz=Math.sin(p.heading);for(let j=0;j<widths.length;j++){const d=widths[j];const h=j===0?-.04:side===-1?Math.sin(p.s*.035+j)*j*.9-j*1.7:Math.sin(p.s*.018+j)*j*2+j*2.5;pos.push(p.x+nx*d*side,p.y+h,p.z+nz*d*side);}
+// Narrow terrain shoulders stay within the minimum inside radius of the
+// hairpins. A descending rock skirt avoids wide ribbon geometry cutting across
+// the adjacent switchback above or below the rider.
+function land(side){const pos=[],ix=[],widths=[5.4,8,11,13.5,14.0];for(let i=0;i<track.length;i++){const p=track[i],nx=Math.cos(p.heading),nz=Math.sin(p.heading);for(let j=0;j<widths.length;j++){const d=widths[j];const h=j===0?-.04:j===widths.length-1?Math.min(-5,15-p.y):(-.38*j+Math.sin(p.s*.033+j)*j*.19);pos.push(p.x+nx*d*side,p.y+h,p.z+nz*d*side);}
 if(i)for(let j=0;j<widths.length-1;j++){let k=i*widths.length+j,prev=k-widths.length;ix.push(prev,prev+1,k,prev+1,k+1,k);}}
 const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(ix);g.computeVertexNormals();const m=mesh(g,side<0?0x789067:0x87976f);m.material.side=THREE.DoubleSide;scene.add(m);}
 land(-1);land(1);
-const ground=mesh(new THREE.PlaneGeometry(2500,2500),0x778d7d);ground.rotation.x=-Math.PI/2;ground.position.set(0,25,-650);scene.add(ground);
+const ground=mesh(new THREE.PlaneGeometry(3500,3500),0x778d7d);ground.rotation.x=-Math.PI/2;ground.position.set(0,15,-150);scene.add(ground);
 // Reused scenery geometry: roadside posts, conifers and distant rock formations.
 let seed=31;function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
 const dummy=new THREE.Object3D();
-function instances(geo,color,items){const im=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color,roughness:1}),items.length);items.forEach((it,i)=>{dummy.position.set(...it.p);dummy.rotation.set(...(it.r||[0,0,0]));dummy.scale.set(...(it.scale||[1,1,1]));dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix);});scene.add(im);return im;}
-let trunks=[],leaves=[],posts=[],rails=[],rocks=[];for(let s=12;s<length-10;s+=8){const p=sample(s),nx=Math.cos(p.heading),nz=Math.sin(p.heading);for(const side of [-1,1]){const f=5.0*side;if(side===-1||Math.abs(p.k)>.005){posts.push({p:[p.x+nx*f,p.y+.35,p.z+nz*f]});const q=sample(s+8),a=new THREE.Vector3(p.x+nx*f,p.y+.55,p.z+nz*f),b=new THREE.Vector3(q.x+Math.cos(q.heading)*f,q.y+.55,q.z+Math.sin(q.heading)*f),v=b.clone().sub(a);rails.push({p:a.clone().add(b).multiplyScalar(.5).toArray(),r:[0,Math.atan2(v.x,v.z),0],scale:[1,1,v.length()/8]});}
- if(rand()<.72){const dist=(8+rand()*8)*side;const h=3+rand()*3,off=side<0?-1.5:1.5;const base=[p.x+nx*dist,p.y+off,p.z+nz*dist];trunks.push({p:[base[0],base[1]+h*.24,base[2]],scale:[1,h*.48,1]});leaves.push({p:[base[0],base[1]+h*.66,base[2]],scale:[h*.29,h*.75,h*.29]});}if(rand()<.15){rocks.push({p:[p.x+nx*10*side,p.y,p.z+nz*10*side],scale:[1+rand()*2,1+rand()*2,1+rand()*2],r:[rand(),rand(),rand()]});}}}
+function instances(geo,color,items){const im=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color,roughness:1}),items.length);items.forEach((it,i)=>{dummy.position.set(...it.p);if(it.q)dummy.quaternion.fromArray(it.q);else dummy.rotation.set(...(it.r||[0,0,0]));dummy.scale.set(...(it.scale||[1,1,1]));dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix);});scene.add(im);return im;}
+let trunks=[],leaves=[],posts=[],rails=[],rocks=[];for(let s=8;s<length-6;s+=4){const p=sample(s),nx=Math.cos(p.heading),nz=Math.sin(p.heading);for(const side of [-1,1]){const f=5.0*side;if(side===-1||Math.abs(p.k)>.005){posts.push({p:[p.x+nx*f,p.y+.35,p.z+nz*f]});const q=sample(s+4),a=new THREE.Vector3(p.x+nx*f,p.y+.55,p.z+nz*f),b=new THREE.Vector3(q.x+Math.cos(q.heading)*f,q.y+.55,q.z+Math.sin(q.heading)*f),v=b.clone().sub(a);rails.push({p:a.clone().add(b).multiplyScalar(.5).toArray(),q:new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),v.clone().normalize()).toArray(),scale:[1,1,v.length()/4]});}
+ if(rand()<.32){const dist=(8+rand()*4)*side;const h=3+rand()*3,off=-.8;const base=[p.x+nx*dist,p.y+off,p.z+nz*dist];trunks.push({p:[base[0],base[1]+h*.24,base[2]],scale:[1,h*.48,1]});leaves.push({p:[base[0],base[1]+h*.66,base[2]],scale:[h*.29,h*.75,h*.29]});}if(rand()<.075){rocks.push({p:[p.x+nx*10*side,p.y,p.z+nz*10*side],scale:[1+rand()*2,1+rand()*2,1+rand()*2],r:[rand(),rand(),rand()]});}}}
 instances(new THREE.CylinderGeometry(.13,.18,1,5),0x63594b,trunks);instances(new THREE.ConeGeometry(1,1,6),0x405f4b,leaves);
-instances(new THREE.BoxGeometry(.1,.9,.1),0xb6c1ba,posts);instances(new THREE.BoxGeometry(.1,.14,8),0xb0bab8,rails);instances(new THREE.DodecahedronGeometry(1,0),0x718078,rocks);
+instances(new THREE.BoxGeometry(.1,.9,.1),0xb6c1ba,posts);instances(new THREE.BoxGeometry(.1,.14,4),0xb0bab8,rails);instances(new THREE.DodecahedronGeometry(1,0),0x718078,rocks);
+// Roadside chevrons preview the next corner without screen clutter.
+const signs=[],signPosts=[],leftArrows=[],rightArrows=[];
+for(const [start,len,angle] of turns){for(const fraction of [.06,.36,.64]){const p=sample(start+len*fraction),side=-Math.sign(angle),offset=5.55*side,nx=Math.cos(p.heading),nz=Math.sin(p.heading),yaw=-p.heading;
+ const x=p.x+nx*offset,z=p.z+nz*offset;
+ signPosts.push({p:[x,p.y+.55,z]});signs.push({p:[x,p.y+1.13,z],r:[0,yaw,0]});
+ (angle>0?rightArrows:leftArrows).push({p:[x+Math.sin(yaw)*.043,p.y+1.13,z+Math.cos(yaw)*.043],r:[0,yaw,0]});
+}}
+instances(new THREE.BoxGeometry(.075,1.22,.075),0x6c7576,signPosts);
+instances(new THREE.BoxGeometry(.92,.53,.06),0xffc344,signs);
+function arrowGeo(dir){const shape=new THREE.Shape();const points=[[-.27,.16],[-.07,.16],[.24,0],[-.07,-.16],[-.27,-.16],[.04,0]];shape.moveTo(points[0][0]*dir,points[0][1]);for(const [x,y] of points.slice(1))shape.lineTo(x*dir,y);shape.closePath();return new THREE.ShapeGeometry(shape);}
+instances(arrowGeo(1),0x20292b,rightArrows);instances(arrowGeo(-1),0x20292b,leftArrows);
 const boardRoot=new THREE.Group();scene.add(boardRoot);
 const deck=mesh(new THREE.BoxGeometry(.27,.055,1.05),0xf2a34a,.7);deck.position.y=.125;boardRoot.add(deck);
 const grip=mesh(new THREE.BoxGeometry(.245,.012,1.015),0x202a2a);grip.position.y=.159;boardRoot.add(grip);
@@ -50,7 +64,7 @@ async function loadRider(){try{
  riderLoaded=true;
  }catch(err){console.error('Rider failed',err);fallbackRider();}
  $('loadingText').textContent=riderLoaded?'Ready to ride.':'Rider unavailable — placeholder loaded.';start.hidden=false;}
-let player=newRun(),paused=true,started=false,steer=0,tuck=false,slide=false,steerPointer=null,lastTime=performance.now(),accumulator=0,camInit=false,visualSlide=0,lean=0,poseMix=[1,0,0,0],lastHit=0,lastSlideFeedback=false,best=Infinity;try{best=Number(localStorage.getItem('downhill-best-v011'))||Infinity;}catch{}
+let player=newRun(),paused=true,started=false,steer=0,tuck=false,slide=false,steerPointer=null,lastTime=performance.now(),accumulator=0,camInit=false,visualSlide=0,lean=0,poseMix=[1,0,0,0],lastHit=0,lastSlideFeedback=false,best=Infinity;try{best=Number(localStorage.getItem('downhill-best-switchback-v012'))||Infinity;}catch{}
 const keys=new Set();
 const clearControls=()=>{steer=0;tuck=false;slide=false;steerPointer=null;keys.clear();$('thumb').style.left='50%';for(const id of ['slide','tuck'])$(id).classList.remove('held');};
 const reset=()=>{player=newRun();clearControls();lastHit=0;lastSlideFeedback=false;camInit=false;visualSlide=0;accumulator=0;started=true;paused=false;$('finish').hidden=true;loading.hidden=true;};
@@ -87,5 +101,5 @@ $('speed').textContent=Math.round(player.speed*3.6);$('timer').textContent=playe
 let upcomingK=0;for(let d=0;d<=Math.max(12,player.speed*1.35);d+=4)upcomingK=Math.max(upcomingK,Math.abs(sample(player.s+d).k));const needsSlide=upcomingK*player.speed*player.speed>cfg.gripLimit*(input.tuck?.86:1)*1.1;
 hint.textContent=player.impact>0?'BARRIER · +1.5 S':player.slide>.55?'HAND-DOWN SLIDE':player.slide>.15?'SLIDING':needsSlide?'TIGHT TURN · SLIDE':player.understeer>.35&&Math.abs(input.steer)>.5&&upcomingK>.006?'GRIP LIMIT · SLIDE':input.tuck?'TUCK':'';
 renderer.render(scene,camera);}
-function loop(now){requestAnimationFrame(loop);const dt=Math.min(.075,Math.max(.001,(now-lastTime)/1000));lastTime=now;const input=getInput();if(!paused&&!player.finished){accumulator+=dt;while(accumulator>=1/60){tick(player,input,cfg,1/60);accumulator-=1/60;}if(player.slide>.58&&!lastSlideFeedback){lastSlideFeedback=true;if(cfg.vibration)navigator.vibrate?.(25);}if(player.slide<.3)lastSlideFeedback=false;if(player.crashes!==lastHit){lastHit=player.crashes;if(cfg.vibration)navigator.vibrate?.(60);}if(player.finished){paused=true;clearControls();$('finishTime').textContent=player.time.toFixed(2)+' s';if(player.time<best){best=player.time;try{localStorage.setItem('downhill-best-v011',best);}catch{}}$('finishStats').textContent='Best '+best.toFixed(2)+' s · '+player.crashes+' barrier hits';$('finish').hidden=false;}}show(dt,input);}
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.075,Math.max(.001,(now-lastTime)/1000));lastTime=now;const input=getInput();if(!paused&&!player.finished){accumulator+=dt;while(accumulator>=1/60){tick(player,input,cfg,1/60);accumulator-=1/60;}if(player.slide>.58&&!lastSlideFeedback){lastSlideFeedback=true;if(cfg.vibration)navigator.vibrate?.(25);}if(player.slide<.3)lastSlideFeedback=false;if(player.crashes!==lastHit){lastHit=player.crashes;if(cfg.vibration)navigator.vibrate?.(60);}if(player.finished){paused=true;clearControls();$('finishTime').textContent=player.time.toFixed(2)+' s';if(player.time<best){best=player.time;try{localStorage.setItem('downhill-best-switchback-v012',best);}catch{}}$('finishStats').textContent='Best '+best.toFixed(2)+' s · '+player.crashes+' barrier hits';$('finish').hidden=false;}}show(dt,input);}
 loadRider();requestAnimationFrame(loop);

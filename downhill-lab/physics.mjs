@@ -3,7 +3,12 @@ export const mix=(a,b,t)=>a+(b-a)*t;
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const defaults={mode:'auto',maxSpeed:100,accel:5.2,steer:1.15,grip:0.42,gripLimit:6.8,brake:10.5,slideTurn:1.8,tuck:1.25,cameraDistance:4.5,cameraHeight:2.05,fov:64,shake:0.5,vibration:true};
 export const roadWidth=8.8;
-const turns=[[100,115,0.75],[265,80,-1.08],[395,135,.8],[580,70,1.75],[735,105,-1.45],[900,110,1.05],[1085,73,-1.7],[1240,118,.98],[1390,95,-.92],[1535,65,.60]];
+// [start distance, curve length, signed total heading change]. Alternating
+// 160-degree switchbacks and linked 75–90-degree bends, not just sweepers.
+export const turns=[[40,52,1.32],[104,49,-1.32],[176,108,2.8],[304,100,-2.8],
+ [432,62,1.35],[506,57,-1.35],[581,105,2.9],[704,103,-2.9],
+ [823,58,1.55],[892,62,-1.55],[970,94,2.75],[1080,98,-2.75],
+ [1198,52,1.45],[1261,52,-1.45],[1328,105,2.94],[1450,100,-2.94],[1570,75,1.18]];
 export const length=1680,step=2;
 function curvature(s){let k=0; for(const [start,len,a] of turns){const t=(s-start)/len;if(t>0&&t<1) k+=a/len*(1-Math.cos(2*Math.PI*t));}return k;}
 function grade(s){return .105+.065*Math.sin(s*.013)+.025*Math.sin(s*.035+1.2);}
