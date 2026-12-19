@@ -1,4 +1,8 @@
 # Changelog
+## 0.1.3
+- Enabled optional racing line by default, with outside–inside–outside corner guidance and green / amber / red based on current speed.
+- Added explicit tuck, slide, prepare, and release coaching cues with target speed.
+- Course and handling unchanged; existing tuning and best times preserved.
 ## 0.1.2
 - Replaced the original sweeping course with Switchback Ridge: 17 corners, eight near-180-degree hairpins, short straights and linked opposite-direction curves.
 - Adjusted roadside terrain and guardrails for tighter bends; added direction chevrons.

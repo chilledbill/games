@@ -1,7 +1,7 @@
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export const mix=(a,b,t)=>a+(b-a)*t;
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-export const defaults={mode:'auto',maxSpeed:100,accel:5.2,steer:1.15,grip:0.42,gripLimit:6.8,brake:10.5,slideTurn:1.8,tuck:1.25,cameraDistance:4.5,cameraHeight:2.05,fov:64,shake:0.5,vibration:true};
+export const defaults={mode:'auto',maxSpeed:100,accel:5.2,steer:1.15,grip:0.42,gripLimit:6.8,brake:10.5,slideTurn:1.8,tuck:1.25,cameraDistance:4.5,cameraHeight:2.05,fov:64,shake:0.5,vibration:true,racingLine:true};
 export const roadWidth=8.8;
 // [start distance, curve length, signed total heading change]. Alternating
 // 160-degree switchbacks and linked 75–90-degree bends, not just sweepers.

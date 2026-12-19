@@ -1,7 +1,9 @@
-# Downhill Lab v0.1.2
+# Downhill Lab v0.1.3
 Mobile-first arcade downhill longboarding handling prototype. Original course and controller; no external CDN or service dependency. Open index.html from a static web server (e.g. npm run serve). GitHub Pages serves the checked-in game.js.
 ## Controls
 Landscape recommended. Drag on the left steering pad, hold TUCK or SLIDE on the right. Acceleration is automatic. Use the gear button to pause/change braking modes, save tuning settings, or reset defaults. Restart with the circular arrow. Keyboard: A/D or left/right, W/up tuck, S/down/space slide, R restart. Optional gamepad: left stick, RT tuck, LT slide.
+## Learn to ride
+Racing line is enabled by default: green means follow the line and tuck on straights, amber means release tuck and prepare, red means hold slide to slow down. The on-screen coach shows a suggested speed and when to release the slide. The line is a conservative outside–inside–outside training route (not a proven fastest racing line); it does not steer for you or alter physics. Toggle it in the handling lab. Saved tuning and best times are preserved.
 ## A/B/C testing
 - Assisted: fixed aggressive slide, steering assistance and strong brakes.
 - Manual: steering magnitude increases slide intensity. Center steering yields light braking.
@@ -9,6 +11,7 @@ Landscape recommended. Drag on the left steering pad, hold TUCK or SLIDE on the 
 Compare modes on Switchback Ridge, a 1.68 km road featuring 17 curves, including eight 158–168° switchbacks, and short linked turns. Road chevrons warn of tighter curves. Time and barrier hits are tracked. High-speed steering has a lateral grip limit; sliding widens your turning budget and brakes. Barrier hits incur a 1.5-second penalty. Tight-turn warnings appear when your current speed exceeds upcoming grip. Local best and tuning save on this device. Hand-down pose and sparks are approximate prototype feedback, not a realistic skate physics model.
 ## Implementation
 - physics.mjs: fixed-step arcade speed, slope, steering, board slide, barriers and road geometry.
+- guide.mjs: training line geometry, speed envelope, and color/coaching advice.
 - main.js: Three.js renderer, chase camera, rider pose blending, particle effect, mobile inputs and lab panel.
 - assets/rider.glb.gz: supplied Spacesuit.gltf character converted into a compressed GLB with four simple skeletal key poses. Original asset license not independently verified; confirm redistribution rights before commercial release.
 - game.js: bundled production runtime (Three.js r180 under MIT; see THREE-LICENSE.txt); no internet fetch other than same-site asset.

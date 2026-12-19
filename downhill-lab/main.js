@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {guidePoints,buildGuide,guideColor,guideAdvice} from './guide.mjs';
 import {clamp,mix,wrap,defaults,roadWidth,length,track,turns,sample,newRun,tick} from './physics.mjs';
 const $=id=>document.getElementById(id), storageKey='downhill-lab-v011';
 let cfg={...defaults};try{const saved=JSON.parse(localStorage.getItem(storageKey));for(const k in defaults) if(saved&&typeof saved[k]===typeof defaults[k])cfg[k]=saved[k];}catch{}
@@ -22,6 +23,28 @@ ribbon(-roadWidth/2+.12,-roadWidth/2+.23,.018,0xdfe7dc);ribbon(roadWidth/2-.23,r
 // Center dashes are collected into one mesh for mobile performance.
 const dashPos=[],dashIndex=[];for(let s=2;s<length-2;s+=9){const a=sample(s),b=sample(s+3.5),k=dashPos.length/3;for(const p of [a,b])for(const d of [-.065,.065])dashPos.push(p.x+Math.cos(p.heading)*d,p.y+.025,p.z+Math.sin(p.heading)*d);dashIndex.push(k,k+1,k+2,k+1,k+3,k+2);}
 const dashGeo=new THREE.BufferGeometry();dashGeo.setAttribute('position',new THREE.Float32BufferAttribute(dashPos,3));dashGeo.setIndex(dashIndex);dashGeo.computeVertexNormals();let dashes=mesh(dashGeo,0xf4c76b);dashes.material.side=THREE.DoubleSide;scene.add(dashes);
+// Draw a narrow chevron trail just above the asphalt. Only nearby segments
+// render, so switchbacks in the distance don't show misleading red/green lines.
+const guidePos=[];
+for(let i=0;i<guidePoints.length-1;i++){const a=guidePoints[i],b=guidePoints[i+1],dx=b.x-a.x,dz=b.z-a.z,dist=Math.hypot(dx,dz)||1,nx=-dz/dist,nz=dx/dist;
+ const point=(t,w)=>[mix(a.x,b.x,t)+nx*w,mix(a.y,b.y,t)+.065,mix(a.z,b.z,t)+nz*w];
+ const l=point(.12,-.19),r=point(.12,.19),lt=point(.78,-.19),rt=point(.78,.19),tip=point(.96,0);
+ // A short shaft and tapered nose create a direction-readable trail.
+ for(const v of [l,r,lt,r,rt,lt,lt,rt,tip])guidePos.push(...v);
+}
+const guideGeo=new THREE.BufferGeometry();guideGeo.setAttribute('position',new THREE.Float32BufferAttribute(guidePos,3));
+const colors=new Float32Array(guidePos.length);const colorAttr=new THREE.BufferAttribute(colors,3);colorAttr.setUsage(THREE.DynamicDrawUsage);guideGeo.setAttribute('color',colorAttr);
+const racingLine=new THREE.Mesh(guideGeo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,depthWrite:false,transparent:true,opacity:.94}));scene.add(racingLine);
+const palette={green:new THREE.Color(0x38e56b),amber:new THREE.Color(0xffc43f),red:new THREE.Color(0xff4444)};
+let guidePlan=buildGuide(cfg),guideKey='';
+function drawGuide(p,input){
+ racingLine.visible=cfg.racingLine;if(!cfg.racingLine)return null;
+ const key=[cfg.mode,cfg.maxSpeed,cfg.brake,cfg.accel,cfg.gripLimit].join('|');if(key!==guideKey){guidePlan=buildGuide(cfg);guideKey=key;}
+ const first=Math.max(0,Math.floor((p.s-4)/2)),last=Math.min(guidePoints.length-1,Math.ceil((p.s+140)/2));
+ for(let i=first;i<last;i++){const col=palette[guideColor(guidePlan,guidePoints[i].s,p.speed)];for(let v=0;v<9;v++){const j=(i*9+v)*3;colors[j]=col.r;colors[j+1]=col.g;colors[j+2]=col.b;}}
+ colorAttr.needsUpdate=true;guideGeo.setDrawRange(first*9,(last-first)*9);
+ return guideAdvice(guidePlan,p.s,p.speed,Boolean(input.slide));
+}
 // Narrow terrain shoulders stay within the minimum inside radius of the
 // hairpins. A descending rock skirt avoids wide ribbon geometry cutting across
 // the adjacent switchback above or below the rider.
@@ -77,9 +100,9 @@ window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','Ar
 start.onclick=reset;$('restart').onclick=()=>{if(started){$('tuning').hidden=true;reset();}};$('again').onclick=reset;$('fullscreen').onclick=async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();try{await screen.orientation.lock('landscape');}catch{}}else await document.exitFullscreen();}catch{}};
 const controls=[['maxSpeed','Top speed (km/h)',65,140,1],['accel','Acceleration',2,9,.1],['steer','Steering',.5,2.4,.05],['grip','Steering assist',0,1.6,.05],['gripLimit','Normal turning grip',3,15,.1],['brake','Slide braking',3,20,.5],['slideTurn','Slide turning',.7,2.4,.05],['tuck','Tuck acceleration',1,1.6,.05],['cameraDistance','Camera distance',3,10,.1],['cameraHeight','Camera height',1.4,5,.1],['fov','Camera FOV',50,90,1],['shake','Camera shake',0,1,.05]];
 const descriptions={auto:'Hold to use an assisted strong slide. Steer to change direction.',manual:'Hold and steer more sharply to increase slide angle and braking.',progressive:'Hold longer for a stronger slide and deeper crouch.'};
-function updateTuning(){ $('modeSelect').value=cfg.mode;$('modeInfo').textContent=descriptions[cfg.mode];$('vibration').checked=cfg.vibration;for(const [k] of controls){$('s-'+k).value=cfg[k];$('o-'+k).textContent=Number(cfg[k]).toFixed(k==='maxSpeed'||k==='fov'?0:2);}}
+function updateTuning(){ $('modeSelect').value=cfg.mode;$('modeInfo').textContent=descriptions[cfg.mode];$('vibration').checked=cfg.vibration;$('racingLine').checked=cfg.racingLine;for(const [k] of controls){$('s-'+k).value=cfg[k];$('o-'+k).textContent=Number(cfg[k]).toFixed(k==='maxSpeed'||k==='fov'?0:2);}}
 for(const [k,label,min,max,step] of controls){const row=document.createElement('div');row.className='sliderRow';const title=document.createElement('span');title.textContent=label;const input=document.createElement('input');input.type='range';input.id='s-'+k;input.min=min;input.max=max;input.step=step;input.setAttribute('aria-label',label);const out=document.createElement('output');out.id='o-'+k;row.append(title,input,out);$('sliders').append(row);input.addEventListener('input',()=>{cfg[k]=Number(input.value);out.textContent=Number(cfg[k]).toFixed(step===1?0:2);});}
-$('modeSelect').onchange=e=>{cfg.mode=e.target.value;updateTuning();};$('vibration').onchange=e=>cfg.vibration=e.target.checked;$('defaults').onclick=()=>{cfg={...defaults};updateTuning();};const tune=()=>{clearControls();paused=true;updateTuning();$('tuning').hidden=false;$('finish').hidden=true;};$('settings').onclick=tune;$('finishTune').onclick=tune;
+$('modeSelect').onchange=e=>{cfg.mode=e.target.value;updateTuning();};$('vibration').onchange=e=>cfg.vibration=e.target.checked;$('racingLine').onchange=e=>{cfg.racingLine=e.target.checked;};$('defaults').onclick=()=>{cfg={...defaults};updateTuning();};const tune=()=>{clearControls();paused=true;updateTuning();$('tuning').hidden=false;$('finish').hidden=true;};$('settings').onclick=tune;$('finishTune').onclick=tune;
 function resume(save){if(save)try{localStorage.setItem(storageKey,JSON.stringify(cfg));}catch{}$('tuning').hidden=true;if(player.finished) {$('finish').hidden=false;return;}paused=!started;lastTime=performance.now();}$('closeTuning').onclick=()=>resume(false);$('save').onclick=()=>resume(true);
 function getInput(){let s=steer,t=tuck,d=slide; if(keys.has('ArrowLeft')||keys.has('KeyA'))s=-1;if(keys.has('ArrowRight')||keys.has('KeyD'))s=1;if(keys.has('ArrowUp')||keys.has('KeyW'))t=true;if(keys.has('Space')||keys.has('ArrowDown')||keys.has('KeyS'))d=true;const pad=navigator.getGamepads?.()[0];if(pad){if(Math.abs(pad.axes[0])>.13)s=pad.axes[0];t=t||pad.buttons[7]?.pressed;d=d||pad.buttons[6]?.pressed;}return {steer:s,tuck:t,slide:d};}
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();}window.addEventListener('resize',resize);resize();
@@ -99,7 +122,10 @@ if(player.impact>0&&!paused)camera.position.x+=Math.sin(player.time*75)*cfg.shak
 camera.lookAt(lookSmooth);camera.rotateZ(lean*.20);camera.fov=mix(camera.fov,cfg.fov+clamp(player.speed/30,0,1)*11,1-Math.exp(-dt*3));camera.updateProjectionMatrix();
 $('speed').textContent=Math.round(player.speed*3.6);$('timer').textContent=player.time.toFixed(2);$('mode').textContent=cfg.mode==='auto'?'AUTO':cfg.mode==='manual'?'MANUAL':'PROGRESS';$('crashes').textContent=player.crashes;$('progressFill').style.width=player.s/length*100+'%';
 let upcomingK=0;for(let d=0;d<=Math.max(12,player.speed*1.35);d+=4)upcomingK=Math.max(upcomingK,Math.abs(sample(player.s+d).k));const needsSlide=upcomingK*player.speed*player.speed>cfg.gripLimit*(input.tuck?.86:1)*1.1;
-hint.textContent=player.impact>0?'BARRIER · +1.5 S':player.slide>.55?'HAND-DOWN SLIDE':player.slide>.15?'SLIDING':needsSlide?'TIGHT TURN · SLIDE':player.understeer>.35&&Math.abs(input.steer)>.5&&upcomingK>.006?'GRIP LIMIT · SLIDE':input.tuck?'TUCK':'';
+const advice=drawGuide(player,input);hint.dataset.guide=advice?advice.status:'off';
+if(player.impact>0){hint.textContent='BARRIER · +1.5 S';hint.dataset.guide='red';}
+else if(advice){hint.textContent=advice.action+(advice.status!=='green'?' · '+Math.round(advice.target*3.6)+' KM/H':'');}
+else hint.textContent=player.slide>.55?'HAND-DOWN SLIDE':player.slide>.15?'SLIDING':needsSlide?'TIGHT TURN · SLIDE':player.understeer>.35&&Math.abs(input.steer)>.5&&upcomingK>.006?'GRIP LIMIT · SLIDE':input.tuck?'TUCK':'';
 renderer.render(scene,camera);}
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.075,Math.max(.001,(now-lastTime)/1000));lastTime=now;const input=getInput();if(!paused&&!player.finished){accumulator+=dt;while(accumulator>=1/60){tick(player,input,cfg,1/60);accumulator-=1/60;}if(player.slide>.58&&!lastSlideFeedback){lastSlideFeedback=true;if(cfg.vibration)navigator.vibrate?.(25);}if(player.slide<.3)lastSlideFeedback=false;if(player.crashes!==lastHit){lastHit=player.crashes;if(cfg.vibration)navigator.vibrate?.(60);}if(player.finished){paused=true;clearControls();$('finishTime').textContent=player.time.toFixed(2)+' s';if(player.time<best){best=player.time;try{localStorage.setItem('downhill-best-switchback-v012',best);}catch{}}$('finishStats').textContent='Best '+best.toFixed(2)+' s · '+player.crashes+' barrier hits';$('finish').hidden=false;}}show(dt,input);}
 loadRider();requestAnimationFrame(loop);

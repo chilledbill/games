@@ -40,3 +40,29 @@ for(const mode of ['auto','manual','progressive'])cleanPilot(mode);
 assert.equal(turns.length,17);assert.equal(turns.filter(t=>Math.abs(t[2])>=2.7).length,8);assert(Math.max(...track.map(p=>Math.abs(p.k)))<1/14,'terrain shoulder should not exceed inside corner radius');
 for(let i=0;i<track.length;i++)for(let j=i+20;j<track.length;j++)assert(Math.hypot(track[i].x-track[j].x,track[i].z-track[j].z)>28,'non-adjacent course portions must leave room for both shoulders');
 console.log('Technical route geometry and clean lines validated.');
+const {guidePoints,buildGuide,guideTarget,guideColor,guideAdvice}=await import('./guide.mjs');
+assert.equal(defaults.racingLine,true);
+for(const p of guidePoints)assert(Math.abs(p.lateral)+.2<roadWidth/2&&Number.isFinite(p.curve));
+const plan=buildGuide(defaults);
+assert(guideTarget(plan,225)<guideTarget(plan,180));
+assert.equal(guideColor(plan,225,25),'red');
+assert.equal(guideColor(plan,225,5),'green');
+assert.equal(guideAdvice(plan,26,24).action,'SLIDE NOW');
+assert.equal(guideAdvice(plan,26,8,true).action,'RELEASE SLIDE · CARVE');
+assert.equal(guideColor(plan,225,guideTarget(plan,225)*.95),'amber');
+// A repeatable assisted driver uses exactly the displayed guide's braking
+// instruction, not omniscient corner braking. Each mode can follow the guide
+// without hits with controlled steering.
+for(const mode of ['auto','manual','progressive']){
+ const cfg={...defaults,mode},g=buildGuide(cfg);let p=newRun(),holding=false;
+ for(let i=0;i<240*60&&!p.finished;i++){
+  const r=sample(p.s),future=sample(p.s+.3*p.speed),advice=guideAdvice(g,p.s,p.speed,holding);
+  if(advice.status==='red')holding=true;else if(advice.status==='green'&&p.speed<advice.target*.92)holding=false;
+  const tuck=!holding&&advice.action.includes('TUCK'),offset=guidePoints[Math.min(guidePoints.length-1,Math.round((p.s+3)/2))].lateral;
+  const tr=cfg.steer*(1-.22*Math.max(0,Math.min(1,p.speed/(cfg.maxSpeed/3.6))))*(tuck?.78:1)*(1+(cfg.slideTurn-1)*p.slide);
+  const desired=future.k*p.speed*1.15+wrapAngle(r.heading-p.yaw)*3-(p.lateral-offset)*.25;
+  tick(p,{steer:Math.max(-1,Math.min(1,desired/tr)),slide:holding,tuck},cfg,1/60);
+ }
+ console.log('Training line',mode,p.time.toFixed(1),'s;',p.crashes,'hits');assert(p.finished&&p.crashes===0);
+}
+console.log('Racing line geometry, speed colors, and coach regression tests passed.');
