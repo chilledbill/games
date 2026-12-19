@@ -10,3 +10,6 @@
 .chaseHud[data-danger="medium"]{color:#ffdb7f}.chaseHud[data-danger="high"]{color:#ff9191;border-color:#ff7777;background:#422027ed;box-shadow:0 0 15px #ff44444a}
 @media(orientation:portrait){.chaseHud{bottom:auto;top:160px;width:155px}}
 @media(max-width:620px){.hud{gap:8px}.readout b{font-size:12px}.hud span,.readout span{font-size:8px}}
+
+/* Soft peripheral blur reinforces movement without obscuring the road or HUD. */
+#speedFX{position:absolute;inset:0;pointer-events:none;opacity:0;mask-image:linear-gradient(90deg,#000 0%,transparent 17%,transparent 83%,#000 100%);backdrop-filter:blur(2px);}

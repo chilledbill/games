@@ -1,11 +1,11 @@
 {
   "name": "downhill-lab",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Mobile-first arcade downhill longboarding handling lab",
   "main": "index.js",
   "scripts": {
     "build": "esbuild main.js --bundle --minify --format=esm --outfile=game.js",
-    "test": "node test.mjs",
+    "test": "node test.mjs && node rig-test.mjs",
     "serve": "python -m http.server 8080"
   },
   "keywords": [],

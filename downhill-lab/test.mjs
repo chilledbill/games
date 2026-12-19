@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {defaults,newRun,tick,sample,length,roadWidth,turns,track} from './physics.mjs';
 function run(mode,slide,steer=0,seconds=2){let p=newRun();p.speed=22;p.s=30;for(let i=0;i<seconds*60;i++)tick(p,{steer,slide,tuck:false},{...defaults,mode},1/60);return p;}
-for(const m of ['auto','manual','progressive']){let brake=run(m,true),coast=run(m,false);assert(brake.speed<coast.speed,m);assert(Number.isFinite(brake.s));}
+for(const m of ['auto','manual','progressive','freestyle']){let brake=run(m,true),coast=run(m,false);assert(brake.speed<coast.speed,m);assert(Number.isFinite(brake.s));}
 assert(run('manual',true,.8,.4).slide>run('manual',true,0,.4).slide);
 assert(run('progressive',true,0,1).slide>run('progressive',true,0,.2).slide);
 let p=newRun(),prev=0;for(let i=0;i<240*60&&!p.finished;i++){const a=sample(p.s),preview=sample(p.s+15);let headingError=Math.atan2(Math.sin(preview.heading-p.yaw),Math.cos(preview.heading-p.yaw));tick(p,{steer:Math.max(-1,Math.min(1,headingError*2-p.lateral*.20)),slide:Math.abs(a.k)>.022,tuck:true},defaults,1/60);assert(Number.isFinite(p.yaw));assert(p.s>=prev);assert(Math.abs(p.lateral)<=roadWidth/2);prev=p.s;}console.log('Course autopilot:',p.time.toFixed(1),p.s.toFixed(1),'m,',p.crashes,'hits');assert(p.finished);
@@ -53,7 +53,7 @@ assert.equal(guideColor(plan,225,guideTarget(plan,225)*.95),'amber');
 // A repeatable assisted driver uses exactly the displayed guide's braking
 // instruction, not omniscient corner braking. Each mode can follow the guide
 // without hits with controlled steering.
-for(const mode of ['auto','manual','progressive']){
+for(const mode of ['auto','manual','progressive','freestyle']){
  const cfg={...defaults,mode},g=buildGuide(cfg);let p=newRun(),holding=false;
  for(let i=0;i<240*60&&!p.finished;i++){
   const r=sample(p.s),future=sample(p.s+.3*p.speed),advice=guideAdvice(g,p.s,p.speed,holding);
@@ -80,7 +80,7 @@ let pSlow=newRun(),slowRun=newEscape();for(let i=0;i<15*60&&!slowRun.caught;i++)
 assert(slowRun.caught&&slowRun.gap===catchGap,'maintaining a slow slide should eventually be caught');
 const practiceRun=newEscape(false),practiceP=newRun();practiceP.s=o.s+1;practiceP.lateral=o.lateral;practiceP.speed=24;
 advanceEscape(practiceRun,practiceP,o.s-1,o.lateral,20,1/60);assert(practiceRun.obstacleHits===1&&!practiceRun.caught&&practiceRun.gap===25);
-for(const mode of ['auto','manual','progressive']){
+for(const mode of ['auto','manual','progressive','freestyle']){
  const cfg={...defaults,mode},g=buildGuide(cfg);let p=newRun(),holding=false,run=newEscape(),minGap=run.gap;
  for(let i=0;i<240*60&&!p.finished&&!run.caught;i++){
   const r=sample(p.s),future=sample(p.s+.3*p.speed),advice=guideAdvice(g,p.s,p.speed,holding);
@@ -95,3 +95,25 @@ for(const mode of ['auto','manual','progressive']){
  console.log('Escape',mode,p.time.toFixed(1),'s; barriers',p.crashes,'obstacles',run.obstacleHits,'minimum gap',minGap.toFixed(1));assert(p.finished&&!run.caught&&p.crashes===0&&run.obstacleHits===0);
 }
 console.log('Escape, obstacle avoidance and capture regression tests passed.');
+
+
+// New mode: deck orientation is independent of momentum, can reverse
+// on a straight, and smoothly converges back to the travel heading.
+const freeCfg={...defaults,mode:'freestyle'},freeride=newRun();
+freeride.speed=16;freeride.s=4;
+for(let i=0;i<25;i++)tick(freeride,{slide:true,steer:.75},freeCfg,1/60);
+assert(freeride.slip>.7);
+assert(Math.abs(wrapAngle(freeride.boardYaw-freeride.yaw)-freeride.slip)<1e-6);
+assert(Math.abs(freeride.yaw)<Math.abs(freeride.slip)*.6,'the board swings without instantly redirecting momentum');
+const initialSlip=freeride.slip;
+tick(freeride,{slide:true,steer:-.75},freeCfg,1/60);
+assert(freeride.slip>0&&freeride.slip<initialSlip,'reversal must be gradual');
+for(let i=0;i<28;i++)tick(freeride,{slide:true,steer:-.75},freeCfg,1/60);
+assert(freeride.slip<-.6,'opposite slide possible without releasing');
+const reverseSlip=freeride.slip;
+tick(freeride,{slide:false,steer:0},freeCfg,1/60);
+assert(freeride.slip<-.3&&freeride.slip>reverseSlip,'release must retain short traction recovery');
+for(let i=0;i<75;i++)tick(freeride,{slide:false,steer:0},freeCfg,1/60);
+assert(Math.abs(freeride.slip)<.02);
+assert(Math.abs(wrapAngle(freeride.boardYaw-freeride.yaw))<.02);
+console.log('Freestyle momentum, continuous slide reversal, and traction recovery validated.');

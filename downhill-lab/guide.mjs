@@ -31,7 +31,7 @@ for(let i=1;i<guidePoints.length-1;i++){
 export function buildGuide(cfg){
  const top=cfg.maxSpeed/3.6*1.08;
  // Manual light slides and progressive ramp-up are given more braking distance.
- const style=cfg.mode==='manual'?.68:cfg.mode==='progressive'?.88:1;
+ const style=cfg.mode==='manual'?.68:cfg.mode==='progressive'?.88:cfg.mode==='freestyle'?.90:1;
  const decel=clamp((cfg.brake*.5-cfg.accel*.45)*style,.8,3.5);
  // The 84% grip budget deliberately leaves room for beginner steering errors.
  const speeds=guidePoints.map(p=>p.curve>.001?Math.min(top,Math.sqrt(cfg.gripLimit*.84/p.curve)):top);
@@ -52,7 +52,7 @@ export function guideColor(plan,s,speed){
  return 'green';
 }
 export function guideAdvice(plan,s,speed,holdingSlide=false){
- const lead=Math.max(3,speed*(plan.mode==='progressive'?.5:plan.mode==='manual'?.42:.3));
+ const lead=Math.max(3,speed*(plan.mode==='freestyle'?.55:plan.mode==='progressive'?.5:plan.mode==='manual'?.42:.3));
  const at=Math.min(length,s+lead),target=guideTarget(plan,at),status=guideColor(plan,at,speed);
  const bend=guidePoints[Math.min(guidePoints.length-1,Math.round(at/step))].curve>.007;
  if(holdingSlide&&speed<target*.92)return {status:'green',target,action:'RELEASE SLIDE · CARVE'};

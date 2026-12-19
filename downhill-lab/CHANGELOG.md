@@ -1,4 +1,9 @@
 # Changelog
+## 0.1.5
+- Freestyle (new default): momentum and deck heading separated; steer to change slide direction, and release to regain traction gradually. Original modes preserved.
+- Deep hand-down poses with runtime arm/leg IK, contact-driven sparks and world-space skid marks.
+- Asphalt texture, close roadside detail, dynamic rider shadow, lower inertia-based camera and subtle speed blur.
+- Same course, coach, obstacles, pursuit and mobile controls. Added physics and rig regression tests.
 ## 0.1.4
 - Default escape objective: a rival follows behind and catches slow riders; HUD shows distance and danger.
 - Fifteen visible cone/roadwork obstacles slow the player; impact props tumble out of the way.
