@@ -1,0 +1,57 @@
+const assert=require('assert').strict, data=require('./content.json'),g=require('./game')(data)
+let s=g.start()
+const run=(a,k='',v=false)=>s=g.act(s,[s.history.length,a,k,v])
+const checkSave=()=>assert.deepEqual(g.load(g.save(s)),s)
+const finish=()=>{
+ while(s.queue.length)typeof s.queue[0]==='string'?run('pass'):run('send',s.heroes[s.queue[0]].goal)
+ run('end');checkSave()
+}
+const before=g.save(s)
+assert.throws(()=>run('sell','silver'))
+assert.throws(()=>run('end'))
+assert.equal(g.save(s),before)
+run('price','pick',40)
+assert.throws(()=>run('sell','pick'))
+run('price','pick',18)
+run('send','road')
+assert.equal(s.heroes[0].trip.id,'crypt')
+const sale=[s.history.length,'sell','blade',false]
+s=g.act(s,sale)
+assert.equal(s.gold,85);assert.equal(s.stock.blade,1)
+assert.throws(()=>g.act(s,sale))
+run('order','blade')
+assert.equal(s.gold,76);assert.equal(s.stock.blade,1)
+run('sell','pick');assert.equal(s.heroes[1].gear.Weapon,'pick')
+assert.throws(()=>run('sell','ward'))
+run('send','mine',true)
+checkSave()
+finish()
+assert.equal(s.stock.blade,2);assert.equal(s.stock.ore,1)
+assert(s.heroes[0].rest);assert(s.known.includes('crypt'))
+run('forge');assert.equal(s.stock.silver,1);assert.equal(s.stock.ore,0)
+run('sell','silver')
+const h=s.heroes[1]
+assert(g.readiness(s,h,'crypt').score>g.readiness(s,h,'mine').score)
+run('send','crypt',true)
+finish();assert(!s.heroes[0].rest);assert(s.queue.includes(0))
+assert.equal(s.stock.ward,2)
+while(s.queue[0]!==1)typeof s.queue[0]==='string'?run('pass'):run('send','road',true)
+run('sell','cloak');run('send','peak',true)
+finish()
+for(let day=4;day<=7;day++){
+ while(s.queue.length){
+ const who=s.queue[0]
+ if(typeof who==='string'){run('pass');continue}
+ if(who===1&&s.heroes[1].worn)run('repair')
+ run('send',who===1?'peak':'road',who===1)
+ }
+ run('end');checkSave()
+}
+assert(s.won)
+require('fs').writeFileSync('sample-save.json',g.save(s))
+s=g.start();for(let i=0;i<5;i++)run('order','cloak');finish();assert(s.gold>=15)
+s=g.start();for(let i=0;i<10;i++)run('order','tonic');assert.throws(()=>run('order','pick'))
+run('send','road',true);finish();assert.equal(s.crate.length,1)
+run('return','blade');run('claim');assert.equal(g.used(s),18)
+assert.throws(()=>g.load('{}'))
+console.log('Pass: sales, orders, trust, recovery, crafting, seven days, drake, storage and save replay')

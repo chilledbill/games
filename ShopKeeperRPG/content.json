@@ -1,0 +1,25 @@
+{
+ "version":1,"capacity":18,"fee":6,
+ "items":{
+  "blade":{"name":"Iron longsword","slot":"Weapon","tag":"bandits","cost":9,"price":15,"stock":2,"vendor":"Oak Forge"},
+  "pick":{"name":"Miner’s pick","slot":"Weapon","tag":"stone","cost":12,"price":18,"stock":1,"vendor":"Oak Forge"},
+  "cloak":{"name":"Ember cloak","slot":"Armor","tag":"fire","cost":14,"price":22,"stock":1,"vendor":"Oak Forge"},
+  "tonic":{"name":"Rose tonic","slot":"Supply","tag":"fatigue","cost":4,"price":8,"stock":3,"vendor":"Fern & Co."},
+  "ward":{"name":"Sun charm","slot":"Charm","tag":"undead","cost":10,"price":16,"stock":1,"vendor":"Fern & Co."},
+  "ore":{"name":"Silver ore","slot":"Material","tag":"smithing","cost":6,"price":19,"stock":0},
+  "silver":{"name":"Silver saber","slot":"Weapon","tag":"undead","cost":14,"price":27,"stock":0},
+  "scale":{"name":"Drake scale","slot":"Material","tag":"trophy","cost":12,"price":39,"stock":0}
+ },
+ "people":[
+  {"name":"Rowan","trait":"Ambitious","goal":"crypt","trust":0,"line":"They say the dead walk again. I could be the one to put them to rest."},
+  {"name":"Bryn","trait":"Cautious","goal":"road","trust":3,"line":"I promised the coachman a safe road home. What would you take?"},
+  {"name":"Ivo","trait":"Disciplined","goal":"mine","trust":2,"line":"The old shaft still holds silver. I’ll bring some back if you cover my expenses."}
+ ],
+ "routes":{
+  "road":{"name":"Briar Road","threat":"bandits","difficulty":3,"loot":"tonic","tip":"Follow the dawn patrol."},
+  "mine":{"name":"Moonfall Mine","threat":"stone","difficulty":5,"loot":"ore","tip":"Strike along the pale seams."},
+  "crypt":{"name":"Ashen Crypt","threat":"undead","difficulty":8,"loot":"ward","tip":"Break the summoning seals first."},
+  "peak":{"name":"Drake Peak","threat":"fire","difficulty":11,"loot":"scale","tip":"Shelter behind basalt when the drake inhales."}
+ },
+ "news":["The guild is paying extra for road patrols. Swords fetch 4g more.","A caravan brings herbs. Fern & Co. cuts prices by 2g.","Mine crews are hiring. Picks fetch 5g more.","The furnace is hot. Oak Forge cuts prices by 3g.","Grave bells ring. Sun charms fetch 5g more.","Ash drifts over town. Cloaks fetch 6g more.","Market day! All walk-ins carry 5g extra."]
+}
