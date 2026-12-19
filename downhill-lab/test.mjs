@@ -66,3 +66,32 @@ for(const mode of ['auto','manual','progressive']){
  console.log('Training line',mode,p.time.toFixed(1),'s;',p.crashes,'hits');assert(p.finished&&p.crashes===0);
 }
 console.log('Racing line geometry, speed colors, and coach regression tests passed.');
+const {obstacles,newEscape,advanceEscape,obstacleContact,catchGap,maxGap}=await import('./escape.mjs');
+assert.equal(obstacles.length,15);assert(defaults.escapeMode);
+for(const o of obstacles){const point=guidePoints[Math.round(o.s/2)];assert(Math.abs(point.lateral-o.lateral)>o.halfWidth+.5,'guide must not aim into obstacle');}
+const o=obstacles[0],hitPlayer=newRun(),hitRun=newEscape();
+hitPlayer.s=o.s+1;hitPlayer.lateral=o.lateral;hitPlayer.speed=24;
+const hit=advanceEscape(hitRun,hitPlayer,o.s-1,o.lateral,20,1/60);
+assert(hit&&hit.id===o.id);assert(hitPlayer.speed<16);assert(hitRun.gap<16);assert.equal(hitRun.obstacleHits,1);
+assert.equal(obstacleContact(hitRun,hitPlayer,o.s-1,o.lateral),null,'hit props cannot repeatedly penalize');
+const dodge=newRun(),dodged=newEscape();dodge.s=o.s+1;dodge.lateral=-1.5;dodge.speed=24;
+assert.equal(obstacleContact(dodged,dodge,o.s-1,-1.5),null);
+let pSlow=newRun(),slowRun=newEscape();for(let i=0;i<15*60&&!slowRun.caught;i++){const prev=pSlow.s,lat=pSlow.lateral;tick(pSlow,{steer:0,slide:true,tuck:false},defaults,1/60);advanceEscape(slowRun,pSlow,prev,lat,guideTarget(plan,pSlow.s),1/60);}
+assert(slowRun.caught&&slowRun.gap===catchGap,'maintaining a slow slide should eventually be caught');
+const practiceRun=newEscape(false),practiceP=newRun();practiceP.s=o.s+1;practiceP.lateral=o.lateral;practiceP.speed=24;
+advanceEscape(practiceRun,practiceP,o.s-1,o.lateral,20,1/60);assert(practiceRun.obstacleHits===1&&!practiceRun.caught&&practiceRun.gap===25);
+for(const mode of ['auto','manual','progressive']){
+ const cfg={...defaults,mode},g=buildGuide(cfg);let p=newRun(),holding=false,run=newEscape(),minGap=run.gap;
+ for(let i=0;i<240*60&&!p.finished&&!run.caught;i++){
+  const r=sample(p.s),future=sample(p.s+.3*p.speed),advice=guideAdvice(g,p.s,p.speed,holding);
+  if(advice.status==='red')holding=true;else if(advice.status==='green'&&p.speed<advice.target*.92)holding=false;
+  const tuck=!holding&&advice.action.includes('TUCK'),offset=guidePoints[Math.min(guidePoints.length-1,Math.round((p.s+3)/2))].lateral;
+  const tr=cfg.steer*(1-.22*Math.max(0,Math.min(1,p.speed/(cfg.maxSpeed/3.6))))*(tuck?.78:1)*(1+(cfg.slideTurn-1)*p.slide);
+  const desired=future.k*p.speed*1.15+wrapAngle(r.heading-p.yaw)*3-(p.lateral-offset)*.25,prev=p.s,lat=p.lateral;
+  tick(p,{steer:Math.max(-1,Math.min(1,desired/tr)),slide:holding,tuck},cfg,1/60);
+  advanceEscape(run,p,prev,lat,guideTarget(g,p.s),1/60);
+  minGap=Math.min(minGap,run.gap);assert(run.gap<=maxGap);
+ }
+ console.log('Escape',mode,p.time.toFixed(1),'s; barriers',p.crashes,'obstacles',run.obstacleHits,'minimum gap',minGap.toFixed(1));assert(p.finished&&!run.caught&&p.crashes===0&&run.obstacleHits===0);
+}
+console.log('Escape, obstacle avoidance and capture regression tests passed.');

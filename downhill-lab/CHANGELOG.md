@@ -1,4 +1,9 @@
 # Changelog
+## 0.1.4
+- Default escape objective: a rival follows behind and catches slow riders; HUD shows distance and danger.
+- Fifteen visible cone/roadwork obstacles slow the player; impact props tumble out of the way.
+- Training line detours around obstacles; practice mode disables the rival, not obstacles.
+- Captured/escaped result screens and separate escape records. Existing handling settings remain.
 ## 0.1.3
 - Enabled optional racing line by default, with outside–inside–outside corner guidance and green / amber / red based on current speed.
 - Added explicit tuck, slide, prepare, and release coaching cues with target speed.

@@ -1,4 +1,5 @@
 import {clamp,mix,track,turns,length,step} from './physics.mjs';
+import {avoidObstacles} from './escape.mjs';
 
 // This is a forgiving training line, not a mathematically optimized hot-lap line.
 // Smoothly approach on the outside, clip the inside, then open the exit.
@@ -19,7 +20,7 @@ function lineOffset(s){
  const a=anchors[i],b=anchors[i+1];const t=clamp((s-a.s)/(b.s-a.s),0,1);
  return mix(a.lateral,b.lateral,t*t*(3-2*t));
 }
-export const guidePoints=track.map(p=>{const lateral=lineOffset(p.s);return {s:p.s,lateral,x:p.x+Math.cos(p.heading)*lateral,y:p.y,z:p.z+Math.sin(p.heading)*lateral,curve:Math.abs(p.k)};});
+export const guidePoints=track.map(p=>{const lateral=avoidObstacles(p.s,lineOffset(p.s));return {s:p.s,lateral,x:p.x+Math.cos(p.heading)*lateral,y:p.y,z:p.z+Math.sin(p.heading)*lateral,curve:Math.abs(p.k)};});
 // Assess the actual drawn line rather than only the road's center radius.
 for(let i=1;i<guidePoints.length-1;i++){
  const a=guidePoints[i-1],b=guidePoints[i],c=guidePoints[i+1];
