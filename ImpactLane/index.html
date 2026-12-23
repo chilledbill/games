@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Impact Lane v0.2 — Combat Test</title>
+<title>Impact Lane v0.2.1 — Combat Coach</title>
 <style>
 :root{color-scheme:dark;--bg:#0f1319;--panel:#19212b;--line:#333e4b;--ink:#f1f5fa;--muted:#aebdce;--blue:#6ad4e4;--gold:#ffd078}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -29,6 +29,11 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 button{font-family:inherit;color:inherit;touch-action:none;cursor:pointer}
 button:focus-visible{outline:2px solid white;outline-offset:2px}
 .start{border:0;background:var(--blue);color:#112128;padding:13px 24px;border-radius:9px;font-size:15px;font-weight:800}
+#coach{display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:42px;border:1px solid #3d4e5d;background:#19252f;border-radius:9px;padding:7px 10px}
+#coachText{display:grid;min-width:0;gap:2px}#coachMove{color:#9debc0;font-size:13px;font-weight:800;line-height:1.1}#coachReason{color:#c0ccda;font-size:11px;line-height:1.2}
+#coach.wait #coachMove{color:#ffd078}#coach.danger #coachMove{color:#ff9d9d}#coachToggle{border:1px solid #5b756e;border-radius:7px;background:#263d38;color:#a6eac4;padding:8px 10px;font-size:11px;font-weight:800;white-space:nowrap}
+.action.coached{outline:3px solid #87efb0;outline-offset:-3px;box-shadow:0 0 14px #87efb044,0 3px 0 #0a0c10}
+@media(max-height:500px){#coach{min-height:32px;padding:4px 7px}#coachMove{font-size:11px}#coachReason{font-size:10px}#coachToggle{padding:5px 7px}}
 #controls{display:grid;grid-template-columns:1fr .85fr 1fr;gap:9px}
 .action{border:1px solid #48596a;background:#243443;border-radius:12px;min-height:83px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:800;box-shadow:0 3px 0 #0a0c10;transition:transform 60ms,background 60ms}
 .action .sym{font-size:clamp(22px,5vw,32px);line-height:1}
@@ -49,7 +54,7 @@ button:focus-visible{outline:2px solid white;outline-offset:2px}
 </head>
 <body>
 <div id="app">
-<header><h1>Impact Lane v0.2</h1><div id="stats"><span id="wave">WAVE 1</span><span id="kills">0 KILLS</span><span id="crashes">0 IMPACTS</span></div></header>
+<header><h1>Impact Lane v0.2.1</h1><div id="stats"><span id="wave">WAVE 1</span><span id="kills">0 KILLS</span><span id="crashes">0 IMPACTS</span></div></header>
 <section id="bars" aria-label="Player status">
 <div class="meter"><div class="meter-label"><span>HEALTH</span><span id="hpText">6 / 6</span></div><div class="track"><div id="hpFill" class="fill"></div></div></div>
 <div class="meter"><div class="meter-label"><span>ENERGY</span><span id="energyText">0 / 100</span></div><div class="track"><div id="energyFill" class="fill"></div></div></div>
@@ -58,6 +63,7 @@ button:focus-visible{outline:2px solid white;outline-offset:2px}
 <canvas id="arena" aria-label="Combat arena"></canvas>
 <div id="overlay"><div class="dialog"><h2 id="overlayTitle">Break the crowd</h2><p id="overlayText">Blue: long-reach strike, slower recovery. Gold: powerful launch, faster recovery. Misses cost energy. Collisions charge the technique. A purple ring means the bruiser is armored; shockwaves or collisions interrupt it.</p><button class="start" id="startBtn">Start combat test</button></div></div>
 </main>
+<section id="coach" aria-label="Combat coach"><div id="coachText"><span id="coachMove">COACH READY</span><span id="coachReason">Predicts the next best move.</span></div><button id="coachToggle" aria-pressed="true">Hints: ON</button></section>
 <nav id="controls" aria-label="Combat controls">
 <button class="action" id="leftBtn" aria-label="Attack left"><span class="sym">←</span><span class="label">ATTACK</span><span class="key" id="leftStatus">OUT OF RANGE</span></button>
 <button class="action" id="techBtn" aria-label="Shockwave technique"><span class="sym">✳</span><span class="label" id="techLabel">TECHNIQUE</span><span class="key" id="techKey">SPACE · 40 ENERGY</span></button>
@@ -90,7 +96,7 @@ const WAVE_SEQUENCES=[
   [['grunt',1,.12],['grunt',1,.13],['heavy',-1,.12],['rusher',-1,.52],['grunt',-1,.14],['rusher',1,.35],['heavy',1,.20],['grunt',1,.12],['grunt',-1,.15],['rusher',-1,.32],['grunt',1,.16],['rusher',1,.22],['heavy',-1,.22]]
 ];
 let W=520,H=360,scale=1,dpr=1,offsetX=0, state, last=0, acc=0, uid=0;
-let debug=false;
+let debug=false, planning=false, coachEnabled=true, coachNext=-1, coachAdvice=null;
 function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
 function sign(n){return n<0?-1:1}
 function resize(){
@@ -102,10 +108,12 @@ function resize(){
  canvas.width=Math.round(bounds.width*dpr);canvas.height=Math.round(bounds.height*dpr);
 }
 function fresh(){
- state={mode:'ready',player:{x:W/2,hp:TUNING.health,energy:0,face:1,cool:0,recovery:0,miss:false,inv:0,flash:0},enemies:[],particles:[],rings:[],labels:[],pairs:new Map(),wave:1,kills:0,crashes:0,hits:0,misses:0,blocks:0,strongHits:0,spawnIndex:0,spawnTimer:WAVE_SEQUENCES[0][0][2],rest:0,clock:0,pending:null,notice:'',noticeTime:0,shake:0};
+ coachNext=-1;coachAdvice=null;
+ state={mode:'ready',player:{x:W/2,hp:TUNING.health,energy:0,face:1,cool:0,recovery:0,miss:false,inv:0,flash:0},enemies:[],particles:[],rings:[],labels:[],pairs:new Map(),wave:1,kills:0,crashes:0,hits:0,misses:0,blocks:0,strongHits:0,damageDealt:0,spawnIndex:0,spawnTimer:WAVE_SEQUENCES[0][0][2],rest:0,clock:0,pending:null,notice:'',noticeTime:0,shake:0};
  syncUI();
 }
 function setOverlay(title,body,button,show){
+ if(planning)return;
  $('overlayTitle').textContent=title;$('overlayText').textContent=body;$('startBtn').textContent=button;$('overlay').hidden=!show;
 }
 function start(){
@@ -120,6 +128,7 @@ function pause(){
 }
 function notice(s,t=.75){state.notice=s;state.noticeTime=t}
 function syncUI(){
+ if(planning)return;
  const p=state.player;
  $('hpFill').style.width=100*p.hp/TUNING.health+'%';$('hpText').textContent=p.hp+' / '+TUNING.health;
  $('energyFill').style.width=p.energy+'%';$('energyText').textContent=Math.floor(p.energy)+' / 100';
@@ -127,8 +136,8 @@ function syncUI(){
  $('techBtn').classList.toggle('ready',p.energy>=TUNING.techCost);
  $('techLabel').textContent=p.energy>=TUNING.techCost?'SHOCKWAVE':'TECHNIQUE';
 }
-function label(x,text,color='#e6edf8'){state.labels.push({x,text,color,t:.65,max:.65})}
-function sparks(x,color,n=10){for(let i=0;i<n;i++)state.particles.push({x,y:0,vx:(Math.random()-.5)*180,vy:-30-Math.random()*90,t:.35+Math.random()*.18,color})}
+function label(x,text,color='#e6edf8'){if(planning)return;state.labels.push({x,text,color,t:.65,max:.65})}
+function sparks(x,color,n=10){if(planning)return;for(let i=0;i<n;i++)state.particles.push({x,y:0,vx:(Math.random()-.5)*180,vy:-30-Math.random()*90,t:.35+Math.random()*.18,color})}
 function spawn(type,side){
  const t=TYPES[type];const e={id:++uid,type,x:side<0?-t.r:W+t.r,hp:t.hp,r:t.r,v:0,stun:0,wind:0,wait:.12,flash:0,dead:false,launched:false,entered:false};state.enemies.push(e);return e;
 }
@@ -165,7 +174,7 @@ function hurtEnemy(e,amount,force,stun,source){
  if(source==='strike'&&e.type==='heavy'&&e.wind>0){
    label(e.x,'ARMORED','#d9c5ff');sparks(e.x,'#bca9f9',5);state.blocks++;return false;
  }
- if(amount>0){e.hp-=amount;label(e.x,'−'+amount,source==='impact'?'#ffd078':'#f5f7fc')}
+ if(amount>0){state.damageDealt+=Math.min(e.hp,amount);e.hp-=amount;label(e.x,'−'+amount,source==='impact'?'#ffd078':'#f5f7fc')}
  e.flash=.13;e.stun=Math.max(e.stun,stun);e.wind=0;e.wait=Math.max(e.wait,.13);
  e.v=clamp(e.v*.25+force,-650,650);e.launched=Math.abs(e.v)>TUNING.impactSpeed;
  sparks(e.x,source==='impact'?'#ffd078':'#b9f6fd',source==='tech'?14:7);
@@ -225,6 +234,7 @@ function requestAction(action){
    return;
  }
  if(action==='tech')technique();else attack(action);
+ if(!planning)coachNext=-1;
 }
 function enemyHit(e){
  const p=state.player;
@@ -371,6 +381,7 @@ function draw(){
  // Minimal unobtrusive line indicating that attacks land in sequence, not an aiming control.
  text('BLUE  SAFE  ·  GOLD  LAUNCH  ·  MISSES '+state.misses,W/2,H-9,11,'#9bacbd','center',700);
  syncControls();
+ updateCoach();
 }
 function syncControls(){
  const p=state.player;
@@ -382,6 +393,111 @@ function syncControls(){
   btn.classList.toggle('recovering',p.cool>0);
   $(statusId).textContent=p.cool>0?(p.miss?'EXPOSED':'RECOVERING'):armored?'ARMORED':strong?'LAUNCH':ready?'SAFE HIT':'OUT OF RANGE';
  }
+}
+// Combat coach: isolated lookahead using the actual combat simulation.
+// Every branch gets its own enemy bodies, player, collision locks, and spawn ID.
+// Rendering and DOM writes are suppressed until the real state is restored.
+const COACH={sliceTicks:18,depth:7,beamWidth:2,refresh:.12};
+function cloneForecast(s){
+ return {...s,player:{...s.player},enemies:s.enemies.map(e=>({...e})),pairs:new Map(s.pairs),particles:[],rings:[],labels:[]};
+}
+function coachActions(){
+ const actions=['wait'];
+ if(state.mode!=='playing'||state.player.cool>0||state.pending!==null)return actions;
+ for(const dir of [-1,1]){
+   const e=targetInDirection(dir);
+   if(e&&edgeDistance(e)<=TUNING.reach&&!(e.type==='heavy'&&e.wind>0))actions.push(dir);
+ }
+ if(state.player.energy>=TUNING.techCost&&state.enemies.some(e=>!e.dead&&edgeDistance(e)<=TUNING.techRadius))actions.push('tech');
+ return actions;
+}
+function forecastScore(s){
+ const p=s.player;
+ let danger=0;
+ for(const e of s.enemies){
+   if(e.dead)continue;
+   const gap=Math.abs(e.x-p.x)-e.r;
+   // Prefer leaving enough space to respond after the lookahead ends.
+   if(e.wind>0&&gap<=TYPES[e.type].attackGap+12){
+     danger+=Math.max(0,.65-e.wind)*(p.cool>e.wind?12:4);
+   }
+ }
+ return p.hp*180+s.kills*14+s.damageDealt*7+s.crashes*6+s.strongHits*1.3+p.energy*.16
+   -s.misses*15-s.blocks*9-p.cool*3-danger+(s.mode==='won'?120:s.mode==='over'?-1000:0);
+}
+function forecastStep(node,action){
+ state=cloneForecast(node.s);uid=node.uid;
+ if(action!=='wait'&&state.mode==='playing')requestAction(action);
+ for(let i=0;i<COACH.sliceTicks&&state.mode==='playing';i++)update(1/120);
+ // Early benefits break ties between identical terminal outcomes.
+ const score=forecastScore(state), progress=node.pathScore+(score-node.baseScore)*.018;
+ return {s:state,uid,baseScore:node.baseScore,pathScore:progress,score:score+progress,first:node.first};
+}
+function chooseAdvice(){
+ const live=state, liveUid=uid;
+ if(live.mode!=='playing')return {action:'wait',reason:'Start the test to see hints.'};
+ if(live.player.cool>0||live.pending!==null)return {action:'wait',reason:'Recovering — let the current move finish.'};
+ const valid=coachActions();
+ if(valid.length===1){
+   const armored=live.enemies.some(e=>e.type==='heavy'&&e.wind>0&&edgeDistance(e)<=TUNING.reach);
+   return {action:'wait',reason:armored?'Armored bruiser: no legal strike and no charged technique.':'Let an enemy enter the strike zone.',risk:armored&&live.enemies.some(e=>e.type==='heavy'&&e.wind>0&&e.wind<.25&&edgeDistance(e)<=TYPES[e.type].attackGap+12)};
+ }
+ planning=true;
+ try{
+   const baseScore=forecastScore(live), root={s:live,uid:liveUid,baseScore,pathScore:0,first:null};
+   const outcomes=[];
+   for(const first of valid){
+     let beam=[forecastStep({...root,first},first)];
+     for(let depth=1;depth<COACH.depth;depth++){
+       const next=[];
+       for(const node of beam){
+         state=node.s;uid=node.uid;
+         for(const action of coachActions())next.push(forecastStep(node,action));
+       }
+       next.sort((a,b)=>b.score-a.score);beam=next.slice(0,COACH.beamWidth);
+     }
+     outcomes.push(beam[0]);
+   }
+   outcomes.sort((a,b)=>(b.score+(b.first==='wait'?0:1.2))-(a.score+(a.first==='wait'?0:1.2)));
+   const best=outcomes[0], action=best.first;
+   // Restore state before giving a reason derived from what the player can see.
+   state=live;uid=liveUid;
+   const risk=best.s.player.hp<live.player.hp;
+   let reason;
+   if(action==='wait'){
+     const target=[targetInDirection(-1),targetInDirection(1)].filter(Boolean).some(e=>edgeDistance(e)>TUNING.impactReach&&edgeDistance(e)<=TUNING.reach);
+     reason=target?'Wait for a stronger launch or more favorable timing.':'Avoid committing; a better opening is predicted.';
+   }else if(action==='tech'){
+     const armored=live.enemies.some(e=>e.type==='heavy'&&e.wind>0&&edgeDistance(e)<=TUNING.techRadius);
+     reason=armored?'Interrupt the armored bruiser with the shockwave.':'Clear nearby threats and create collisions.';
+   }else{
+     const e=targetInDirection(action), close=e&&edgeDistance(e)<=TUNING.impactReach;
+     const other=e&&live.enemies.some(a=>a!==e&&!a.dead&&(a.x-e.x)*action>0&&Math.abs(a.x-e.x)<130);
+     reason=e?.wind>0?'Interrupt the imminent attack.':close&&other?'Launch the front enemy into the crowd.':e?.type==='rusher'?'Stop the fast enemy before it closes in.':close?'Take the gold-range launch.':'Hit early before the approaching threat gets close.';
+   }
+   if(risk)reason='No damage-free option predicted. '+reason;
+   return {action,reason,risk,hpAfter:best.s.player.hp};
+ }finally{state=live;uid=liveUid;planning=false}
+}
+function renderAdvice(advice){
+ const bar=$('coach');
+ bar.classList.toggle('wait',advice.action==='wait');
+ bar.classList.toggle('danger',!!advice.risk);
+ $('coachMove').textContent=!coachEnabled?'COACH OFF':advice.action===-1?'← ATTACK LEFT':advice.action===1?'ATTACK RIGHT →':advice.action==='tech'?'✳ USE TECHNIQUE':advice.action==='wait'?'WAIT':advice.action;
+ $('coachReason').textContent=advice.reason;
+ for(const [id,action] of [['leftBtn',-1],['rightBtn',1],['techBtn','tech']])$(id).classList.toggle('coached',coachEnabled&&state.mode==='playing'&&advice.action===action);
+}
+function updateCoach(){
+ if(!coachEnabled){renderAdvice({action:'off',reason:'Tap Hints to enable suggestions.'});return}
+ if(state.mode!=='playing'){renderAdvice({action:'COACH READY',reason:state.mode==='over'||state.mode==='won'?'Restart to use the combat coach.':'Start or resume combat for suggestions.'});return}
+ if(state.player.cool>0||state.pending!==null){
+   coachNext=-1;coachAdvice=null;
+   renderAdvice({action:'wait',reason:'Recovering — let the current move finish.'});return;
+ }
+ if(!coachAdvice||state.clock>=coachNext||(coachAdvice.action!=='wait'&&!coachActions().includes(coachAdvice.action))){
+   coachAdvice=chooseAdvice();coachNext=state.clock+COACH.refresh;
+ }
+ renderAdvice(coachAdvice);
 }
 function frame(now){
  if(!last)last=now;
@@ -403,12 +519,18 @@ document.addEventListener('keydown',ev=>{
  if(k==='Escape'){ev.preventDefault();pause()}
 });
 $('startBtn').addEventListener('click',start);$('pauseBtn').addEventListener('click',pause);$('resetBtn').addEventListener('click',reset);
+$('coachToggle').addEventListener('click',()=>{
+ coachEnabled=!coachEnabled;coachNext=-1;coachAdvice=null;
+ $('coachToggle').textContent='Hints: '+(coachEnabled?'ON':'OFF');
+ $('coachToggle').setAttribute('aria-pressed',String(coachEnabled));updateCoach();
+});
 $('debugBtn').addEventListener('click',()=>{debug=!debug;$('debugBtn').textContent=debug?'Hide ranges':'Ranges'});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.mode==='playing')pause()});
 new ResizeObserver(resize).observe(canvas);
 resize();fresh();requestAnimationFrame(frame);
 // Read-only diagnostics for repeatable tests.
 window.combatTest={
+ advice:()=>chooseAdvice(),
  snapshot:()=>JSON.parse(JSON.stringify({mode:state.mode,player:state.player,enemies:state.enemies,wave:state.wave,kills:state.kills,crashes:state.crashes,hits:state.hits,strongHits:state.strongHits,misses:state.misses,blocks:state.blocks,clock:state.clock}))
 };
 </script>
