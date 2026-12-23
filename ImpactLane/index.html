@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Impact Lane v0.2.1 — Combat Coach</title>
+<title>Impact Lane v0.2.2 — Step-by-step Training</title>
 <style>
 :root{color-scheme:dark;--bg:#0f1319;--panel:#19212b;--line:#333e4b;--ink:#f1f5fa;--muted:#aebdce;--blue:#6ad4e4;--gold:#ffd078}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -29,9 +29,12 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 button{font-family:inherit;color:inherit;touch-action:none;cursor:pointer}
 button:focus-visible{outline:2px solid white;outline-offset:2px}
 .start{border:0;background:var(--blue);color:#112128;padding:13px 24px;border-radius:9px;font-size:15px;font-weight:800}
-#coach{display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:42px;border:1px solid #3d4e5d;background:#19252f;border-radius:9px;padding:7px 10px}
+#coach{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;min-height:42px;border:1px solid #3d4e5d;background:#19252f;border-radius:9px;padding:7px 10px}
 #coachText{display:grid;min-width:0;gap:2px}#coachMove{color:#9debc0;font-size:13px;font-weight:800;line-height:1.1}#coachReason{color:#c0ccda;font-size:11px;line-height:1.2}
 #coach.wait #coachMove{color:#ffd078}#coach.danger #coachMove{color:#ff9d9d}#coachToggle{border:1px solid #5b756e;border-radius:7px;background:#263d38;color:#a6eac4;padding:8px 10px;font-size:11px;font-weight:800;white-space:nowrap}
+#trainingStatus{font-size:10px;font-weight:800;letter-spacing:.06em;color:#a7b8c7}#coach.frozen{border-color:#87efb0;background:#1a302b}#coach.frozen #trainingStatus{color:#9debc0}
+#coachTools{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px}#coachTools button{padding:7px 9px;font-size:11px;font-weight:800;border-radius:7px;background:#263d38;color:#a6eac4;border:1px solid #5b756e;white-space:nowrap}#coachTools button[hidden]{display:none}#waitBtn{color:#ffd078!important;background:#453b25!important;border-color:#9d824c!important}
+@media(max-width:550px){#coachTools{max-width:122px;gap:4px}#coachTools button{padding:5px 6px;font-size:10px}}
 .action.coached{outline:3px solid #87efb0;outline-offset:-3px;box-shadow:0 0 14px #87efb044,0 3px 0 #0a0c10}
 @media(max-height:500px){#coach{min-height:32px;padding:4px 7px}#coachMove{font-size:11px}#coachReason{font-size:10px}#coachToggle{padding:5px 7px}}
 #controls{display:grid;grid-template-columns:1fr .85fr 1fr;gap:9px}
@@ -54,16 +57,16 @@ button:focus-visible{outline:2px solid white;outline-offset:2px}
 </head>
 <body>
 <div id="app">
-<header><h1>Impact Lane v0.2.1</h1><div id="stats"><span id="wave">WAVE 1</span><span id="kills">0 KILLS</span><span id="crashes">0 IMPACTS</span></div></header>
+<header><h1>Impact Lane v0.2.2</h1><div id="stats"><span id="wave">WAVE 1</span><span id="kills">0 KILLS</span><span id="crashes">0 IMPACTS</span></div></header>
 <section id="bars" aria-label="Player status">
 <div class="meter"><div class="meter-label"><span>HEALTH</span><span id="hpText">6 / 6</span></div><div class="track"><div id="hpFill" class="fill"></div></div></div>
 <div class="meter"><div class="meter-label"><span>ENERGY</span><span id="energyText">0 / 100</span></div><div class="track"><div id="energyFill" class="fill"></div></div></div>
 </section>
 <main id="field">
 <canvas id="arena" aria-label="Combat arena"></canvas>
-<div id="overlay"><div class="dialog"><h2 id="overlayTitle">Break the crowd</h2><p id="overlayText">Blue: long-reach strike, slower recovery. Gold: powerful launch, faster recovery. Misses cost energy. Collisions charge the technique. A purple ring means the bruiser is armored; shockwaves or collisions interrupt it.</p><button class="start" id="startBtn">Start combat test</button></div></div>
+<div id="overlay"><div class="dialog"><h2 id="overlayTitle">Break the crowd</h2><p id="overlayText">Training slows the action and freezes time at a recommended attack. Read the hint, then press a combat button. Blue = safe hit; gold = stronger launch. Collisions charge your shockwave.</p><button class="start" id="startBtn">Start combat test</button></div></div>
 </main>
-<section id="coach" aria-label="Combat coach"><div id="coachText"><span id="coachMove">COACH READY</span><span id="coachReason">Predicts the next best move.</span></div><button id="coachToggle" aria-pressed="true">Hints: ON</button></section>
+<section id="coach" aria-label="Combat coach"><div id="coachText"><span id="trainingStatus">TRAINING MODE · HALF SPEED</span><span id="coachMove">READY</span><span id="coachReason">Time freezes at recommended attacks. Read the hint, then choose a move.</span></div><div id="coachTools"><button id="modeToggle" aria-pressed="true">Training</button><button id="coachToggle" aria-pressed="true">Hints: ON</button><button id="waitBtn" hidden>Wait +0.15s</button></div></section>
 <nav id="controls" aria-label="Combat controls">
 <button class="action" id="leftBtn" aria-label="Attack left"><span class="sym">←</span><span class="label">ATTACK</span><span class="key" id="leftStatus">OUT OF RANGE</span></button>
 <button class="action" id="techBtn" aria-label="Shockwave technique"><span class="sym">✳</span><span class="label" id="techLabel">TECHNIQUE</span><span class="key" id="techKey">SPACE · 40 ENERGY</span></button>
@@ -97,6 +100,7 @@ const WAVE_SEQUENCES=[
 ];
 let W=520,H=360,scale=1,dpr=1,offsetX=0, state, last=0, acc=0, uid=0;
 let debug=false, planning=false, coachEnabled=true, coachNext=-1, coachAdvice=null;
+let trainingMode=true, trainingHold=false, trainingNext=0, trainingResumeAt=0, trainingAdvice=null;
 function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
 function sign(n){return n<0?-1:1}
 function resize(){
@@ -108,7 +112,7 @@ function resize(){
  canvas.width=Math.round(bounds.width*dpr);canvas.height=Math.round(bounds.height*dpr);
 }
 function fresh(){
- coachNext=-1;coachAdvice=null;
+ coachNext=-1;coachAdvice=null;trainingHold=false;trainingNext=0;trainingResumeAt=0;trainingAdvice=null;acc=0;
  state={mode:'ready',player:{x:W/2,hp:TUNING.health,energy:0,face:1,cool:0,recovery:0,miss:false,inv:0,flash:0},enemies:[],particles:[],rings:[],labels:[],pairs:new Map(),wave:1,kills:0,crashes:0,hits:0,misses:0,blocks:0,strongHits:0,damageDealt:0,spawnIndex:0,spawnTimer:WAVE_SEQUENCES[0][0][2],rest:0,clock:0,pending:null,notice:'',noticeTime:0,shake:0};
  syncUI();
 }
@@ -121,7 +125,7 @@ function start(){
  fresh(); state.mode='playing'; $('overlay').hidden=true;$('pauseBtn').textContent='Pause';
  notice('WAVE 1',1);
 }
-function reset(){fresh();$('pauseBtn').textContent='Pause';setOverlay('Break the crowd','Blue: long-reach strike, slower recovery. Gold: powerful launch, faster recovery. Misses cost energy. Collisions charge the technique. A purple ring means the bruiser is armored; shockwaves or collisions interrupt it.','Start combat test',true)}
+function reset(){fresh();$('pauseBtn').textContent='Pause';setOverlay('Break the crowd',trainingMode?'Training slows the action and freezes time at a recommended attack. Read the hint, then choose a move. Blue = safe hit; gold = stronger launch. Collisions charge your shockwave.':'Blue: safe hit. Gold: stronger launch. Misses cost energy. Purple ring: armored bruiser.','Start combat test',true)}
 function pause(){
  if(state.mode==='playing'){state.mode='paused';$('pauseBtn').textContent='Resume';setOverlay('Paused','Take a breath. Your enemies are waiting.','Resume',true)}
  else if(state.mode==='paused')start();
@@ -234,7 +238,7 @@ function requestAction(action){
    return;
  }
  if(action==='tech')technique();else attack(action);
- if(!planning)coachNext=-1;
+ if(!planning){coachNext=-1;coachAdvice=null;if(trainingMode)resumeTraining(.15);}
 }
 function enemyHit(e){
  const p=state.player;
@@ -487,7 +491,41 @@ function renderAdvice(advice){
  $('coachReason').textContent=advice.reason;
  for(const [id,action] of [['leftBtn',-1],['rightBtn',1],['techBtn','tech']])$(id).classList.toggle('coached',coachEnabled&&state.mode==='playing'&&advice.action===action);
 }
+function resumeTraining(seconds=0){
+ trainingHold=false;trainingAdvice=null;trainingNext=state.clock;trainingResumeAt=state.clock+seconds;acc=0;
+}
+function trainingWait(){
+ if(!trainingMode||!trainingHold||state.mode!=='playing')return;
+ resumeTraining(.15);
+}
+function checkTraining(){
+ if(!trainingMode||state.mode!=='playing'||trainingHold)return;
+ if(state.player.cool>0||state.pending!==null){
+    trainingAdvice={action:'wait',reason:'Your move is recovering. Enemies move automatically.'};return;
+ }
+ const valid=coachActions();
+ if(valid.length===1){
+    trainingAdvice=chooseAdvice();return;
+ }
+ if(state.clock+1e-6<trainingResumeAt||state.clock+1e-6<trainingNext)return;
+ trainingNext=state.clock+.075;
+ trainingAdvice=coachEnabled?chooseAdvice():{action:'choose',reason:'Choose left, right, technique, or wait.'};
+ if(trainingAdvice.action!=='wait'){
+    trainingHold=true;acc=0;
+ }
+}
 function updateCoach(){
+ const frozen=trainingMode&&trainingHold&&state.mode==='playing';
+ $('coach').classList.toggle('frozen',frozen);
+ $('trainingStatus').textContent=trainingMode?(frozen?'TIME FROZEN · YOUR DECISION':'TRAINING · HALF SPEED'):'LIVE COMBAT · FULL SPEED';
+ $('waitBtn').hidden=!frozen;
+ if(trainingMode&&state.mode==='playing'){
+    if(!coachEnabled){renderAdvice({action:frozen?'CHOOSE A MOVE':'wait',reason:frozen?'Time is frozen. Choose an attack or wait.':'Enemies are moving. Time freezes at the next opening.'});if(frozen)$('coachMove').textContent='CHOOSE A MOVE';return}
+    if(frozen&&trainingAdvice){renderAdvice(trainingAdvice);return}
+    const a=trainingAdvice||{action:'wait',reason:'Enemies approach automatically. Watch the blue and gold ranges.'};
+    renderAdvice({...a,action:'wait'});
+    return;
+ }
  if(!coachEnabled){renderAdvice({action:'off',reason:'Tap Hints to enable suggestions.'});return}
  if(state.mode!=='playing'){renderAdvice({action:'COACH READY',reason:state.mode==='over'||state.mode==='won'?'Restart to use the combat coach.':'Start or resume combat for suggestions.'});return}
  if(state.player.cool>0||state.pending!==null){
@@ -501,8 +539,18 @@ function updateCoach(){
 }
 function frame(now){
  if(!last)last=now;
- const dt=Math.min(.05,(now-last)/1000);last=now;acc+=dt;
- while(acc>=1/120){update(1/120);acc-=1/120}
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(trainingMode&&state.mode==='playing'){
+   if(!trainingHold){
+     acc+=dt*.5;
+     while(acc>=1/120&&!trainingHold&&state.mode==='playing'){
+       update(1/120);acc=Math.max(0,acc-1/120);checkTraining();
+     }
+   }else acc=0;
+ }else{
+   acc+=dt;
+   while(acc>=1/120){update(1/120);acc=Math.max(0,acc-1/120)}
+ }
  draw();requestAnimationFrame(frame);
 }
 function stylePress(btn){btn.classList.add('pressed');setTimeout(()=>btn.classList.remove('pressed'),100)}
@@ -516,11 +564,22 @@ document.addEventListener('keydown',ev=>{
  const k=ev.code;
  const action=k==='ArrowLeft'||k==='KeyA'?-1:k==='ArrowRight'||k==='KeyD'?1:k==='Space'||k==='KeyS'?'tech':null;
  if(action!==null){ev.preventDefault();requestAction(action);stylePress($(action===-1?'leftBtn':action===1?'rightBtn':'techBtn'))}
+ if(k==='KeyW'){ev.preventDefault();trainingWait()}
  if(k==='Escape'){ev.preventDefault();pause()}
 });
 $('startBtn').addEventListener('click',start);$('pauseBtn').addEventListener('click',pause);$('resetBtn').addEventListener('click',reset);
+$('modeToggle').addEventListener('click',()=>{
+ trainingMode=!trainingMode;resumeTraining();coachNext=-1;coachAdvice=null;
+ $('modeToggle').textContent=trainingMode?'Training':'Live';
+ $('modeToggle').setAttribute('aria-pressed',String(trainingMode));
+ if(state.mode==='ready')reset();
+ updateCoach();
+});
+$('waitBtn').addEventListener('click',trainingWait);
 $('coachToggle').addEventListener('click',()=>{
  coachEnabled=!coachEnabled;coachNext=-1;coachAdvice=null;
+ // Training decisions remain frozen while toggling hints.
+ if(trainingMode&&trainingHold&&coachEnabled)trainingAdvice=chooseAdvice();
  $('coachToggle').textContent='Hints: '+(coachEnabled?'ON':'OFF');
  $('coachToggle').setAttribute('aria-pressed',String(coachEnabled));updateCoach();
 });
@@ -531,6 +590,7 @@ resize();fresh();requestAnimationFrame(frame);
 // Read-only diagnostics for repeatable tests.
 window.combatTest={
  advice:()=>chooseAdvice(),
+ training:()=>({mode:trainingMode,frozen:trainingHold,advice:trainingAdvice}),
  snapshot:()=>JSON.parse(JSON.stringify({mode:state.mode,player:state.player,enemies:state.enemies,wave:state.wave,kills:state.kills,crashes:state.crashes,hits:state.hits,strongHits:state.strongHits,misses:state.misses,blocks:state.blocks,clock:state.clock}))
 };
 </script>
