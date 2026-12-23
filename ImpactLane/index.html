@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Impact Lane — Combat Test</title>
+<title>Impact Lane v0.2 — Combat Test</title>
 <style>
 :root{color-scheme:dark;--bg:#0f1319;--panel:#19212b;--line:#333e4b;--ink:#f1f5fa;--muted:#aebdce;--blue:#6ad4e4;--gold:#ffd078}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -38,33 +38,33 @@ button:focus-visible{outline:2px solid white;outline-offset:2px}
 #techBtn:not(.ready){opacity:.65}
 #techBtn.ready{background:#785c27;border-color:#ffd078}
 #techBtn.pressed{background:#a37a30}
-footer{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:11px;color:var(--muted);min-height:25px}
+.action.in-range{border-color:#6ad4e4}.action.impact-ready{border-color:#ffd078;background:#514126}.action.impact-ready .key{color:#ffd078}.action.recovering{opacity:.68}.action.recovering .key{color:#ffac9e}footer{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:11px;color:var(--muted);min-height:25px}
 .legend{display:flex;flex-wrap:wrap;gap:7px 12px;align-items:center}
 .legend span{white-space:nowrap}
 .dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:1px}
 .utility{border:1px solid #364453;background:#202a35;border-radius:6px;padding:6px 8px;font-size:11px;color:#ccd8e5;white-space:nowrap}
 @media (max-width:550px){#app{gap:8px;padding-left:8px;padding-right:8px}h1{font-size:16px}#stats{gap:8px;font-size:11px}.action{min-height:96px}.legend{gap:4px 8px;font-size:10px}.utility{padding:6px}.dialog p{font-size:12px}}
-@media (max-height:500px){#app{gap:5px;padding-top:6px;padding-bottom:6px}.action{min-height:58px}.action .sym{font-size:20px}.action .key{display:none}footer{min-height:20px}.meter-label{font-size:10px}.track{height:6px}.dialog{gap:5px}.dialog h2{font-size:20px}.dialog p{font-size:11px}.start{padding:8px 15px}.legend{font-size:10px}}
+@media (max-height:500px){#app{gap:5px;padding-top:6px;padding-bottom:6px}.action{min-height:58px}.action .sym{font-size:20px}.action .key{font-size:9px}footer{min-height:20px}.meter-label{font-size:10px}.track{height:6px}.dialog{gap:5px}.dialog h2{font-size:20px}.dialog p{font-size:11px}.start{padding:8px 15px}.legend{font-size:10px}}
 </style>
 </head>
 <body>
 <div id="app">
-<header><h1>Impact Lane</h1><div id="stats"><span id="wave">WAVE 1</span><span id="kills">0 KILLS</span><span id="crashes">0 COLLISIONS</span></div></header>
+<header><h1>Impact Lane v0.2</h1><div id="stats"><span id="wave">WAVE 1</span><span id="kills">0 KILLS</span><span id="crashes">0 IMPACTS</span></div></header>
 <section id="bars" aria-label="Player status">
 <div class="meter"><div class="meter-label"><span>HEALTH</span><span id="hpText">6 / 6</span></div><div class="track"><div id="hpFill" class="fill"></div></div></div>
 <div class="meter"><div class="meter-label"><span>ENERGY</span><span id="energyText">0 / 100</span></div><div class="track"><div id="energyFill" class="fill"></div></div></div>
 </section>
 <main id="field">
 <canvas id="arena" aria-label="Combat arena"></canvas>
-<div id="overlay"><div class="dialog"><h2 id="overlayTitle">Break the crowd</h2><p id="overlayText">Strike left or right to advance and knock enemies into one another. Land hits to charge your shockwave. Enemies flash before striking.</p><button class="start" id="startBtn">Start combat test</button></div></div>
+<div id="overlay"><div class="dialog"><h2 id="overlayTitle">Break the crowd</h2><p id="overlayText">Blue: long-reach strike, slower recovery. Gold: powerful launch, faster recovery. Misses cost energy. Collisions charge the technique. A purple ring means the bruiser is armored; shockwaves or collisions interrupt it.</p><button class="start" id="startBtn">Start combat test</button></div></div>
 </main>
 <nav id="controls" aria-label="Combat controls">
-<button class="action" id="leftBtn" aria-label="Attack left"><span class="sym">←</span><span class="label">ATTACK</span><span class="key">A / LEFT</span></button>
+<button class="action" id="leftBtn" aria-label="Attack left"><span class="sym">←</span><span class="label">ATTACK</span><span class="key" id="leftStatus">OUT OF RANGE</span></button>
 <button class="action" id="techBtn" aria-label="Shockwave technique"><span class="sym">✳</span><span class="label" id="techLabel">TECHNIQUE</span><span class="key" id="techKey">SPACE · 40 ENERGY</span></button>
-<button class="action" id="rightBtn" aria-label="Attack right"><span class="sym">→</span><span class="label">ATTACK</span><span class="key">D / RIGHT</span></button>
+<button class="action" id="rightBtn" aria-label="Attack right"><span class="sym">→</span><span class="label">ATTACK</span><span class="key" id="rightStatus">OUT OF RANGE</span></button>
 </nav>
 <footer>
-<div class="legend" aria-label="Enemy key"><span><i class="dot" style="background:#f07985"></i>Grunt</span><span><i class="dot" style="background:#f9c264"></i>Rusher</span><span><i class="dot" style="background:#aa98ec"></i>Heavy</span><span><i class="dot" style="background:#75a8f2"></i>Defender</span></div>
+<div class="legend" aria-label="Enemy key"><span><i class="dot" style="background:#f07985"></i>Grunt</span><span><i class="dot" style="background:#f9c264"></i>Rusher</span><span><i class="dot" style="background:#aa98ec"></i>Bruiser</span></div>
 <div style="display:flex;gap:5px"><button id="debugBtn" class="utility">Ranges</button><button id="pauseBtn" class="utility">Pause</button><button id="resetBtn" class="utility">Reset</button></div>
 </footer>
 </div>
@@ -72,39 +72,37 @@ footer{display:flex;align-items:center;gap:8px;justify-content:space-between;fon
 'use strict';
 const $=id=>document.getElementById(id), canvas=$('arena'), ctx=canvas.getContext('2d');
 const TUNING={
-  playerRadius:17, step:30, reach:76, attackRecovery:.23, techRecovery:.36,
-  energyPerHit:12, techCost:40, techRadius:145, maxEnergy:100, health:6,
-  strikePush:305, techniquePush:530, impactSpeed:140, impactCooldown:.28,
-  waveRest:1.25, hitInvuln:.72
+  playerRadius:17, step:10, reach:96, impactReach:50, attackRecovery:.25, safeRecovery:.60, missRecovery:1.0, blockRecovery:.55, bufferWindow:.075, techRecovery:.42,
+  energyPerHit:3, energyPerLaunch:6, missEnergyLoss:6, energyPerImpact:16, techCost:40, techRadius:145, maxEnergy:100, health:6,
+  weakPush:58, strongPush:400, techniquePush:560, impactSpeed:140, impactCooldown:.28,
+  waveRest:1.0, hitInvuln:.55
 };
 const TYPES={
-  grunt:{hp:2,r:17,speed:52,mass:1,windup:.62,color:'#f07985',guard:0},
-  rusher:{hp:1,r:14,speed:100,mass:.75,windup:.40,color:'#f9c264',guard:0},
-  heavy:{hp:4,r:23,speed:34,mass:2.2,windup:.88,color:'#aa98ec',guard:0},
-  defender:{hp:2,r:18,speed:39,mass:1.35,windup:.72,color:'#75a8f2',guard:2}
+  grunt:{hp:2,r:17,speed:74,mass:1,windup:.49,attackGap:25,color:'#f07985'},
+  rusher:{hp:1,r:14,speed:145,mass:.75,windup:.27,attackGap:30,color:'#f9c264'},
+  heavy:{hp:3,r:23,speed:59,mass:1.7,windup:.67,attackGap:49,color:'#aa98ec'}
 };
+// Each entry: type, side, delay AFTER previous spawn. Identical encounter order on every run.
 const WAVE_SEQUENCES=[
-  ['grunt','grunt','grunt','grunt','grunt','grunt','grunt'],
-  ['grunt','rusher','grunt','rusher','grunt','grunt','rusher','grunt','grunt'],
-  ['heavy','grunt','grunt','rusher','defender','grunt','grunt','heavy','rusher','grunt','defender'],
-  ['defender','rusher','grunt','heavy','grunt','rusher','defender','grunt','grunt','heavy','rusher','defender','grunt']
+  [['grunt',-1,.20],['grunt',-1,.17],['grunt',1,.38],['grunt',1,.20],['grunt',-1,.85],['grunt',1,.23]],
+  [['grunt',-1,.15],['grunt',-1,.20],['rusher',1,.90],['grunt',1,.20],['grunt',1,.20],['rusher',-1,.62],['grunt',-1,.24],['rusher',1,.55]],
+  [['heavy',-1,.15],['grunt',-1,.13],['grunt',1,.18],['rusher',1,.56],['grunt',-1,.15],['heavy',1,.55],['grunt',1,.15],['rusher',-1,.40],['grunt',-1,.16]],
+  [['grunt',1,.12],['grunt',1,.13],['heavy',-1,.12],['rusher',-1,.52],['grunt',-1,.14],['rusher',1,.35],['heavy',1,.20],['grunt',1,.12],['grunt',-1,.15],['rusher',-1,.32],['grunt',1,.16],['rusher',1,.22],['heavy',-1,.22]]
 ];
-let W=720,H=360,scale=1,dpr=1, state, last=0, acc=0, uid=0;
+let W=520,H=360,scale=1,dpr=1,offsetX=0, state, last=0, acc=0, uid=0;
 let debug=false;
 function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
 function sign(n){return n<0?-1:1}
 function resize(){
-  const rect=canvas.getBoundingClientRect();
-  if(!rect.width||!rect.height)return;
-  const prev=W;
-  W=clamp(rect.width,440,1040);
-  scale=rect.width/W; H=rect.height/scale;
-  dpr=Math.min(2,window.devicePixelRatio||1);
-  canvas.width=Math.round(rect.width*dpr); canvas.height=Math.round(rect.height*dpr);
-  if(state&&prev!==W){for(const e of state.enemies)e.x=e.x/prev*W;state.player.x=state.player.x/prev*W}
+ const bounds=canvas.getBoundingClientRect();
+ if(!bounds.width||!bounds.height)return;
+ W=520;
+ scale=Math.min(bounds.width/W,bounds.height/155);H=bounds.height/scale;offsetX=(bounds.width-W*scale)/2;
+ dpr=Math.min(2,window.devicePixelRatio||1);
+ canvas.width=Math.round(bounds.width*dpr);canvas.height=Math.round(bounds.height*dpr);
 }
 function fresh(){
- state={mode:'ready',player:{x:W/2,hp:TUNING.health,energy:0,face:1,cool:0,inv:0,flash:0},enemies:[],particles:[],rings:[],labels:[],pairs:new Map(),wave:1,kills:0,crashes:0,spawnIndex:0,spawnTimer:.25,rest:0,clock:0,pending:null,notice:'',noticeTime:0,shake:0};
+ state={mode:'ready',player:{x:W/2,hp:TUNING.health,energy:0,face:1,cool:0,recovery:0,miss:false,inv:0,flash:0},enemies:[],particles:[],rings:[],labels:[],pairs:new Map(),wave:1,kills:0,crashes:0,hits:0,misses:0,blocks:0,strongHits:0,spawnIndex:0,spawnTimer:WAVE_SEQUENCES[0][0][2],rest:0,clock:0,pending:null,notice:'',noticeTime:0,shake:0};
  syncUI();
 }
 function setOverlay(title,body,button,show){
@@ -115,7 +113,7 @@ function start(){
  fresh(); state.mode='playing'; $('overlay').hidden=true;$('pauseBtn').textContent='Pause';
  notice('WAVE 1',1);
 }
-function reset(){fresh();$('pauseBtn').textContent='Pause';setOverlay('Break the crowd','Strike left or right to advance and knock enemies into one another. Land hits to charge your shockwave. Enemies flash before striking.','Start combat test',true)}
+function reset(){fresh();$('pauseBtn').textContent='Pause';setOverlay('Break the crowd','Blue: long-reach strike, slower recovery. Gold: powerful launch, faster recovery. Misses cost energy. Collisions charge the technique. A purple ring means the bruiser is armored; shockwaves or collisions interrupt it.','Start combat test',true)}
 function pause(){
  if(state.mode==='playing'){state.mode='paused';$('pauseBtn').textContent='Resume';setOverlay('Paused','Take a breath. Your enemies are waiting.','Resume',true)}
  else if(state.mode==='paused')start();
@@ -125,31 +123,35 @@ function syncUI(){
  const p=state.player;
  $('hpFill').style.width=100*p.hp/TUNING.health+'%';$('hpText').textContent=p.hp+' / '+TUNING.health;
  $('energyFill').style.width=p.energy+'%';$('energyText').textContent=Math.floor(p.energy)+' / 100';
- $('wave').textContent='WAVE '+state.wave;$('kills').textContent=state.kills+' KILLS';$('crashes').textContent=state.crashes+' COLLISIONS';
+ $('wave').textContent='WAVE '+state.wave;$('kills').textContent=state.kills+' KILLS';$('crashes').textContent=state.crashes+' IMPACTS';
  $('techBtn').classList.toggle('ready',p.energy>=TUNING.techCost);
  $('techLabel').textContent=p.energy>=TUNING.techCost?'SHOCKWAVE':'TECHNIQUE';
 }
 function label(x,text,color='#e6edf8'){state.labels.push({x,text,color,t:.65,max:.65})}
 function sparks(x,color,n=10){for(let i=0;i<n;i++)state.particles.push({x,y:0,vx:(Math.random()-.5)*180,vy:-30-Math.random()*90,t:.35+Math.random()*.18,color})}
 function spawn(type,side){
- const t=TYPES[type]; const e={id:++uid,type,x:side<0?-t.r:W+t.r,hp:t.hp,guard:t.guard,r:t.r,v:0,stun:0,wind:0,wait:.25,flash:0,dead:false,launched:false,entered:false};state.enemies.push(e);
+ const t=TYPES[type];const e={id:++uid,type,x:side<0?-t.r:W+t.r,hp:t.hp,r:t.r,v:0,stun:0,wind:0,wait:.12,flash:0,dead:false,launched:false,entered:false};state.enemies.push(e);return e;
 }
-function waveList(){return WAVE_SEQUENCES[Math.min(state.wave-1,WAVE_SEQUENCES.length-1)]}
+function waveList(){return WAVE_SEQUENCES[state.wave-1]}
+function endTest(won){
+ state.mode=won?'won':'over';
+ setOverlay(won?'Test cleared!':'Combat test complete','Wave '+state.wave+' · '+state.kills+' KOs · '+state.crashes+' impacts · '+state.misses+' misses · '+state.blocks+' armored blocks','Try again',true);
+}
 function manageWave(dt){
  const seq=waveList();
  if(state.spawnIndex<seq.length){
    state.spawnTimer-=dt;
-   if(state.spawnTimer<=0&&state.enemies.filter(e=>!e.dead).length<10){
-     const i=state.spawnIndex++;
-     // Alternate sides, with intermittent same-side arrivals to create collision opportunities.
-     const side=(i%4===0||i%4===1)?-1:1;
-     spawn(seq[i], (state.wave%2===0)?-side:side);
-     state.spawnTimer=state.wave===1?.82:state.wave===2?.64:.50;
+   if(state.spawnTimer<=0){
+     const [type,side]=seq[state.spawnIndex++];
+     spawn(type,side);
+     if(state.spawnIndex<seq.length)state.spawnTimer=seq[state.spawnIndex][2];
    }
  }else if(!state.enemies.some(e=>!e.dead)){
     state.rest+=dt;
     if(state.rest>=TUNING.waveRest){
-      state.wave++;state.spawnIndex=0;state.spawnTimer=.2;state.rest=0;notice('WAVE '+state.wave,1.25);syncUI();
+      if(state.wave===WAVE_SEQUENCES.length){endTest(true);return}
+      state.wave++;state.spawnIndex=0;state.spawnTimer=waveList()[0][2];state.rest=0;
+      notice('WAVE '+state.wave,1.05);syncUI();
     }
  }
 }
@@ -158,35 +160,54 @@ function death(e){
  e.dead=true;state.kills++;sparks(e.x,TYPES[e.type].color,14);label(e.x,'+ K.O.', '#d1f9e1');syncUI();
 }
 function hurtEnemy(e,amount,force,stun,source){
- if(e.dead)return;
- if(e.guard>0){
-  if(source==='tech'){e.guard=0;label(e.x,'GUARD BREAK','#ffd078')}
-  else{e.guard=Math.max(0,e.guard-1);amount=0;label(e.x,'GUARD','#a8caff')}
+ if(e.dead)return false;
+ // Bruiser armor exists only while winding up. A normal strike cannot stall that attack.
+ if(source==='strike'&&e.type==='heavy'&&e.wind>0){
+   label(e.x,'ARMORED','#d9c5ff');sparks(e.x,'#bca9f9',5);state.blocks++;return false;
  }
  if(amount>0){e.hp-=amount;label(e.x,'−'+amount,source==='impact'?'#ffd078':'#f5f7fc')}
- e.flash=.13;e.stun=Math.max(e.stun,stun);e.wind=0;e.wait=Math.max(e.wait,.25);
+ e.flash=.13;e.stun=Math.max(e.stun,stun);e.wind=0;e.wait=Math.max(e.wait,.13);
  e.v=clamp(e.v*.25+force,-650,650);e.launched=Math.abs(e.v)>TUNING.impactSpeed;
  sparks(e.x,source==='impact'?'#ffd078':'#b9f6fd',source==='tech'?14:7);
  if(e.hp<=0)death(e);
+ return true;
+}
+function targetInDirection(dir){
+ const x=state.player.x;
+ return state.enemies.filter(e=>!e.dead&&(e.x-x)*dir>0).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0]||null;
+}
+function edgeDistance(e){return Math.abs(e.x-state.player.x)-e.r}
+function setRecovery(seconds,isMiss=false){
+ const p=state.player;p.cool=seconds;p.recovery=seconds;p.miss=isMiss;
+ state.pending=null;
 }
 function attack(dir){
  const p=state.player;p.face=dir;
- const ahead=state.enemies.filter(e=>!e.dead&&(e.x-p.x)*dir>=-4).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x));
- const nearest=ahead[0], maxStep=nearest?Math.max(0,Math.abs(nearest.x-p.x)-nearest.r-TUNING.playerRadius-4):TUNING.step;
+ const nearest=targetInDirection(dir), gap=nearest?edgeDistance(nearest):Infinity;
+ p.flash=.10;
+ state.rings.push({kind:'slash',x:p.x,dir,t:.18,max:.18,miss:gap>TUNING.reach,strong:gap<=TUNING.impactReach});
+ // Range is checked BEFORE movement. Empty swings never move the player.
+ if(!nearest||gap>TUNING.reach){
+   state.misses++;p.energy=Math.max(0,p.energy-TUNING.missEnergyLoss);setRecovery(TUNING.missRecovery,true);notice('MISS −6 ENERGY',.9);syncUI();return;
+ }
+ const strong=gap<=TUNING.impactReach;
+ const push=(strong?TUNING.strongPush:TUNING.weakPush)/TYPES[nearest.type].mass;
+ if(!hurtEnemy(nearest,1,dir*push,strong?.25:.08,'strike')){
+   setRecovery(TUNING.blockRecovery,true);notice('BRUISER ARMORED',.55);syncUI();return;
+ }
+ // A valid strike advances a short step, never through the enemy.
+ const maxStep=Math.max(0,Math.abs(nearest.x-p.x)-nearest.r-TUNING.playerRadius-4);
  p.x=clamp(p.x+dir*Math.min(TUNING.step,maxStep),TUNING.playerRadius+8,W-TUNING.playerRadius-8);
- p.cool=TUNING.attackRecovery;p.flash=.13;
- state.rings.push({kind:'slash',x:p.x,dir,t:.18,max:.18});
- if(nearest&&Math.abs(nearest.x-p.x)<=TUNING.reach+nearest.r){
-  const push=TUNING.strikePush/TYPES[nearest.type].mass;
-  hurtEnemy(nearest,1,dir*push,.21,'strike');
-  p.energy=clamp(p.energy+TUNING.energyPerHit,0,100);state.shake=.08;
- }else{notice('OUT OF RANGE',.38)}
+ setRecovery(strong?TUNING.attackRecovery:TUNING.safeRecovery);
+ state.hits++;if(strong){state.strongHits++;label(p.x,'LAUNCH','#ffd078')}
+ p.energy=clamp(p.energy+(strong?TUNING.energyPerLaunch:TUNING.energyPerHit),0,100);state.shake=strong?.11:.045;
  syncUI();
 }
 function technique(){
  const p=state.player;
  if(p.energy<TUNING.techCost){notice('NEED 40 ENERGY',.7);return}
- p.energy-=TUNING.techCost;p.cool=TUNING.techRecovery;p.flash=.26;
+ if(!state.enemies.some(e=>!e.dead&&edgeDistance(e)<=TUNING.techRadius)){state.misses++;p.energy-=TUNING.techCost;setRecovery(TUNING.missRecovery,true);notice('EMPTY SHOCKWAVE',.7);syncUI();return}
+ p.energy-=TUNING.techCost;setRecovery(TUNING.techRecovery);p.flash=.26;
  state.rings.push({kind:'wave',x:p.x,t:.38,max:.38});state.shake=.19;
  for(const e of state.enemies)if(!e.dead&&Math.abs(e.x-p.x)<=TUNING.techRadius+e.r){
   const dir=sign(e.x-p.x);
@@ -198,7 +219,11 @@ function technique(){
 function requestAction(action){
  if(state.mode!=='playing')return;
  // One buffered attack only. No unbounded backlog; last requested action wins.
- if(state.player.cool>0){state.pending=action;return}
+ if(state.player.cool>0){
+   // Only a deliberate press near the end of a successful action can buffer. Misses cannot.
+   if(!state.player.miss&&state.player.cool<=TUNING.bufferWindow){state.pending=action}
+   return;
+ }
  if(action==='tech')technique();else attack(action);
 }
 function enemyHit(e){
@@ -208,20 +233,20 @@ function enemyHit(e){
  p.x=clamp(p.x+sign(p.x-e.x)*20,TUNING.playerRadius+8,W-TUNING.playerRadius-8);
  label(p.x,'−1 HP','#ff7d90');sparks(p.x,'#ff7d90',13);
  syncUI();
- if(p.hp===0){state.mode='over';setOverlay('Combat test complete','Wave '+state.wave+' · '+state.kills+' kills · '+state.crashes+' enemy collisions','Try again',true)}
+ if(p.hp===0)endTest(false);
 }
 function moveEnemies(dt){
  const p=state.player;
  for(const e of state.enemies){
   if(e.dead)continue;
   const t=TYPES[e.type];e.flash=Math.max(0,e.flash-dt);e.stun=Math.max(0,e.stun-dt);e.wait=Math.max(0,e.wait-dt);
-  const dist=Math.abs(p.x-e.x), dir=sign(p.x-e.x), range=TUNING.playerRadius+e.r+9;
+  const dist=Math.abs(p.x-e.x), dir=sign(p.x-e.x), range=e.r+t.attackGap;
   if(e.stun>0||Math.abs(e.v)>35){
    e.x+=e.v*dt;e.v*=Math.exp(-3.8*dt);
    if(Math.abs(e.v)<30){e.v=0;e.launched=false}
   }else if(e.wind>0){
    e.wind-=dt;
-   if(e.wind<=0){e.wind=0;e.wait=.70;if(Math.abs(p.x-e.x)<=range+12)enemyHit(e)}
+   if(e.wind<=0){e.wind=0;e.wait=e.type==='heavy'?.92:.65;if(Math.abs(p.x-e.x)<=range+12)enemyHit(e)}
   }else if(dist>range){
    e.x+=dir*t.speed*dt;e.v=0;
   }else if(e.wait<=0){e.wind=t.windup}
@@ -246,7 +271,7 @@ function collisions(){
    state.pairs.set(key,state.clock+TUNING.impactCooldown);
    const driver=a.v>Math.abs(b.v)?a:b, victim=driver===a?b:a, dir=driver===a?1:-1;
    const impulse=Math.min(450,Math.abs(driver.v)*.75), old=driver.v;
-   state.crashes++;state.shake=.13;label((a.x+b.x)/2,'IMPACT!','#ffd078');
+   state.crashes++;state.player.energy=clamp(state.player.energy+TUNING.energyPerImpact,0,100);state.shake=.13;label((a.x+b.x)/2,'IMPACT +16','#ffd078');
    hurtEnemy(victim,1,dir*impulse/Math.sqrt(TYPES[victim.type].mass),.32,'impact');
    hurtEnemy(driver,1,old*.18,.20,'impact');
    syncUI();
@@ -271,7 +296,7 @@ function update(dt){
  const p=state.player;p.cool=Math.max(0,p.cool-dt);p.inv=Math.max(0,p.inv-dt);p.flash=Math.max(0,p.flash-dt);
  if(p.cool<=0&&state.pending!==null){const a=state.pending;state.pending=null;requestAction(a)}
  state.noticeTime=Math.max(0,state.noticeTime-dt);state.shake=Math.max(0,state.shake-dt);
- manageWave(dt);moveEnemies(dt);collisions();
+ manageWave(dt);if(state.mode!=='playing')return;moveEnemies(dt);collisions();
  state.enemies=state.enemies.filter(e=>!e.dead);
  for(const a of state.particles){a.t-=dt;a.x+=a.vx*dt;a.y+=a.vy*dt;a.vy+=350*dt}
  state.particles=state.particles.filter(a=>a.t>0);
@@ -284,24 +309,35 @@ function circle(x,y,r,fill,stroke,w=2){
 function rect(x,y,w,h,fill){ctx.fillStyle=fill;ctx.fillRect(x,y,w,h)}
 function text(s,x,y,size,color,align='center',weight=700){ctx.font=weight+' '+size+'px system-ui';ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(s,x,y)}
 function draw(){
- ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0);
- ctx.clearRect(0,0,W,H);rect(0,0,W,H,'#151d27');
- const y=H*.55, p=state.player;
+ ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#101720';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*offsetX,0);rect(0,0,W,H,'#151d27');
+ const y=clamp(H*.49,46,H-63), p=state.player;
  rect(0,y+27,W,H-y-27,'#101720');
  for(let x=0;x<W;x+=48){ctx.strokeStyle='#23313e';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y+28);ctx.lineTo(x,y+39);ctx.stroke()}
  rect(0,y+28,W,2,'#384a58');
  ctx.save();
  if(state.shake>0){ctx.translate((Math.random()-.5)*4*state.shake/.2,(Math.random()-.5)*3*state.shake/.2)}
- // Ranges are deliberately available for a combat test.
- if(debug){
-  ctx.setLineDash([5,5]);ctx.strokeStyle='#68d6e4';ctx.lineWidth=1.5;ctx.strokeRect(p.x-TUNING.reach,y-35,TUNING.reach*2,70);
-  ctx.strokeStyle='#ffd078';ctx.strokeRect(p.x-TUNING.techRadius,y-43,TUNING.techRadius*2,86);ctx.setLineDash([]);
-  text('Strike range',p.x,y-42,10,'#8ed9e8');text('Technique range',p.x,y+57,10,'#ffd078');
+ // The ground bands are always visible, with exact ranges measured to enemy edges.
+ const bandY=y+38;
+ for(const dir of [-1,1]){
+   const lo=dir===-1?p.x-TUNING.reach:p.x;
+   rect(lo,bandY,TUNING.reach,8,'#335d78');
+   rect(dir===-1?p.x-TUNING.impactReach:p.x,bandY,TUNING.impactReach,8,'#bf9347');
+   const target=targetInDirection(dir);
+   if(target&&edgeDistance(target)<=TUNING.reach){
+     const isStrong=edgeDistance(target)<=TUNING.impactReach;
+     rect(dir===-1?p.x-(isStrong?TUNING.impactReach:TUNING.reach):p.x,bandY,isStrong?TUNING.impactReach:TUNING.reach,8,isStrong?'#ffd078':'#75caf2');
+   }
  }
+ if(p.cool>0){rect(p.x-24,y+51,48,4,'#465461');rect(p.x-24,y+51,48*p.cool/Math.max(.01,p.recovery),4,p.miss?'#ff777c':'#9ccfdf')}
+ if(debug){
+  ctx.setLineDash([5,5]);ctx.strokeStyle='#ffd078';ctx.lineWidth=1.5;ctx.strokeRect(p.x-TUNING.techRadius,y-30,TUNING.techRadius*2,65);ctx.setLineDash([]);
+ }
+
  for(const r of state.rings){
   let f=1-r.t/r.max;ctx.save();ctx.globalAlpha=r.t/r.max;
   if(r.kind==='slash'){
-   ctx.beginPath();ctx.ellipse(r.x+r.dir*(24+f*20),y,42+f*9,27,0,r.dir===1?-1.18:1.96,r.dir===1?1.18:4.32);ctx.strokeStyle='#bdf8ff';ctx.lineWidth=9;ctx.stroke();
+   ctx.beginPath();ctx.ellipse(r.x+r.dir*(24+f*20),y,42+f*9,27,0,r.dir===1?-1.18:1.96,r.dir===1?1.18:4.32);ctx.strokeStyle=r.miss?'#d9777a':r.strong?'#ffd078':'#bdf8ff';ctx.lineWidth=9;ctx.stroke();
   }else{
    const rad=18+f*TUNING.techRadius;ctx.beginPath();ctx.ellipse(r.x,y,rad,rad*.36,0,0,Math.PI*2);ctx.strokeStyle='#ffd078';ctx.lineWidth=10*(1-f)+1;ctx.stroke();
   }
@@ -312,6 +348,7 @@ function draw(){
   const t=TYPES[e.type], c=e.flash>0?'#f8fbff':t.color;
   if(e.launched){ctx.globalAlpha=.2;circle(e.x-e.v*.07,y,e.r,c);ctx.globalAlpha=1}
   if(e.wind>0){
+   if(e.type==='heavy')circle(e.x,y,e.r+10,null,'#c2aaff',3);
    const progress=1-e.wind/t.windup;
    circle(e.x,y,e.r+6,null,progress>.7?'#ff6c65':'#ffd078',3);
    rect(e.x-e.r,y-e.r-11,e.r*2,3,'#3e4957');rect(e.x-e.r,y-e.r-11,e.r*2*progress,3,'#ffd078');
@@ -332,7 +369,19 @@ function draw(){
  ctx.restore();
  if(state.noticeTime>0){ctx.globalAlpha=clamp(state.noticeTime/.2,0,1);text(state.notice,W/2,Math.max(17,H*.13),14,'#ffe0a1');ctx.globalAlpha=1}
  // Minimal unobtrusive line indicating that attacks land in sequence, not an aiming control.
- text('← Strike   •   '+TUNING.techCost+' energy shockwave   •   Strike →',W/2,H-10,Math.min(12,H*.062),'#8295a6', 'center', 600);
+ text('BLUE  SAFE  ·  GOLD  LAUNCH  ·  MISSES '+state.misses,W/2,H-9,11,'#9bacbd','center',700);
+ syncControls();
+}
+function syncControls(){
+ const p=state.player;
+ for(const [dir,id,statusId] of [[-1,'leftBtn','leftStatus'],[1,'rightBtn','rightStatus']]){
+  const e=targetInDirection(dir),gap=e?edgeDistance(e):Infinity,ready=gap<=TUNING.reach,strong=gap<=TUNING.impactReach,armored=ready&&e.type==='heavy'&&e.wind>0;
+  const btn=$(id);
+  btn.classList.toggle('in-range',ready&&!armored);
+  btn.classList.toggle('impact-ready',strong&&!armored);
+  btn.classList.toggle('recovering',p.cool>0);
+  $(statusId).textContent=p.cool>0?(p.miss?'EXPOSED':'RECOVERING'):armored?'ARMORED':strong?'LAUNCH':ready?'SAFE HIT':'OUT OF RANGE';
+ }
 }
 function frame(now){
  if(!last)last=now;
@@ -358,13 +407,9 @@ $('debugBtn').addEventListener('click',()=>{debug=!debug;$('debugBtn').textConte
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.mode==='playing')pause()});
 new ResizeObserver(resize).observe(canvas);
 resize();fresh();requestAnimationFrame(frame);
-// Test hooks: return copies only, and allow pausing the simulation for deterministic browser checks.
+// Read-only diagnostics for repeatable tests.
 window.combatTest={
- snapshot:()=>JSON.parse(JSON.stringify({mode:state.mode,player:state.player,enemies:state.enemies,wave:state.wave,kills:state.kills,crashes:state.crashes})),
- simulate:(scenario)=>{
-   if(scenario==='collision'){fresh();state.mode='paused';spawn('grunt',1);spawn('grunt',1);state.enemies[0].x=state.player.x+68;state.enemies[1].x=state.player.x+107;attack(1);for(let i=0;i<50;i++){state.clock+=1/120;moveEnemies(1/120);collisions()}return window.combatTest.snapshot()}
-   if(scenario==='technique'){fresh();state.mode='paused';state.player.energy=60;spawn('heavy',1);spawn('defender',-1);state.enemies[0].x=state.player.x+85;state.enemies[1].x=state.player.x-85;technique();return window.combatTest.snapshot()}
- }
+ snapshot:()=>JSON.parse(JSON.stringify({mode:state.mode,player:state.player,enemies:state.enemies,wave:state.wave,kills:state.kills,crashes:state.crashes,hits:state.hits,strongHits:state.strongHits,misses:state.misses,blocks:state.blocks,clock:state.clock}))
 };
 </script>
 </body>
