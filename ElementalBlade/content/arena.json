@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 2,
+  "arena": [
+    9,
+    5.5
+  ],
+  "positioning": {"slotCount":10,"radius":1.65,"separation":1.16,"strength":0.75,"interval":0.32,"tolerance":0.11},
+  "policy": {
+    "friendlyDamage": false,
+    "friendlyInterrupt": true,
+    "playerStagger": false,
+    "enemyStagger": true
+  },
+  "actors": [
+    {"id":"hero","asset":"knight","hp":100,"speed":5.6,"radius":0.4,"behavior":"manual","team":"player","abilities":["wide_slash"]},
+    {"id":"sentinel","asset":"guardian","hp":36,"speed":1.85,"radius":0.47,"behavior":"pursue","team":"enemy","abilities":["cleave"]}
+  ],
+  "abilities": [
+    {"id":"wide_slash","windup":0.15,"active":0.12,"recovery":0.24,"cooldown":0,"movement":{"windup":30,"active":0,"recovery":100},"hitbox":"wide_slash","effects":["wide_slash_impact","wide_slash_push","wide_slash_stun"]},
+    {"id":"cleave","windup":0.65,"active":0.1,"recovery":0.55,"cooldown":0.3,"hitbox":"cleave","effects":["cleave_impact","cleave_push","cleave_stun"]}
+  ],
+  "effects": [
+    {"id":"burn","interval":0.5,"duration":2,"damage":2,"type":"periodicDamage"},
+    {"id":"wide_slash_impact","type":"damage","damage":12},
+    {"id":"wide_slash_stun","type":"stagger","duration":0.32},
+    {"id":"wide_slash_push","type":"push","speed":3},
+    {"id":"cleave_impact","type":"damage","damage":9},
+    {"id":"cleave_stun","type":"stagger","duration":0.3},
+    {"id":"cleave_push","type":"push","speed":1.5}
+  ],
+  "behaviors": [
+    {"id":"manual","rules":[["always","wait"]]},
+    {"id":"pursue","positioning":{},"rules":[["readyInReach","attack"],["outsideReach","approach"],["always","wait"]]}
+  ],
+  "spawns": [
+    ["hero",0,1.5],
+    ["sentinel",0,-3.4],
+    ["sentinel",-4,-1],
+    ["sentinel",4,-1],
+    ["sentinel",-6,3],
+    ["sentinel",6,3]
+  ],
+  "hitboxes": [
+    {"id":"wide_slash","type":"sector","range":2.4,"angle":150},
+    {"id":"cleave","type":"sector","range":1.55,"angle":95}
+  ]
+}

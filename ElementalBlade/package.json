@@ -1,0 +1,16 @@
+{
+  "name": "elemental-blade",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --preserve-symlinks --preserve-symlinks-main tests/combat.js && node --preserve-symlinks --preserve-symlinks-main tests/positioning.js",
+    "build": "node --preserve-symlinks --preserve-symlinks-main build.js",
+    "start": "node --preserve-symlinks --preserve-symlinks-main server.js",
+    "parity": "node --preserve-symlinks --preserve-symlinks-main tests/parity.js",
+    "positioning": "node --preserve-symlinks --preserve-symlinks-main tests/positioning.js"
+  },
+  "dependencies": {
+    "three": "0.159.0"
+  }
+}

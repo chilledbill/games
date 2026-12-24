@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head>
+<script>
+if (location.hostname.endsWith('.github.io') && /\/(index\.html)?$/.test(location.pathname)) {
+  location.replace('ElementalBlade.html' + location.search + location.hash)
+}
+</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elemental Blade | Training Grounds</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<header>
+<div class="brand"><svg width="45" height="55" viewBox="0 0 48 60" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 12 3 31l13 16m15-35 14 19-13 16M11 34l13 7 13-7M24 41v13"/><path fill="currentColor" d="m24 3 4 11-2 19-2 2-2-2-2-19Z"/><path d="m24 51 3 4-3 4-3-4Z"/></svg>
+<div><h1>Elemental Blade</h1><small>Training grounds</small></div></div>
+<div class="options"><span>Foes</span><div id="counts"><button>1</button><button class="selected">3</button><button>5</button></div><button id="reset">Reset</button><button id="openLab">Lab [L]</button></div>
+</header>
+<aside id="lab" hidden>
+<div class="labhead">
+<div class="row"><h3>Combat lab</h3><b id="tick"></b><button id="closeLab">Close</button></div>
+<div class="row"><button id="play">Run</button><button id="step">+1</button><input id="steps" aria-label="Ticks" type="number" min="1" max="600" value="10"><button id="skip">Step</button>
+<select id="rate" aria-label="Speed"><option value=".25">0.25x</option><option value=".5">0.5x</option><option selected value="1">1x</option></select></div>
+<div id="notice" role="alert"></div>
+</div>
+<div class="pad">
+<div class="row"><label><input type="checkbox" id="ai" checked>AI</label><label><input type="checkbox" id="boxes" checked>Hitboxes</label><label><input type="checkbox" id="attacks" checked>AI attacks</label><label><input type="checkbox" id="vfx" checked>FX</label></div>
+<details id="spacing">
+<summary>Combat positioning</summary>
+<div id="spacingFields"></div>
+<div class="row"><button id="applySpacing">Apply spacing</button><button id="resetSpacing">Defaults</button></div>
+<div class="row"><label><input type="checkbox" id="slots">Slots</label><label><input type="checkbox" id="goals">Destinations</label></div>
+<small>Gold reserved / blue open / mint path</small>
+<div class="row" id="crowds">Test group <button>2</button><button>4</button><button>6</button><button>10</button></div>
+<p>Test group resets the fight with the selected number of foes. Spacing settings stay applied.</p>
+</details>
+<h4>Actors</h4>
+<div class="row"><select id="actor" aria-label="Actor"></select><button id="remove">Remove</button><button id="empty">Clear foes</button></div>
+<output id="stats"></output>
+<div class="row"><select id="skill" aria-label="Ability"></select><button id="try">Try attack</button></div>
+<details id="timing" open>
+<summary>Attack timing &amp; movement</summary>
+<div class="phaseGrid" id="phaseGrid"><span>Phase</span><span>Seconds</span><span>Move %</span></div>
+<div class="row"><button id="applyTiming">Apply to next swing</button><button id="defaultTiming">Defaults</button></div>
+<output id="timingNote"></output>
+</details>
+<div class="row"><select id="field" aria-label="Override"><option value="hp">HP</option><option value="speed">Speed (m/s)</option><option value="face">Facing (deg)</option><option value="range">Range (m)</option></select><input id="value" type="number" step="any" aria-label="New value"><button id="apply">Apply</button></div>
+<div class="row"><button id="heal">Full HP</button><button id="burn">Burn</button><button id="clean">Clear status</button></div>
+<h4>Spawn group</h4>
+<div class="row"><select id="foe" aria-label="Enemy"></select><label>Qty <input type="number" id="qty" min="1" max="10" value="1"></label><button id="spawn">Spawn</button></div>
+<div class="row"><label>X <input id="sx" type="number" value="0" step=".5"></label><label>Z <input id="sz" type="number" value="-0.5" step=".5"></label><button id="pick">Pick point</button></div>
+<h4>Responses</h4><div id="rules"></div>
+<h4>Events</h4>
+<div class="row"><input id="filter" type="search" placeholder="Filter by event or #ID" aria-label="Filter events"><button id="clearLog">Clear</button></div>
+<div id="log"></div>
+<p>Click a fighter while paused to inspect. Try attack advances one tick. Range and effect edits affect every user of that definition. Reset restores defaults.</p>
+</div></aside>
+<section id="status"><b>Vitality</b> <span id="hp"></span><div class="bar"><div id="fill"></div></div></section>
+<section id="left"></section>
+<main hidden aria-labelledby="resultTitle" aria-live="polite"><small>Training grounds</small><h2 id="resultTitle"></h2><div id="summary" hidden></div><button id="again">Fight again &nbsp; [R]</button></main>
+<footer><div><kbd>WASD</kbd> Move</div><div><kbd>Mouse</kbd> Aim</div><div><kbd>Click / Space</kbd> Slash</div><div><kbd>P</kbd> Pause</div><div><kbd>R</kbd> Reset</div></footer>
+<div id="prompt">Move or attack to begin</div>
+<script>window.addEventListener("error",e=>{document.querySelector("#prompt").textContent=e.message});window.addEventListener("unhandledrejection",e=>{document.querySelector("#prompt").textContent=e.reason.message})</script>
+<script type="module" src="src/main.js"></script></body></html>
+
