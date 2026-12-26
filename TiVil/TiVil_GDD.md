@@ -1,308 +1,302 @@
-# Ti Vil — Haitian Creole Conversation Game
-**Game Design Document (GDD)**
-Version 0.1 · 2026-12-24 · Design proposal, not an implemented game
+# Ti Vil — Game Design Document
+**Version 0.2 · 2026-12-26 · Modular town and mini-game design**
 
 ## 1. High concept
-Ti Vil (working title: Little Town) is a compact conversational adventure set in an illustrated Haitian town. Players select locations, listen to residents speaking Haitian Creole (Kreyòl Ayisyen), respond, and complete ordinary tasks. The town provides the feeling of exploring a world without the cost of simulating one.
 
-The main objective is practical language comprehension and conversation, especially language that transfers to real social situations. This is a separate game project, not a modification of the Bonjour language-learning application.
+Ti Vil (Little Town) is a small Haitian Creole language-learning game. The player visits a town and freely chooses from short, independently playable everyday activities: working in a shop, ordering food, delivering items, following instructions, and talking to residents.
+
+The town is the shared home of these activities, not a simulated living society. Each mini-game has its own rules and objectives, while using a common game project, characters, environments, UI, interaction systems, and language resources.
+
+The player is here primarily to learn Creole. Simple gameplay is enough if it makes the language useful and encourages repeated practice. If one activity becomes boring, the player can immediately switch to another.
 
 | Attribute | Design |
 | --- | --- |
-| Genre | Casual conversational adventure / language-learning mini-games |
-| Platforms | Mobile-first; desktop browser also supported |
-| Session | Approximately 2–5 minutes per scenario |
-| Presentation | Static illustrated town, location backgrounds, reusable portraits, accessible UI |
-| Player fantasy | Explore independently and accomplish things in Creole |
-| Learning target | Understand, respond to, and repair everyday conversations |
-| Scope | Authored, data-driven scenarios; no living-world simulation |
+| Genre | Small-town language practice / collection of casual mini-games |
+| Learning language | Haitian Creole (Kreyòl Ayisyen) |
+| Presentation | Compact stylized 3D environments and reusable characters; placeholder art is acceptable for early testing |
+| Session length | Approximately 2–5 minutes per activity |
+| Platforms | Design for phone and PC; exact engine and delivery platform remain open |
+| Player fantasy | Understand people and accomplish ordinary tasks in Creole |
+| Scope | One project, no complex life simulation |
 
-## 2. Design pillars
-1. **Language is how the player accomplishes things.** The player buys the right goods, responds to a friend, follows an instruction, or reaches an agreement; the objective is not simply selecting an English translation.
-2. **Real-life relevance.** Prioritize greetings, introductions, questions, family, work, food, preferences, plans, listening, and conversational repair. No fantasy vocabulary or combat progression.
-3. **Small, reusable game systems.** A static town map, reusable dialogue interface, and a handful of scenario formats support multiple contexts.
-4. **Graduated immersion.** English assistance can be reduced as confidence improves, including complete Creole-only UI.
-5. **Low-pressure practice.** Replay audio, ask for clarification, try again, and change language mode without punishment. No required timer or game-over screen.
+## 2. Design principles
 
-## 3. Town navigation
-The town is an interactive location menu, not a walkable environment. Each location has a static background and a list of short scenarios. Tapping a location opens its scenario selection; finishing returns to the location or town.
+- **Learn through action:** understanding a request lets the player perform a meaningful action; not every interaction should be a translation quiz.
+- **Practical language:** focus on everyday requests, objects, directions, food, numbers, preferences, greetings, and natural social exchanges.
+- **Variety:** different activities practice language in different ways and are freely interchangeable. No mandatory activity sequence or grind.
+- **Reuse:** build common features once; introduce new scenes and mini-game rules only when needed.
+- **Gradual immersion:** bilingual labels throughout the game, optional translation assistance, and a mode that removes English.
+- **Keep it small:** validate a single shop before expanding the town. The design must remain useful even if the full town is never built.
 
-| Location (HT) | Location (EN) | Typical interactions | Release |
+## 3. Town and navigation
+
+The town provides geographic context and an easy way to choose an activity. Stores, homes, the restaurant, park, and other locations represent mini-games or short conversations.
+
+For the first build, use the simplest functional hub or location selector. Inside the first activity, a compact walkable shop with a basic movement and interact control is the proposed test environment. If movement adds friction without helping comprehension, direct clicking or tapping is acceptable. Do not build a large walkable town as a prerequisite to the prototype.
+
+The player can:
+1. Enter a location and choose an available activity.
+2. Play one or several short tasks.
+3. Leave at any time and return to the town or activity menu.
+4. Replay the same mini-game, choose a different scenario, or switch to another location.
+
+No need to unlock the restaurant by completing the shop, or finish every task before leaving. Locations not implemented yet should not look playable.
+
+## 4. Mini-game catalog
+
+This is the intended expansion direction, not a commitment to build every activity for the first milestone.
+
+| Mini-game | Location | Player actions | Primary language practice | Stage |
+| --- | --- | --- | --- | --- |
+| Shop orders | Mache (market) | Collect requested items and quantities; submit an order | Food, numbers, quantities, requests | First playable |
+| Follow instructions | Shop or home | Take, move, place, or bring objects | Verbs, object names, spatial terms | First playable (same shop) |
+| Observe and answer | Shop | Answer questions about visible objects and their state | Colors, numbers, places, questions | First playable (same shop) |
+| Restaurant | Restoran | Order food or serve a customer's requested meal | Food, requests, preferences, clarification | Expansion |
+| Social conversation | Park or other shared location | Listen, respond naturally, ask follow-up questions | Greetings, work, family, hobbies, daily plans | Early expansion |
+| Delivery | Town/street | Identify the correct recipient or destination; deliver a package | Directions, locations, descriptions | Expansion |
+| Guess the person | Any populated setting | Select a person from a description | Clothing, colors, descriptive language | Expansion |
+
+The same shop can host several activities. A new mini-game does not necessarily need its own building, character set, or resource inventory. Conversely, scenes such as the restaurant can reuse shop mechanics and assets.
+
+## 5. First playable environment — neighborhood shop
+
+### Minimum content
+- A small room, shelves, a counter, and a second identifiable surface such as a table.
+- One reusable shopkeeper NPC.
+- A basic player model or placeholder and simple movement if needed.
+- A small set of recognizable objects: bread, apples, eggs, water, milk, a bag, and a few contextual props. Only add objects required by authored tasks.
+- A dialogue panel, localized interaction prompts, object/quantity selection, and a confirm/submit action.
+- Creole text with optional English and audio playback when recordings are available.
+
+### Activity A — Fulfill orders
+
+The NPC asks for some goods. The player retrieves or selects them, adjusts quantities, and submits the entire order.
+
+Example:
+> Mwen vle de pòm ak yon boutèy dlo. — I want two apples and a bottle of water.
+
+Rules:
+- The correct order contains exactly two apples and one bottle of water.
+- Extra, missing, and incorrect items do not fulfill the order.
+- The interface does not indicate correctness after each click.
+- A valid submission completes the task. An invalid submission provides feedback, then permits correction or replay.
+- Change the items and quantities between authored variants.
+
+No currency, cashier system, stock management, economic simulation, or mandatory timer is needed.
+
+### Activity B — Follow instructions
+
+An NPC asks the player to manipulate an object or deliver it to a target.
+
+Example:
+> Mete liv la sou tab la. — Put the book on the table.
+
+Rules:
+- The environment contains several plausible objects and destinations.
+- Evaluate the required action, object, and target against stable IDs or final object state, not the text displayed on screen.
+- A wrong object or surface is unsuccessful; let the player correct the action.
+- Other instructions can request taking an item, placing an item under a chair, or bringing an item to the NPC.
+- Use the same interaction controller as the shop-order activity where practical.
+
+Simple state changes are sufficient; a physics puzzle or elaborate carrying system is not required.
+
+### Activity C — Observe and answer
+
+An NPC asks a question about visible objects or the situation.
+
+Examples:
+- Konbyen pòm ki sou tab la? — How many apples are on the table?
+- Ki kote sak la ye? — Where is the bag?
+- Ki koulè chemiz la? — What color is the shirt?
+
+Rules:
+- Display a relevant scene with several plausible answers.
+- The player must interpret the question and observe the environment.
+- Evaluate the response after submission.
+- Change object arrangements, quantities, or the question in later variants so memorizing button positions does not work.
+
+These three activities can be developed inside the same room using the same NPC and props. Aim for approximately 20 short authored scenario variants by the end of the first milestone, but prove one task of each type before expanding content.
+
+## 6. Example future mini-games
+
+### Restaurant
+Customers make requests about dishes, drinks, and preferences. A player serving a customer selects requested items and quantities; a player ordering food chooses an appropriate spoken or written reply. If a requested dish is unavailable, the NPC offers alternatives. Use the shared order, dialogue, and object-selection tools. No cooking simulation is required.
+
+### Social conversation
+A resident greets the player and asks about their day, work, family, or weekend. The player chooses a plausible reply, listens to a follow-up, and can ask a question in return. A dialogue can contain several valid paths to completion. Asking for clarification is a natural part of the conversation. This should not become an exam with only one acceptable wording when multiple replies are reasonable.
+
+### Delivery
+An NPC gives a destination or identifies a recipient through a description. The player chooses a destination and delivers a requested object. Success requires understanding the request rather than following a marker that reveals the answer. Keep the first delivery area small and reuse the same buildings, characters, interaction controller, and object assets.
+
+### Guess the person
+An NPC describes a resident's clothing, color, or appearance, and the player selects a matching resident. Reuse existing character models and clothing variants. Do not build a separate collection of characters for this activity.
+
+These are examples of distinct game rules running on the same foundation. Mini-games may use different UI layouts, but their common features should not be duplicated.
+
+## 7. Common gameplay loop
+
+Each mini-game follows this general flow:
+1. Begin one short scenario.
+2. Receive an NPC question, instruction, or objective in Creole.
+3. Read or listen, replay audio, and optionally request assistance.
+4. Perform an action, select a response, or submit a set of items.
+5. Evaluate the task using its mini-game rules.
+6. Receive concise feedback, retry if needed, or complete the scenario.
+7. Continue, replay, or return to the town and play a different mini-game.
+
+No game-over state. No lives, penalties for asking for help, required speed tests, or mandatory progression. A score can be introduced later only if it serves a specific mini-game and learning need.
+
+## 8. Comprehension, guessing, and feedback
+
+Completing a scenario through trial and error does not demonstrate the same understanding as completing it independently.
+
+- Track the first submitted answer separately from eventual completion.
+- For multi-object tasks, evaluate complete submissions rather than revealing the answer one selection at a time.
+- Use authored variants with different objects, quantities, positions, questions, and plausible distractors.
+- Reuse vocabulary across different activity types; a word learned in the shop can appear in a restaurant or delivery request.
+- An incorrect response is an opportunity to learn. Provide short contextual feedback after submission and let the player retry.
+- Replaying the audio is not an incorrect response. Revealing English is translation assistance; record it separately.
+- Do not automatically generate grammar-sensitive sentences by concatenating word fragments.
+- Distinguish a factual answer with one correct target from an open social exchange with multiple reasonable replies.
+
+For the prototype, a session summary may show attempted tasks, first-attempt independent successes, assisted attempts, retries, and audio replays. Persistent mastery ratings, adaptive scheduling, and detailed analytics are not required. A short optional review of missed vocabulary can follow a session.
+
+## 9. Language modes and UI
+
+The entire interface should teach useful vocabulary and support immersion, including locations, menu buttons, interaction prompts, objects, objectives, NPC dialogue, response options, feedback, and accessibility labels.
+
+| Feature | Bilingual | Assisted | Immersion |
 | --- | --- | --- | --- |
-| Mache | Market | Ask prices, purchase goods, quantities, alternatives | MVP |
-| Restoran | Restaurant | Order food, preferences, requests, small talk | MVP |
-| Pak | Park | Introductions, family, work, hobbies, weekend plans | MVP |
-| Lakay | Home | Family, routines, household requests | Later |
-| Estasyon bis | Bus stop | Destinations, fares, directions | Later |
-| Travay | Workplace | Everyday requests, scheduling, short discussions | Later |
+| Creole UI and text | Yes | Yes | Yes |
+| English displayed automatically | Yes | No | No |
+| On-demand English translation | Yes | Yes | No |
+| Creole audio and replay | Yes | Yes | Yes |
+| Creole subtitles when available | Yes | Yes | Yes |
 
-The park is as important as the market and restaurant: social conversation must not become an afterthought. Use common phrases that could also be used in real conversations outside the game. Translations in this document are examples requiring native-speaker or qualified review before shipping.
+Bilingual is the default for initial testing. The player can change modes while playing without losing progress. Immersion must remove English text consistently, not just NPC subtitles. Keep an accessible, recognizable settings control to restore assistance if necessary.
 
-## 4. Session and game rules
-1. Choose a location and scenario.
-2. Show an objective and its relevant context in the current language mode.
-3. An NPC presents a spoken or written utterance.
-4. The player interprets it and responds through dialogue selection, an object interaction or (later) sentence construction.
-5. The NPC or scenario reacts to the player's action. The game updates explicit objective state.
-6. Repeat the conversation until its objective is fulfilled or the player chooses to leave.
-7. Show a brief review of missed words, phrases, repeated audio and requested assistance; allow replay or return to town.
+Listening-first practice can be added as a presentation option, allowing the player to hear a line before revealing its Creole text. It is not a separate mini-game system. Missing audio must have a clear text fallback; do not report listening proficiency from text-only tasks.
 
-### Completion and failure
-- A scenario is completed by reaching its defined goal state, not by scoring 100% on a translation quiz.
-- Incorrect responses lead to short contextual feedback and another opportunity, or branch into a recoverable conversation. They must not permanently block progress.
-- Multiple natural responses may be valid; do not mark an appropriate paraphrase wrong just because it is not the preferred wording.
-- If the player asks for clarification, the NPC can repeat, simplify, or rephrase the request; this is an authentic conversational action.
-- No mandatory speed test, lives, currency penalty, streak loss, energy meter or hard failure.
-- No need for perfect grammar to achieve a conversational goal.
-- Objectives should be brief enough to finish in 2–5 minutes. Show only necessary information; keep review optional and compact.
-
-## 5. Interaction types
-### 5.1 Branching dialogue (MVP)
-NPCs deliver short lines through audio and text. The player chooses a response. Choices can be valid, neutral, or lead to misunderstandings. Each has a defined consequence or next node. Use meaningful replies, not a constant correct/incorrect translation format.
-
-Examples: greet someone, introduce yourself, answer a question, ask a follow-up, explain a preference, or decline politely. Use natural exchanges rather than isolated exam questions.
-
-### 5.2 Select objects (MVP)
-An NPC gives a request and the player taps illustrated choices. The scenario evaluates the selected item IDs and quantities.
-
-Example: understand an order for two apples and three bananas and choose those items. The goal state is the correct order, not a translation selection. Similar mechanics support directions on a simple map, identifying a person from a description, and picking a menu item.
-
-### 5.3 Listening-first dialogue (MVP)
-Listening-first is a reusable presentation variant of dialogue and object selection, not a separate engine. An NPC speaks; depending on the language mode and settings, the player can replay, reveal subtitles, or request clarification. Keep the interaction accessible when audio cannot be played.
-
-### 5.4 Sentence construction (post-MVP)
-Form a response using word or phrase tiles. Accept reviewed alternative word orders and equivalent replies when appropriate. Do not introduce free-text grading until there is a reliable way to evaluate Creole. This is a second-stage feature after the basic scenario system is fun.
-
-## 6. Conversation repair
-Offer valid conversational responses such as:
+Conversation-repair options can include:
 - Mwen pa konprann. — I don't understand.
 - Èske ou ka repete sa? — Can you repeat that?
 - Pale pi dousman, tanpri. — Speak more slowly, please.
 
-Where appropriate, NPCs can repeat a recording, play a separately recorded slower version, or offer a simpler authored statement. The player can continue the scenario after using these options. Record assistance as a learning signal rather than a penalty. Audio controls must remain available in all language modes.
+All sample Creole wording in this GDD is draft content; confirm translations and pronunciation before treating them as instructional material.
 
-## 7. MVP scenario catalog
-| ID | Location | Objective | Gameplay | Variation |
-| --- | --- | --- | --- | --- |
-| market_01 | Market | Buy requested items and quantities | Dialogue + object selection | Item, number, greeting |
-| market_02 | Market | Ask price and respond to unavailable stock | Branching dialogue | Price, alternatives, acceptable choices |
-| restaurant_01 | Restaurant | Order a meal and drink | Dialogue + menu selection | Dishes, drinks, preferences |
-| restaurant_02 | Restaurant | Make a request or politely clarify an order | Branching/listening | Requests, substitutions, misunderstandings |
-| park_01 | Park | Meet someone and learn a little about them | Branching/listening | Names, work, origin, hobbies |
-| park_02 | Park | Talk about plans and agree on a simple activity | Branching dialogue | Availability, preferences, time |
+## 10. One codebase and shared assets
 
-Examples for later expansion: a lost traveler asking for directions; a brief phone call; grocery list; appointment booking; identifying a person from a description; helping a neighbor; a casual small-talk scenario.
+The project must be a single standalone application. Mini-games are modules within it; they do not need separate executables or independent copies of the same assets.
 
-### Worked example — Market_01
-- Objective: Achte de pòm ak twa bannann. — Buy two apples and three bananas.
-- Merchant: Bonjou! Kisa ou vle achte? — Hello! What would you like to buy?
-- Player chooses a plausible response or asks for clarification.
-- Merchant asks player to select the goods.
-- Player taps apples and bananas and enters quantities using plus/minus controls.
-- Confirm: 2 apples + 3 bananas meets the objective; mismatches receive contextual feedback and can be corrected.
-- Success screen confirms the task, optionally plays a review of difficult words, and offers return or replay.
-- A future variation can change the requested quantity, order of items, or NPC's greeting while reusing the same UI and rules.
-
-### Worked example — Park_01
-- Goal: Introduce yourself, answer a question, and learn something about another person.
-- NPC greets the player and asks a short personal question.
-- Player chooses from naturally plausible greetings or introductions (illustrative data, not a real user profile).
-- NPC asks about work, interests, family, or how the day is going.
-- Player responds and can ask a reciprocal question.
-- Completion occurs after the goal conversation has taken place, even if the player requests repetition or help.
-- Variants change question order and topic. Do not require a specific memorized dialogue sequence.
-
-## 8. Localization and immersion
-The whole interface is a source of repeated language exposure: map labels, menus, buttons, item names, objectives, notifications, NPC names/roles, dialogue, result screens and accessibility/feedback labels.
-
-| Feature | Bilingual | Assisted | Immersion (Creole only) |
-| --- | --- | --- | --- |
-| Creole UI and dialogue | Always | Always | Always |
-| English text automatically visible | Yes | No | No |
-| On-demand English hints | Yes | Yes | No |
-| Creole text/subtitles | Yes | Yes | Yes |
-| Creole audio/replay | Yes | Yes | Yes |
-
-- Default to bilingual for initial testing. The player may change modes at any time without losing scenario progress.
-- Immersion mode hides English translations everywhere, including UI labels, objectives, choice text, item tooltips and results.
-- Keep a recognizable settings control and language-mode selection available so players can restore assistance without needing to restart.
-- Listening-first practice can hide Creole subtitles until requested, independently of the selected language mode. Provide a text alternative when needed.
-- Avoid exposing English via overflow, fallback strings, alt text, or validation messages in immersion mode. Prevent incomplete translation entries from reaching release.
-
-### Example interface glossary (draft)
-| Creole | English |
+| Shared feature | Responsibility |
 | --- | --- |
-| Kòmanse | Start |
-| Kontinye | Continue |
-| Tounen | Back |
-| Anviwònman | Settings |
-| Èd | Help |
-| Objektif | Objective |
-| Eseye ankò | Try again |
-| Koute ankò | Listen again |
-| Chwazi yon kote | Choose a location |
+| Town/activity router | Enter, exit, restart, and switch activities |
+| Character library | Reusable models, appearances, compatible rigs/animations if available |
+| Environment kit | Reusable room pieces, furniture, shop/restaurant fixtures and props |
+| Item catalog | Stable item IDs, visual asset references, localized names, optional audio |
+| Input and interactions | Movement if used, talk, select, take, place, submit |
+| Dialogue and localization | Speaker lines, alternatives, localized UI, translation mode |
+| Audio playback | Play local clips by ID, replay, volume, and fallback |
+| Scenario data and feedback | Authored prompts, variants, task state, result summary |
+| Mini-game modules | Distinct rules and objective evaluation, using common features |
 
-## 9. Presentation and UI
-- Town: one illustrated map with clear tappable location labels. Locked or future locations should not be presented as playable.
-- Scenario: static location backdrop, reusable NPC portrait/name, visible objective, speech bubble or dialogue panel, replay button, and large response buttons.
-- Object interaction: simple illustrated cards with localized item labels and quantity controls.
-- Settings: language mode, subtitle/listening-first preference, audio volume; changes apply immediately.
-- Result: objective status, a short list of words/phrases worth reviewing, replay and return actions.
-- Design for phone portrait and desktop. Avoid tiny tap targets, unnecessary animation, and dense bilingual text. Reserve room for longer strings and accents; use fonts that cover Haitian Creole orthography.
-- No need for character animation, lip synchronization, world traversal, terrain, or procedural levels.
+Use existing Ti Vil character and environment assets where suitable; the design does not mandate creating another character set per activity. Shared assets should be referenced from one catalog rather than copied into each mini-game folder. Favor simple models and limited animation.
 
-## 10. Content and replay design
-Reuse scenario templates, not just identical fixed conversations. A reviewed variant can change nouns, quantities, questions, prices, preferences, or greeting wording.
-- Generate only from compatible authored options; avoid nonsensical combinations or broken audio references.
-- Prefer fully authored recorded sentences over stitching words together into unnatural speech.
-- A scenario should remain logically valid in each variant. Store the correct objective parameters for its selected variant; do not infer them by matching displayed text.
-- Rotate previously difficult language into future variants where it is conversationally appropriate.
-- Initial content target: 100–150 reviewed vocabulary items, with useful phrases and full sentences in addition to individual terms. This is a proposed starting target, not a required threshold before the first playable slice.
+### Minimal module lifecycle
 
-## 11. Learning record
-Store progress locally; no account or backend is required for the MVP. Record scenario completion and vocabulary encounters rather than RPG stats.
-Suggested signals:
-- Vocabulary/phrase IDs encountered and successfully understood.
-- Incorrect actions and recovered misunderstandings.
-- Hint requests and audio replays.
-- Listening-first and assisted completions.
-- Scenario completion history and review candidates.
+An activity is initialized with a scenario or variant, receives player actions, evaluates its own state, reports feedback/completion, and supports exit and reset. The hub should not need to understand the specific rules of a grocery order, a delivery, or a conversation.
 
-Assistance must not block progression. Show practical feedback such as a phrase to practice again. An optional settings action can export progress as JSON. Do not collect real conversation recordings or other personal data for this design.
+For example, the order module compares submitted item quantities, the instruction module checks an object/target state, and the conversation module checks authored dialogue branches. Keep these rules separate so adding a fourth mini-game does not require rewriting the first three.
 
-## 12. Implementation architecture
-Keep game logic and localization independent of rendering. Choose the simplest frontend that can support desktop and mobile input; a lightweight web implementation is a proposed first delivery route.
+Do not create an elaborate plugin framework or generalized scripting language. Implement simple shared components for the first room, then extract reusable pieces as a second activity demonstrates the need.
 
-### Modules
-- Scene router: town → location → scenario → review.
-- Scenario runner: node transitions, actions, objective state, completion, variant selection.
-- Localization service: stable IDs, Haitian Creole/English strings, language mode, fallback validation.
-- Audio service: resolve local audio assets by ID, playback/replay, volume, accessible missing-audio behavior.
-- Interaction presenters: dialogue choices, object selection, listening-first layout.
-- Progress store: local history, learning signals, optional data export.
-- Content validator/debug tools: start any scenario or node, change mode, force a variant, reset progress, flag missing text/audio or unreachable nodes.
+## 11. Scenario and language data
 
-### Suggested content model
-Keep IDs stable and separate scenario rules from translated text. Example conceptual JSON (not an existing Bonjour schema):
+Gameplay logic should reference stable content IDs rather than hard-coded translated text. A conceptual order scenario might contain:
+
 ```json
 {
-  "id": "market_01",
-  "locationId": "market",
-  "objectiveTextId": "market.goal.buy_fruit",
-  "startNodeId": "greeting",
-  "objective": {
-    "type": "selectItems",
-    "items": { "apple": 2, "banana": 3 }
-  },
-  "nodes": {
-    "greeting": {
-      "speakerId": "merchant",
-      "lineId": "market.merchant.what_to_buy",
-      "choices": [
-        {
-          "textId": "market.reply.want_fruit",
-          "nextNodeId": "select_items"
-        },
-        {
-          "textId": "common.repair.repeat",
-          "nextNodeId": "greeting"
-        }
-      ]
-    },
-    "select_items": {
-      "interaction": "itemSelection",
-      "nextNodeId": "completed"
-    },
-    "completed": {
-      "type": "completion"
-    }
-  }
-}
-```
-The scenario runner permits transition to the completion node only when the objective is satisfied. An unsuccessful selection returns feedback, without invalidating the session.
-
-A separate localized string/utterance entry could look like this:
-```json
-{
-  "id": "market.merchant.what_to_buy",
-  "ht": "Bonjou! Kisa ou vle achte?",
-  "en": "Hello! What would you like to buy?",
-  "audioId": null,
-  "vocabularyIds": ["greeting.bonjou", "verb.achte"],
-  "reviewStatus": "draft"
+  "id": "shop.order.002",
+  "activity": "shopOrders",
+  "promptId": "dialogue.shop.two_apples_water",
+  "requiredItems": { "apple": 2, "waterBottle": 1 }
 }
 ```
 
-## 13. Bonjour integration — optional, future
-Ti Vil lives in the games repository. Bonjour remains a separate application and repository. Do not modify Bonjour, require its runtime, or couple game releases to its development.
+A corresponding language entry may contain Creole and English text, a recording reference if available, vocabulary IDs, and provenance/review status. These are illustrative structures, not an assumption about Bonjour's existing data format.
 
-A future manual data export/import can allow Ti Vil to reuse appropriate translations, phrase IDs, vocabulary metadata, and audio references from Bonjour when authorized.
-- Start with a versioned UTF-8 JSON data snapshot, not a synchronization service or shared backend.
-- Inspect Bonjour's actual export/schema before building an importer. The conceptual model in section 12 is a proposal only.
-- Map source IDs to stable local IDs without changing the original source data.
-- Preserve language/dialect metadata, translation/review status, provenance, permitted audio, creator/license attribution, and source version where available.
-- Never assume an asset can be redistributed just because it is available locally. This game repository is public; confirm publication rights before committing any imported text/audio or private learning data. Import only resources permitted for the intended use. Do not import personal learning histories by default.
-- Keep game-specific dialogue, objectives, UI strings, and scenario templates inside Ti Vil.
-- For missing or unverified translations or audio, flag content for review instead of inventing it, silently substituting unrelated speech, or breaking the scenario.
-- Ti Vil must be playable without Bonjour installed or running.
-- No Bonjour repository changes are part of this design-document task.
+Keep item names and UI labels separate from scenario conditions. Variants should be small authored changes that remain grammatically and logically valid.
 
-## 14. Audio and language quality
-Audio is central to conversational practice. Prefer native-speaker or otherwise reviewed recordings for both NPC lines and model responses. TTS may be used as a clearly identified fallback only after testing Haitian Creole pronunciation and verifying the relevant license. Track provenance and review status for every imported or produced utterance. Do not treat draft or machine-translated dialogue as verified fluent Creole.
+## 12. Google translation and audio content workflow
 
-When a recording cannot be played, show a localized text alternative and an appropriate notice; listening assessments should not be counted as passed without audio. No speech recognition requirement for MVP.
+Use the selected Google translation and Gemini TTS services as development-time content tools, not runtime game requirements.
 
-## 15. MVP content budget
-| Asset / content | Target |
-| --- | ---: |
-| Town map | 1 |
-| Playable locations / backgrounds | 3 |
-| Reusable NPC portraits | Up to 5 |
-| Scenario templates | 6 |
-| Language modes | 3 |
-| Interaction formats | Dialogue, object selection, listening-first |
-| Initial reviewed vocabulary | Proposed 100–150 |
+1. Author gameplay scenarios and extract required UI strings, objectives, dialogue, and item labels.
+2. Look for existing approved translations and matching recordings in the available language resources.
+3. Identify missing strings and translations. Obtain drafts using the selected Google translation workflow and review language in the context of the activity.
+4. Send only missing or intentionally different utterances to the audio production pipeline. Reuse identical approved recordings when voice and delivery match.
+5. Use the chosen Gemini 3.8 Flash TTS workflow for new recordings, subject to successful quality verification and applicable service availability. Consistent NPC voices are preferred.
+6. Validate and save the finished clips and manifests. Preserve exact text, model, voice, delivery, review status, and provenance.
+7. Package the permitted localized text and audio as local game data. No translation or synthesis calls are required while playing.
 
-Start with one market scenario and one park conversation before expanding these targets. The MVP is intentionally not a full life simulator.
+Reuse the proven production pipeline where possible, including its deduplication and caching, instead of implementing another quota-sensitive recording tool for the game. If batching is used, validate individual clips and retain IDs when segmenting recordings. Do not regenerate a sound needlessly because a later local processing step failed.
 
-## 16. Milestones and acceptance checks
-### M1 — Vertical slice
-- Static town navigation and one location background.
-- One market scenario, English/Creole UI, objective state, item selection, feedback, result screen.
-- Bilingual, assisted and immersion modes supported.
-- Verify both a correct order and a recoverable mismatch on mobile and desktop.
-- No external dependencies on Bonjour.
+A content inventory should include game-specific terminology absent from the general word bank (mission, objective, select answer, submit, return to town, replay, show translation, settings, etc.). Extract the actual strings after the UI is defined and compare them against existing data before generating new audio. Avoid paying for speculative voice lines.
 
-### M2 — Conversation foundation
-- Add park_01 with a coherent two-or-more-exchange conversation and recoverable branches.
-- Audio/replay for reviewed example lines, listening-first mode, and clarification choices.
-- Verify several appropriate conversational responses, English hint behavior, and no leaked English in immersion mode.
-- Confirm scenario runner is reusable by configuration and missing content is detected.
+Keep Google credentials outside the game and the public Git repository. Check usage rights before publicly distributing recordings or third-party resources. A development build may use reviewed local audio that is not suitable for public redistribution. No paid API calls are authorized by this design revision.
 
-### M3 — Small complete game
-- Add restaurant and remaining MVP scenarios.
-- Multiple reviewed variants for each template, local progress and brief review.
-- Validate all links, objective states, translated UI, audio availability, and mobile readability.
-- Verify all scenarios have an exit path, recovery path, and reachable completion.
+## 13. Relationship with Bonjour
 
-### M4 — Optional expansion
-- More authored casual conversations and everyday scenarios.
-- Import permitted, reviewed Bonjour vocabulary/utterance data through a versioned snapshot when suitable.
-- Decide whether sentence construction adds value before implementing it.
+Ti Vil is an independent application in the games repository. Bonjour remains separate.
 
-## 17. Explicit exclusions
-No life-simulation economy, relationship meters, needs systems, NPC schedules, day/night cycle, character movement, avatar customization, combat, fantasy quests, procedural world generation, mandatory timers, online multiplayer, real-time AI-generated conversations, speech recognition, custom account backend, or complex animation in the MVP.
+- Reuse authorized existing translation, phrase, vocabulary, and audio data through a local/versioned export or import.
+- Preserve relevant source IDs, provenance, review status, and licenses; inspect the actual export schema before implementing an importer.
+- Keep game rules, maps, NPCs, assets, scenario definitions, and game-specific language entries in Ti Vil.
+- Do not require Bonjour to be installed, running, or connected to Ti Vil.
+- Do not import personal learning history by default or commit private data to a public repo.
+- No changes to the Bonjour application or repository for this game-design task.
 
-## 18. Playtest questions and design decisions
-- Does the town provide a sense of place without becoming extra navigation work?
-- Is the player accomplishing meaningful tasks, or merely taking vocabulary quizzes with different backgrounds?
-- Are casual conversations enjoyable and varied enough to replay?
-- Can a learner switch to Creole-only mode and recover when stuck?
-- Are language mistakes recoverable without misleading feedback?
-- Are objectives, replies and pronunciation suitable for real conversations?
-- Can a new scenario be added through data rather than new game-specific code?
+No live AI partner, speech recognition, shared database server, or automatic cross-project synchronization is required.
 
-Treat the working title, browser implementation, content targets and milestone structure as proposals. Retain the agreed priorities: very small scope, static interactive town, practical conversations, bilingual labels throughout the UI with optional English removal, and separation from Bonjour.
+## 14. Development milestones
 
-## 19. Next implementation task
-Build M1 as a playable proof of concept, not the entire town. Validate the loop and language-switching UI before producing six scenarios or a large translation library. This GDD is a design artifact only; no source files or translations are imported from Bonjour.
+### M1 — Playable shop
+- Make one small room, one reusable NPC, and a minimal set of props.
+- Create one complete order scenario with correct and incorrect submissions.
+- Add follow-instructions and observe/answer activities in the same room.
+- Support bilingual, assisted, and immersion UI; audio replay when matching local recordings are available.
+- Provide a simple activity selector, exit/restart, and first-attempt versus assisted feedback.
+- Expand to approximately 20 short authored scenarios only after the three basic rules work.
+
+Acceptance: the learner can play a five-minute session, switch among the three activities, encounter different requests, recover from mistakes, and understand what was asked without the UI revealing answers in advance. Test phone readability and desktop controls.
+
+### M2 — Demonstrate modular reuse
+- Add one additional activity or location, preferably restaurant or everyday social conversation.
+- Reuse the same art catalog, dialogue/audio/localization features, input/interaction where appropriate, and scenario launch/exit flow.
+- Verify that switching activities requires no reload of a separate game. Fix architectural duplication revealed by the second location.
+
+Acceptance: a new activity is independently playable from the same town/menu without copying the shared code or assets.
+
+### M3 — Expand only after playtesting
+Add more useful everyday scenario content and locations one at a time. Delivery, conversational follow-ups, and person identification are candidates, not mandatory features. Decide which activity to add based on learning usefulness and replay interest.
+
+## 15. Explicit exclusions
+
+No full life simulation, simulated NPC schedules, relationship meters, hunger or energy systems, persistent economy, complex jobs, farming, crafting, combat, large map, character customization, skill trees, procedural quests, multiplayer, complex animations, speech recognition, real-time AI dialogue, or server backend is necessary for the initial design.
+
+## 16. Playtest questions
+
+- Does understanding Creole directly help the player perform an action?
+- Can a player guess their way through a task without learning? Does the first-attempt feedback distinguish this?
+- Does switching to another mini-game reduce boredom?
+- Is the town helping the player choose meaningful practice, or wasting time?
+- Can the same assets, UI, and game systems support another activity without duplication?
+- Do words recur in different contexts?
+- Is the language practical for everyday conversations?
+- Can the player comfortably use Creole-only mode and restore help when needed?
+
+## 17. Next implementation decision
+
+Build the shop vertical slice before constructing the town or all planned mini-games. The first goal is a useful learning experience, not a complete life-sim game.
+
+**Design decision:** one small town, multiple independent mini-games, one reusable codebase and asset library. The exact engine, final navigation presentation, and content counts are proposals to validate through the first playable test.
